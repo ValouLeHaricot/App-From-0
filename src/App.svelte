@@ -21,6 +21,9 @@
   import ExoEnCours from './screens/ExoEnCours.svelte';
   import FinSeance from './screens/FinSeance.svelte';
   import Course from './screens/Course.svelte';
+  import Accueil from './screens/Accueil.svelte';
+  import Membres from './screens/Membres.svelte';
+  import SeanceFaite from './screens/SeanceFaite.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -84,8 +87,12 @@
     <Course />
   {:else if $route.name === 'exercice'}
     {#key $route.params.id}<FicheExercice id={$route.params.id} />{/key}
+  {:else if $route.name === 'membres'}
+    <Membres />
+  {:else if $route.name === 'seance-faite'}
+    {#key $route.params.id}<SeanceFaite id={$route.params.id} />{/key}
   {:else}
-    <Bientot titre="Accueil" />
+    <Accueil />
   {/if}
   {#if !SANS_MENU.includes($route.name)}<BottomNav current={$route.name} />{/if}
 {/if}
