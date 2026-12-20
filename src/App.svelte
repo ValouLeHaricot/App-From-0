@@ -5,6 +5,8 @@
   import { getMyProfile, me } from './data/profiles';
   import { applyTheme } from './ui/theme';
   import { frMessage } from './lib/errors';
+  import { startAutoFlush } from './offline/queue';
+  import { cacheForOffline } from './offline/cache';
   import BottomNav from './components/BottomNav.svelte';
   import Bientot from './screens/Bientot.svelte';
   import Connexion from './screens/Connexion.svelte';
@@ -25,6 +27,8 @@
       const p = await getMyProfile();
       if (p) applyTheme(p.theme);
       etat = 'connecte';
+      startAutoFlush();
+      cacheForOffline().catch(() => undefined);
     } catch (e) {
       erreur = frMessage(e);
       etat = 'erreur';
