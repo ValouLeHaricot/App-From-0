@@ -1,12 +1,60 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { route } from './lib/router';
+  import { supabase, configured } from './lib/supabase';
+  import { getMyProfile, me } from './data/profiles';
+  import { applyTheme } from './ui/theme';
+  import { frMessage } from './lib/errors';
   import BottomNav from './components/BottomNav.svelte';
   import Bientot from './screens/Bientot.svelte';
+  import Connexion from './screens/Connexion.svelte';
+  import Inscription from './screens/Inscription.svelte';
+  import ProfilInitial from './screens/ProfilInitial.svelte';
+
+  let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
+  let erreur = $state('');
+
+  async function charger() {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) { etat = 'deconnecte'; return; }
+    try {
+      const p = await getMyProfile();
+      if (p) applyTheme(p.theme);
+      etat = 'connecte';
+    } catch (e) {
+      erreur = frMessage(e);
+      etat = 'erreur';
+    }
+  }
+
+  onMount(() => {
+    charger();
+    const { data } = supabase.auth.onAuthStateChange((ev) => {
+      if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') charger();
+    });
+    return () => data.subscription.unsubscribe();
+  });
+
+  const SANS_MENU = ['seance-en-cours', 'exo-en-cours', 'fin-seance'];
 </script>
 
-{#if $route.name === 'alimentation'}
-  <Bientot titre="Alimentation" />
+{#if !configured}
+  <h1>Mon suivi</h1>
+  <div class="card"><p>La base de données n'est pas encore branchée.</p>
+    <p class="muted small">Suis le guide <code>docs/guide-supabase.md</code>, étape 6.</p></div>
+{:else if etat === 'chargement'}
+  <p class="center muted">Chargement…</p>
+{:else if etat === 'erreur'}
+  <div class="card"><p class="error">{erreur}</p><button onclick={charger}>Réessayer</button></div>
+{:else if etat === 'deconnecte'}
+  {#if $route.name === 'inscription'}<Inscription />{:else}<Connexion />{/if}
+{:else if !$me || !$me.prenom}
+  <ProfilInitial />
 {:else}
-  <Bientot titre="Mon suivi" />
+  {#if $route.name === 'alimentation'}
+    <Bientot titre="Alimentation" />
+  {:else}
+    <Bientot titre="Accueil" />
+  {/if}
+  {#if !SANS_MENU.includes($route.name)}<BottomNav current={$route.name} />{/if}
 {/if}
-<BottomNav current={$route.name} />
