@@ -1,0 +1,32 @@
+import type { ExerciseType, SetTarget } from '../lib/types';
+import { fmtNum } from '../lib/num';
+import { paceSecPerKm, formatPace, formatChrono, formatDistance } from './pace';
+
+type S = Pick<SetTarget, 'reps' | 'poids' | 'duree_s' | 'distance_m'>;
+
+export function formatSet(type: ExerciseType, s: S): string {
+  switch (type) {
+    case 'reps_poids':
+      if (s.reps == null && s.poids == null) return '—';
+      return `${s.reps ?? '?'} × ${s.poids != null ? fmtNum(s.poids) + ' kg' : '?'}`;
+    case 'poids_du_corps':
+      if (s.reps == null) return '—';
+      return `${s.reps} reps${s.poids ? ` +${fmtNum(s.poids)} kg` : ''}`;
+    case 'duree':
+      return s.duree_s ? formatChrono(s.duree_s) : '—';
+    case 'distance_duree': {
+      if (!s.distance_m && !s.duree_s) return '—';
+      const p = s.distance_m && s.duree_s ? paceSecPerKm(s.distance_m, s.duree_s) : null;
+      return [s.distance_m ? formatDistance(s.distance_m) : null, s.duree_s ? `en ${formatChrono(s.duree_s)}` : null]
+        .filter(Boolean).join(' ') + (p ? ` (${formatPace(p)})` : '');
+    }
+  }
+}
+
+/** Résumé d'un exercice sur une ligne : "10/10/9/8 à 60 kg" si le poids est identique. */
+export function formatSetsLine(type: ExerciseType, sets: S[]): string {
+  if (!sets.length) return '';
+  if (type === 'reps_poids' && sets.every((s) => s.poids != null && s.poids === sets[0].poids && s.reps != null))
+    return `${sets.map((s) => s.reps).join('/')} à ${fmtNum(sets[0].poids)} kg`;
+  return sets.map((s) => formatSet(type, s)).join(', ');
+}
