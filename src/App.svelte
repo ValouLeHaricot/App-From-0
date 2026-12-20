@@ -28,6 +28,8 @@
   import Poids from './screens/Poids.svelte';
   import Mensurations from './screens/Mensurations.svelte';
   import Regles from './screens/Regles.svelte';
+  import Reglages from './screens/Reglages.svelte';
+  import Import from './screens/Import.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -99,6 +101,10 @@
     <Mensurations />
   {:else if $route.name === 'regles' && $me.sexe === 'femme'}
     <Regles />
+  {:else if $route.name === 'reglages'}
+    <Reglages />
+  {:else if $route.name === 'import'}
+    <Import />
   {:else if $route.name === 'membres'}
     <Membres />
   {:else if $route.name === 'seance-faite'}

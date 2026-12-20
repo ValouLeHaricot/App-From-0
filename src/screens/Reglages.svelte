@@ -1,0 +1,64 @@
+<script lang="ts">
+  import { me, saveProfile, uploadPhoto, signOut } from '../data/profiles';
+  import { supabase } from '../lib/supabase';
+  import { applyTheme } from '../ui/theme';
+  import { frMessage } from '../lib/errors';
+  import Avatar from '../components/Avatar.svelte';
+  import type { Sexe, Theme } from '../lib/types';
+
+  let prenom = $state($me?.prenom ?? '');
+  let erreur = $state('');
+  let ok = $state('');
+
+  async function maj(patch: Parameters<typeof saveProfile>[0]) {
+    erreur = ''; ok = '';
+    try { await saveProfile(patch); ok = 'Enregistré.'; } catch (e) { erreur = frMessage(e); }
+  }
+  async function theme(t: Theme) { applyTheme(t); await maj({ theme: t }); }
+  async function photo(e: Event) {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    try { await maj({ photo_url: await uploadPhoto(f) }); } catch (err) { erreur = frMessage(err); }
+  }
+  async function deconnexion() { await signOut(); location.hash = '#/connexion'; }
+  async function supprimer() {
+    if (!confirm('Supprimer ton compte et toutes tes données ? C\'est définitif.')) return;
+    if (!confirm('Vraiment ? Séances, suivi et photos seront effacés.')) return;
+    try {
+      const r = await supabase.rpc('delete_my_account');
+      if (r.error) throw r.error;
+      await signOut();
+      location.hash = '#/connexion';
+    } catch (e) { erreur = frMessage(e); }
+  }
+  const themes: [Theme, string][] = [['clair', 'Clair'], ['sombre', 'Sombre'], ['rose', 'Rose']];
+  const sexes: [Sexe, string][] = [['femme', 'Femme'], ['homme', 'Homme'], ['autre', 'Autre']];
+</script>
+
+<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Réglages</h1></div>
+
+<h2>Profil</h2>
+<div class="card">
+  <div class="row field"><Avatar prenom={$me?.prenom} photo={$me?.photo_url} big />
+    <label class="btn ghost" style="margin:0">Changer la photo<input type="file" accept="image/*" hidden onchange={photo} /></label></div>
+  <div class="field"><label for="rg-prenom">Prénom</label>
+    <div class="row"><input id="rg-prenom" bind:value={prenom} /><button class="ghost" onclick={() => prenom.trim() && maj({ prenom: prenom.trim() })}>OK</button></div></div>
+  <span class="muted small">Sexe</span>
+  <div class="chips">{#each sexes as [v, l]}<button class={{ on: $me?.sexe === v }} onclick={() => maj({ sexe: v })}>{l}</button>{/each}</div>
+</div>
+
+<h2>Thème</h2>
+<div class="chips">{#each themes as [v, l]}<button class={{ on: ($me?.theme ?? 'clair') === v }} onclick={() => theme(v)}>{l}</button>{/each}</div>
+<p class="muted small">Unités : kg et km.</p>
+
+{#if ok}<p class="muted small">{ok}</p>{/if}
+{#if erreur}<p class="error">{erreur}</p>{/if}
+
+<h2>Données</h2>
+<a class="btn ghost block" href="#/import">Importer mon ancienne app</a>
+
+<h2>Compte</h2>
+<div class="stack">
+  <button class="ghost block" onclick={deconnexion}>Se déconnecter</button>
+  <button class="danger block" onclick={supprimer}>Supprimer mon compte</button>
+</div>

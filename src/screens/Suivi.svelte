@@ -79,7 +79,7 @@
 <h2>Séances passées</h2>
 {#each seances as s (s.id)}
   <a class="card ligne" href={`#/historique/${s.id}`}>
-    <span><strong>{s.nom}</strong><br /><span class="muted small">{new Set(s.series.map((x) => x.exercice_id)).size} exos{s.fin ? ' · ' + formatDuree((new Date(s.fin).getTime() - new Date(s.debut).getTime()) / 1000) : ''}</span></span>
+    <span><strong>{s.nom}</strong><br /><span class="muted small">{new Set(s.series.map((x) => x.exercice_id)).size} exos{s.fin && s.fin !== s.debut ? ' · ' + formatDuree((new Date(s.fin).getTime() - new Date(s.debut).getTime()) / 1000) : ''}</span></span>
     <span class="muted small">{frDate(s.debut)}</span>
   </a>
 {:else}<p class="muted center">Aucune séance pour l'instant.</p>{/each}

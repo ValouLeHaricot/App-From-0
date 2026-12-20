@@ -41,3 +41,10 @@ export async function exerciseHistory(id: string): Promise<DatedSet[]> {
 export async function getExerciseBySource(sourceId: string): Promise<Exercise> {
   return must(await supabase.from('exercices').select(COLS).eq('source_id', sourceId).single()) as Exercise;
 }
+
+/** Exercices de la base commune par source_id. */
+export async function exercisesBySource(ids: string[]): Promise<Map<string, Exercise>> {
+  if (!ids.length) return new Map();
+  const rows = must(await supabase.from('exercices').select(COLS + ', source_id').in('source_id', ids)) as unknown as (Exercise & { source_id: string })[];
+  return new Map(rows.map(({ source_id, ...e }) => [source_id, e]));
+}
