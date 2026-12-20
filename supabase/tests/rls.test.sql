@@ -1,0 +1,83 @@
+-- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
+begin;
+select plan(26);
+
+-- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
+insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
+
+select throws_ok(
+  $$ insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f1', 'f@x.fr', '{"invitation":"faux"}') $$,
+  'P0001', 'invitation_invalide', 'inscription refusée avec un code faux');
+select throws_ok(
+  $$ insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f2', 'g@x.fr', '{"invitation":"VIEUX"}') $$,
+  'P0001', 'invitation_invalide', 'inscription refusée avec un code inactif');
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@x.fr', '{"invitation":"TEST2027"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@x.fr', '{"invitation":"TEST2027"}'),
+  ('00000000-0000-0000-0000-00000000000c', 'c@x.fr', '{"invitation":"TEST2027"}');
+
+select is((select count(*)::int from public.profils), 3, 'un profil créé par inscription');
+select ok(public.check_invitation('TEST2027'), 'check_invitation vrai pour un code actif');
+select ok(not public.check_invitation('VIEUX'), 'check_invitation faux pour un code inactif');
+
+-- Données de B et C (en tant que superuser)
+insert into public.pesees (user_id, date, kg) values ('00000000-0000-0000-0000-00000000000b', '2026-12-01', 70);
+insert into public.mensurations (user_id, date, valeurs) values ('00000000-0000-0000-0000-00000000000b', '2026-12-01', '{"taille":70}');
+insert into public.regles (user_id, debut, fin) values ('00000000-0000-0000-0000-00000000000b', '2026-12-03', '2026-12-07');
+insert into public.modeles (id, user_id, nom) values ('10000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'Pecs B');
+insert into public.exercices (id, nom, description, type, createur) values
+  ('20000000-0000-0000-0000-000000000001', 'Commun', '', 'reps_poids', null),
+  ('20000000-0000-0000-0000-00000000000a', 'Perso A', '', 'reps_poids', '00000000-0000-0000-0000-00000000000a'),
+  ('20000000-0000-0000-0000-00000000000b', 'Perso B', '', 'reps_poids', '00000000-0000-0000-0000-00000000000b');
+insert into public.seances_faites (id, user_id, nom, debut, partagee) values
+  ('30000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', 'B partagée', now(), true),
+  ('30000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b', 'B privée', now(), false),
+  ('30000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000c', 'C partagée', now(), true);
+insert into public.series_faites (seance_id, exercice_id, numero, reps, poids) values
+  ('30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001', 1, 10, 60),
+  ('30000000-0000-0000-0000-0000000000b2', '20000000-0000-0000-0000-000000000001', 1, 10, 60);
+insert into public.abonnements (suiveur, suivi) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b');
+
+-- On devient A
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+
+select is((select count(*)::int from public.pesees), 0, 'A ne voit pas les pesées de B');
+select is((select count(*)::int from public.mensurations), 0, 'A ne voit pas les mensurations de B');
+select is((select count(*)::int from public.regles), 0, 'A ne voit pas les règles de B');
+select is((select count(*)::int from public.modeles), 0, 'A ne voit pas les séances modèles de B');
+select is((select count(*)::int from public.seances_faites where id = '30000000-0000-0000-0000-0000000000b1'), 1, 'A voit la séance partagée de B (suivi)');
+select is((select count(*)::int from public.seances_faites where id = '30000000-0000-0000-0000-0000000000b2'), 0, 'A ne voit pas la séance privée de B');
+select is((select count(*)::int from public.seances_faites where id = '30000000-0000-0000-0000-0000000000c1'), 0, 'A ne voit pas la séance partagée de C (non suivi)');
+select is((select count(*)::int from public.series_faites where seance_id = '30000000-0000-0000-0000-0000000000b1'), 1, 'A voit les séries de la séance partagée de B');
+select is((select count(*)::int from public.series_faites where seance_id = '30000000-0000-0000-0000-0000000000b2'), 0, 'A ne voit pas les séries de la séance privée de B');
+select is((select count(*)::int from public.exercices), 2, 'A voit les exercices communs et les siens seulement');
+select is((select count(*)::int from public.profils), 3, 'A voit les profils de tous les membres');
+
+-- Écritures
+update public.seances_faites set nom = 'piraté' where id = '30000000-0000-0000-0000-0000000000b1';
+update public.profils set prenom = 'piraté' where id = '00000000-0000-0000-0000-00000000000b';
+reset role;
+select is((select nom from public.seances_faites where id = '30000000-0000-0000-0000-0000000000b1'), 'B partagée', 'A ne peut pas modifier la séance de B');
+select is((select prenom from public.profils where id = '00000000-0000-0000-0000-00000000000b'), '', 'A ne peut pas modifier le profil de B');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+
+select lives_ok($$ insert into public.pesees (user_id, date, kg) values ('00000000-0000-0000-0000-00000000000a', '2026-12-02', 80) $$, 'A ajoute sa pesée');
+select throws_ok($$ insert into public.pesees (user_id, date, kg) values ('00000000-0000-0000-0000-00000000000b', '2026-12-02', 80) $$,
+  '42501', null, 'A ne peut pas ajouter une pesée pour B');
+select lives_ok($$ insert into public.seances_faites (id, user_id, nom, debut) values ('30000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'A', now()) $$, 'A crée sa séance');
+select throws_ok($$ insert into public.series_faites (seance_id, exercice_id, numero, reps) values ('30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001', 2, 5) $$,
+  '42501', null, 'A ne peut pas ajouter une série à la séance de B');
+select throws_ok($$ insert into public.abonnements (suiveur, suivi) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b') $$,
+  '42501', null, 'A ne peut pas abonner C à sa place');
+select is((select count(*)::int from public.invitations), 0, 'A ne lit pas les codes d''invitation');
+
+-- Suppression de compte
+select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');
+reset role;
+select is((select count(*)::int from public.pesees where user_id = '00000000-0000-0000-0000-00000000000a'), 0, 'les données de A sont supprimées avec son compte');
+
+select * from finish();
+rollback;
