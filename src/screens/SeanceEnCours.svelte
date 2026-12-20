@@ -1,0 +1,51 @@
+<script lang="ts">
+  import { getActive, setCurrent, discardSession, type ActiveSession } from '../offline/active';
+  import { formatTarget } from '../domain/format';
+  import { formatDuree } from '../domain/pace';
+
+  let act = $state<ActiveSession | null>(null);
+  let now = $state(Date.now());
+
+  $effect(() => {
+    getActive().then((a) => { if (!a) location.hash = '#/demarrer'; else act = a; });
+    const t = setInterval(() => (now = Date.now()), 30_000);
+    return () => clearInterval(t);
+  });
+
+  const nbFaites = (id: string) => (act?.series ?? []).filter((s) => s.exercice_id === id).length;
+  function etat(id: string, total: number): 'fait' | 'en cours' | 'à faire' {
+    const n = nbFaites(id);
+    return n >= total ? 'fait' : n > 0 ? 'en cours' : 'à faire';
+  }
+
+  function libelle(id: string, total: number): string {
+    const st = etat(id, total);
+    return st === 'fait' ? '✓ Fait' : st === 'en cours' ? `${nbFaites(id)}/${total}` : 'À faire';
+  }
+
+  async function ouvrir(id: string) { await setCurrent(id); location.hash = `#/en-cours/${id}`; }
+  async function abandonner() {
+    if (!confirm('Abandonner la séance ? Les séries validées seront effacées.')) return;
+    await discardSession();
+    location.hash = '#/demarrer';
+  }
+</script>
+
+{#if act}
+  <div class="topbar"><h1>{act.nom}</h1><span class="muted">{formatDuree((now - new Date(act.debut).getTime()) / 1000)}</span></div>
+  <p class="muted small">Choisis l'exercice que tu fais maintenant.</p>
+  {#each act.template.exercices as e (e.exercice_id)}
+    <button class={{ card: true, exo: true, fait: etat(e.exercice_id, e.series.length) === 'fait' }} onclick={() => ouvrir(e.exercice_id)}>
+      <span><strong>{e.exercice?.nom}</strong><br /><span class="muted small">{formatTarget(e.exercice!.type, e.series)}</span></span>
+      <span class={{ chip: true, ok: etat(e.exercice_id, e.series.length) === 'fait' }}>{libelle(e.exercice_id, e.series.length)}</span>
+    </button>
+  {/each}
+  <a class="btn block" href="#/fin-seance">Terminer la séance</a>
+  <button class="link block" onclick={abandonner}>Abandonner</button>
+{/if}
+
+<style>
+  .exo { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; color: var(--text); font-weight: normal; }
+  .exo.fait { opacity: .7; }
+  .chip.ok { background: var(--ok); color: #fff; }
+</style>

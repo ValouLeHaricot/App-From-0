@@ -73,10 +73,11 @@ export async function addSet(exId: string): Promise<ActiveSession> {
   return save(a);
 }
 
-export async function finishSession(recordsBattus = 0): Promise<DoneSession> {
+export async function finishSession(recordsBattus = 0, partagee = false): Promise<DoneSession> {
   const a = await current();
   a.fin = new Date().toISOString();
   a.records_battus = recordsBattus;
+  a.partagee = partagee;
   await enqueue({ kind: 'upsertSession', payload: header(a) });
   await del(KEY);
   void flush();

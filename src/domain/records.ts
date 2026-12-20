@@ -1,7 +1,7 @@
 import type { DoneSet, ExerciseType } from '../lib/types';
 import { paceSecPerKm } from './pace';
 
-export type DatedSet = DoneSet & { date: string };
+export type DatedSet = DoneSet & { date: string; seance_id?: string };
 
 export interface Records {
   poidsMax?: { poids: number; reps: number; date: string };

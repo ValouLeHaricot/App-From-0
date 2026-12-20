@@ -30,10 +30,10 @@ export async function getExercise(id: string): Promise<Exercise> {
 export async function exerciseHistory(id: string): Promise<DatedSet[]> {
   const uid = await myId();
   const rows = must(await supabase.from('series_faites')
-    .select('exercice_id, numero, reps, poids, duree_s, distance_m, note, seances_faites!inner(debut, user_id)')
+    .select('exercice_id, numero, reps, poids, duree_s, distance_m, note, seances_faites!inner(id, debut, user_id)')
     .eq('exercice_id', id).eq('seances_faites.user_id', uid)) as unknown as
-    (Omit<DatedSet, 'date'> & { seances_faites: { debut: string } })[];
+    (Omit<DatedSet, 'date'> & { seances_faites: { id: string; debut: string } })[];
   return rows
-    .map(({ seances_faites, ...s }) => ({ ...s, poids: s.poids == null ? null : Number(s.poids), date: isoDay(new Date(seances_faites.debut)) }))
+    .map(({ seances_faites, ...s }) => ({ ...s, poids: s.poids == null ? null : Number(s.poids), date: isoDay(new Date(seances_faites.debut)), seance_id: seances_faites.id }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.numero - b.numero);
 }

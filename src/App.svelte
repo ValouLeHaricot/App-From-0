@@ -16,6 +16,10 @@
   import EditionSeance from './screens/EditionSeance.svelte';
   import Programme from './screens/Programme.svelte';
   import FicheExercice from './screens/FicheExercice.svelte';
+  import Demarrer from './screens/Demarrer.svelte';
+  import SeanceEnCours from './screens/SeanceEnCours.svelte';
+  import ExoEnCours from './screens/ExoEnCours.svelte';
+  import FinSeance from './screens/FinSeance.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -67,6 +71,14 @@
     {#key $route.params.id}<EditionSeance id={$route.params.id} />{/key}
   {:else if $route.name === 'programme'}
     <Programme />
+  {:else if $route.name === 'demarrer'}
+    <Demarrer />
+  {:else if $route.name === 'seance-en-cours'}
+    <SeanceEnCours />
+  {:else if $route.name === 'exo-en-cours'}
+    {#key $route.params.exo}<ExoEnCours exoId={$route.params.exo} />{/key}
+  {:else if $route.name === 'fin-seance'}
+    <FinSeance />
   {:else if $route.name === 'exercice'}
     {#key $route.params.id}<FicheExercice id={$route.params.id} />{/key}
   {:else}

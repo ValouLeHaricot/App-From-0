@@ -30,3 +30,13 @@ export function formatSetsLine(type: ExerciseType, sets: S[]): string {
     return `${sets.map((s) => s.reps).join('/')} à ${fmtNum(sets[0].poids)} kg`;
   return sets.map((s) => formatSet(type, s)).join(', ');
 }
+
+/** Objectif d'un exercice : "4 × 10 à 60 kg" si toutes les séries sont identiques. */
+export function formatTarget(type: ExerciseType, sets: S[]): string {
+  if (!sets.length) return '';
+  const same = sets.every((s) => s.reps === sets[0].reps && s.poids === sets[0].poids && s.duree_s === sets[0].duree_s && s.distance_m === sets[0].distance_m);
+  if (!same || sets.length === 1) return sets.map((s) => formatSet(type, s)).join(', ');
+  const f = sets[0];
+  if (type === 'reps_poids' && f.reps != null && f.poids != null) return `${sets.length} × ${f.reps} à ${fmtNum(f.poids)} kg`;
+  return `${sets.length} × ${formatSet(type, f)}`;
+}

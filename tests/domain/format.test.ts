@@ -15,3 +15,11 @@ it('ligne résumé : même poids partout', () => {
   expect(formatSetsLine('reps_poids', [{ ...z, reps: 10, poids: 60 }, { ...z, reps: 8, poids: 65 }])).toBe('10 × 60 kg, 8 × 65 kg');
   expect(formatSetsLine('reps_poids', [])).toBe('');
 });
+import { formatTarget } from '../../src/domain/format';
+it('objectif compact quand toutes les séries sont identiques', () => {
+  expect(formatTarget('reps_poids', Array(4).fill({ ...z, reps: 10, poids: 60 }))).toBe('4 × 10 à 60 kg');
+  expect(formatTarget('poids_du_corps', Array(3).fill({ ...z, reps: 12 }))).toBe('3 × 12 reps');
+  expect(formatTarget('duree', Array(3).fill({ ...z, duree_s: 60 }))).toBe('3 × 1:00');
+  expect(formatTarget('reps_poids', [{ ...z, reps: 10, poids: 60 }, { ...z, reps: 8, poids: 65 }])).toBe('10 × 60 kg, 8 × 65 kg');
+  expect(formatTarget('reps_poids', [])).toBe('');
+});
