@@ -26,6 +26,14 @@ it('hors ligne : séances, programme et dernière perf viennent du cache', async
   expect(await history('e1')).toHaveLength(3);
 });
 
+it('la dernière perf ignore la séance en cours', async () => {
+  const { exerciseHistory } = await import('../../src/data/exercises');
+  vi.mocked(exerciseHistory).mockResolvedValueOnce([
+    { ...h('2026-12-08', 1, 10), seance_id: 'ancienne' }, { ...h('2026-12-20', 1, 12), seance_id: 'encours' },
+  ]);
+  expect((await lastPerf('e1', 'encours')).map((s) => s.reps)).toEqual([10]);
+});
+
 it('sans cache ni réseau, la dernière perf est vide', async () => {
   online.v = false;
   expect(await lastPerf('e9')).toEqual([]);

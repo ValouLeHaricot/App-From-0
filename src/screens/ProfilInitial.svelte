@@ -26,7 +26,7 @@
     if (coach === null) { erreur = 'Dis-nous si tu es coach.'; return; }
     envoi = true;
     try {
-      await saveProfile({ prenom: prenom.trim(), sexe, est_coach: coach, photo_url: photo });
+      await saveProfile({ prenom: prenom.trim(), sexe, coach_demande: coach, photo_url: photo });
       onDone?.();
       location.hash = '#/';
     } catch (err) { erreur = frMessage(err); }

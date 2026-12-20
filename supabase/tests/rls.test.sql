@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(26);
+select plan(32);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -54,6 +54,11 @@ select is((select count(*)::int from public.series_faites where seance_id = '300
 select is((select count(*)::int from public.series_faites where seance_id = '30000000-0000-0000-0000-0000000000b2'), 0, 'A ne voit pas les séries de la séance privée de B');
 select is((select count(*)::int from public.exercices), 2, 'A voit les exercices communs et les siens seulement');
 select is((select count(*)::int from public.profils), 3, 'A voit les profils de tous les membres');
+select lives_ok($$ select id, prenom, photo_url from public.profils $$, 'A lit prénom et photo des membres');
+select throws_ok($$ select poids_depart from public.profils where id = '00000000-0000-0000-0000-00000000000b' $$, '42501', null, 'A ne lit pas le poids de B');
+select throws_ok($$ select sexe from public.profils where id = '00000000-0000-0000-0000-00000000000b' $$, '42501', null, 'A ne lit pas le sexe de B');
+select is((select id from public.mon_profil()), '00000000-0000-0000-0000-00000000000a'::uuid, 'mon_profil rend le profil complet de A');
+select throws_ok($$ update public.profils set est_coach = true where id = '00000000-0000-0000-0000-00000000000a' $$, '42501', null, 'A ne peut pas se déclarer coach tout seul');
 
 -- Écritures
 update public.seances_faites set nom = 'piraté' where id = '30000000-0000-0000-0000-0000000000b1';
@@ -73,6 +78,11 @@ select throws_ok($$ insert into public.series_faites (seance_id, exercice_id, nu
 select throws_ok($$ insert into public.abonnements (suiveur, suivi) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b') $$,
   '42501', null, 'A ne peut pas abonner C à sa place');
 select is((select count(*)::int from public.invitations), 0, 'A ne lit pas les codes d''invitation');
+reset role;
+insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0000-0000-00000000000a/profil.jpg'), ('photos', '00000000-0000-0000-0000-00000000000b/profil.jpg');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from storage.objects), 1, 'A voit sa propre photo dans le stockage (nécessaire pour la remplacer)');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

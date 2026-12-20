@@ -12,6 +12,7 @@ function cleanProfile(p: Record<string, unknown>): Profile {
     prenom: (p.prenom as string) ?? '',
     sexe: (p.sexe as Profile['sexe']) ?? 'autre',
     est_coach: !!p.est_coach,
+    coach_demande: !!p.coach_demande,
     theme: (p.theme as Profile['theme']) ?? 'clair',
     photo_url: (p.photo_url as string) ?? null,
     poids_depart: p.poids_depart == null ? null : Number(p.poids_depart),
@@ -28,6 +29,9 @@ export async function signUp(email: string, password: string, invitation: string
     options: { data: { invitation: invitation.trim() }, emailRedirectTo: location.origin + location.pathname },
   });
   if (res.error) throw res.error;
+  // Avec la confirmation par mail active, Supabase ne dit pas que le mail est déjà pris : il rend un compte sans identité.
+  if (res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0)
+    throw { message: 'User already registered' };
   return { confirmer: !res.data.session };
 }
 
@@ -46,7 +50,7 @@ export async function signOut(): Promise<void> {
 export async function getMyProfile(): Promise<Profile | null> {
   const id = await myId();
   try {
-    const row = must(await supabase.from('profils').select('*').eq('id', id).maybeSingle());
+    const row = must(await supabase.rpc('mon_profil').maybeSingle()) as Record<string, unknown> | null;
     const p = row ? cleanProfile(row) : null;
     if (p) localStorage.setItem(CACHE, JSON.stringify(p));
     me.set(p);
@@ -63,11 +67,10 @@ export async function getMyProfile(): Promise<Profile | null> {
 
 export async function saveProfile(patch: Partial<Profile>): Promise<Profile> {
   const id = await myId();
-  const { id: _ignore, ...rest } = patch;
-  const row = must(await supabase.from('profils').update(rest).eq('id', id).select('*').single());
-  const p = cleanProfile(row);
-  localStorage.setItem(CACHE, JSON.stringify(p));
-  me.set(p);
+  const { id: _ignore, est_coach: _coach, ...rest } = patch;
+  must(await supabase.from('profils').update(rest).eq('id', id));
+  const p = await getMyProfile();
+  if (!p) throw new Error('Profil introuvable');
   return p;
 }
 

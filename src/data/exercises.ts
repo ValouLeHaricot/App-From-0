@@ -31,7 +31,7 @@ export async function exerciseHistory(id: string): Promise<DatedSet[]> {
   const uid = await myId();
   const rows = must(await supabase.from('series_faites')
     .select('exercice_id, numero, reps, poids, duree_s, distance_m, note, seances_faites!inner(id, debut, user_id)')
-    .eq('exercice_id', id).eq('seances_faites.user_id', uid)) as unknown as
+    .eq('exercice_id', id).eq('seances_faites.user_id', uid).not('seances_faites.fin', 'is', null)) as unknown as
     (Omit<DatedSet, 'date'> & { seances_faites: { id: string; debut: string } })[];
   return rows
     .map(({ seances_faites, ...s }) => ({ ...s, poids: s.poids == null ? null : Number(s.poids), date: isoDay(new Date(seances_faites.debut)), seance_id: seances_faites.id }))

@@ -4,7 +4,7 @@ import { enqueue, flush } from './queue';
 import type { DoneSession, DoneSet, Template } from '../lib/types';
 
 /** La séance en cours : gardée dans l'appareil à chaque série validée. */
-export type ActiveSession = DoneSession & { template: Template; exerciceCourant: string | null };
+export type ActiveSession = DoneSession & { template: Template; exerciceCourant: string | null; finRepos?: number | null };
 
 const KEY = 'seance-active';
 
@@ -73,22 +73,31 @@ export async function addSet(exId: string): Promise<ActiveSession> {
   return save(a);
 }
 
+/** Garde l'heure de fin du repos en cours (pour la retrouver si l'app est fermée). */
+export async function setRest(endAt: number | null): Promise<void> {
+  const a = await current();
+  a.finRepos = endAt;
+  await save(a);
+}
+
 export async function finishSession(recordsBattus = 0, partagee = false): Promise<DoneSession> {
   const a = await current();
   a.fin = new Date().toISOString();
   a.records_battus = recordsBattus;
   a.partagee = partagee;
+  // Toutes les séries repartent (envoi idempotent) au cas où l'app aurait été fermée avant leur mise en file.
   await enqueue({ kind: 'upsertSession', payload: header(a) });
+  for (const s of a.series) await enqueue({ kind: 'upsertSet', payload: { seance_id: a.id, ...s } });
   await del(KEY);
   void flush();
-  const { template: _t, exerciceCourant: _e, ...done } = a;
+  const { template: _t, exerciceCourant: _e, finRepos: _r, ...done } = a;
   return done;
 }
 
 export async function discardSession(): Promise<void> {
   const a = await getActive();
   if (!a) return;
-  await del(KEY);
   await enqueue({ kind: 'deleteSession', payload: { id: a.id } });
+  await del(KEY);
   void flush();
 }

@@ -21,11 +21,12 @@ Supabase est le service gratuit qui garde les comptes, les séances, le suivi et
 2. Ouvre le fichier [`supabase/migrations/0001_schema.sql`](../supabase/migrations/0001_schema.sql) du dépôt,
    copie **tout** son contenu, colle-le dans l'éditeur et clique sur **Run**. Tu dois voir
    « Success. No rows returned ».
-3. Recommence avec [`supabase/migrations/0002_rls.sql`](../supabase/migrations/0002_rls.sql).
+3. Recommence avec [`supabase/migrations/0002_rls.sql`](../supabase/migrations/0002_rls.sql), puis avec
+   [`supabase/migrations/0003_corrections.sql`](../supabase/migrations/0003_corrections.sql). **L'ordre compte.**
 
-Ce deuxième fichier contient les **règles d'accès** : chacun ne voit que ses propres données, sauf les
+Ces fichiers contiennent les **règles d'accès** : chacun ne voit que ses propres données, sauf les
 séances qu'il partage, visibles par les personnes qui le suivent. Poids, mensurations et règles restent
-toujours privés.
+toujours privés, et les autres membres ne voient de ton profil que ton prénom et ta photo.
 
 ## 3. Importer la base commune d'exercices
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getActive, validateSet, addSet, setCurrent, type ActiveSession } from '../offline/active';
+  import { getActive, validateSet, addSet, setCurrent, setRest, type ActiveSession } from '../offline/active';
   import { lastPerf } from '../offline/cache';
   import { formatTarget, formatSetsLine } from '../domain/format';
   import { frMessage } from '../lib/errors';
@@ -33,20 +33,30 @@
     getActive().then((a) => {
       if (!a) { location.hash = '#/demarrer'; return; }
       init(a);
+      if (a.finRepos && a.finRepos > Date.now()) finRepos = a.finRepos;
       setCurrent(id);
+      lastPerf(id, a.id).then((d) => (derniere = d)).catch(() => (derniere = []));
     });
-    lastPerf(id).then((d) => (derniere = d)).catch(() => (derniere = []));
   });
 
   async function valider(k: number) {
     if (!ex) return;
     const v = valeurs[k];
+    if ((v.poids ?? 0) > 1000 || (v.reps ?? 0) > 1000 || (v.duree_s ?? 0) > 86_400 || (v.distance_m ?? 0) > 500_000) {
+      erreur = 'Valeur trop grande : vérifie ta saisie.'; return;
+    }
+    erreur = '';
     const s: DoneSet = { exercice_id: exoId, numero: k + 1, reps: v.reps, poids: v.poids, duree_s: v.duree_s, distance_m: v.distance_m, note: null };
     try {
       const a = await validateSet(s);
       act = a;
-      if (ex.repos_s > 0) finRepos = Date.now() + ex.repos_s * 1000;
+      if (ex.repos_s > 0) repos(Date.now() + ex.repos_s * 1000);
     } catch (e) { erreur = frMessage(e); }
+  }
+
+  function repos(endAt: number | null) {
+    finRepos = endAt;
+    setRest(endAt).catch(() => undefined);
   }
 
   async function plusUne() {
@@ -76,13 +86,13 @@
     {/each}
     <div class="row" style="margin-top:10px">
       <button class="ghost" onclick={plusUne}>＋ Série</button>
-      {#if !finRepos && ex.repos_s > 0}<button class="ghost" onclick={() => (finRepos = Date.now() + ex.repos_s * 1000)}>⏱ Lancer le repos</button>{/if}
+      {#if !finRepos && ex.repos_s > 0}<button class="ghost" onclick={() => repos(Date.now() + ex.repos_s * 1000)}>⏱ Lancer le repos</button>{/if}
     </div>
   </div>
   {#if erreur}<p class="error">{erreur}</p>{/if}
 
   {#if finRepos}
-    <RestTimer endAt={finRepos} onchange={(e) => (finRepos = e)} />
+    <RestTimer endAt={finRepos} onchange={repos} />
   {/if}
 
   <button class="block" onclick={versListe}>{faites.size >= valeurs.length ? 'Exercice suivant' : 'Passer / autre exercice'}</button>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { route } from './lib/router';
-  import { supabase, configured } from './lib/supabase';
+  import { supabase, configured, storedUserId } from './lib/supabase';
   import { getMyProfile, me } from './data/profiles';
   import { applyTheme } from './ui/theme';
   import { frMessage } from './lib/errors';
@@ -36,7 +36,8 @@
 
   async function charger() {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) { etat = 'deconnecte'; return; }
+    // Hors ligne avec un jeton expiré, la session n'est pas rendue : on garde l'utilisateur connecté s'il l'était.
+    if (!data.session && !storedUserId()) { etat = 'deconnecte'; return; }
     try {
       const p = await getMyProfile();
       if (p) applyTheme(p.theme);

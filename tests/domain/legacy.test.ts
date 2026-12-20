@@ -60,3 +60,11 @@ it('refuse un fichier qui ne vient pas de l\'ancienne app', () => {
 it('connaît les 22 exercices de l\'ancienne app', () => {
   expect(Object.keys(LEGACY_MAP)).toHaveLength(22);
 });
+
+it('les ids de séances sont stables : relancer l\'import ne crée pas de doublons', () => {
+  const m = new Map([['Développé couché', ex('dc', 'Développé couché')]]);
+  const a = planLegacyImport(sample, m).sessions.map((s) => s.id);
+  const b = planLegacyImport(sample, m).sessions.map((s) => s.id);
+  expect(a).toEqual(b);
+  expect(a[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});

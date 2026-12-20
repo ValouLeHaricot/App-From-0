@@ -2,7 +2,7 @@ export type ExerciseType = 'reps_poids' | 'poids_du_corps' | 'duree' | 'distance
 export type Theme = 'clair' | 'sombre' | 'rose';
 export type Sexe = 'femme' | 'homme' | 'autre';
 export interface Profile {
-  id: string; prenom: string; sexe: Sexe; est_coach: boolean; theme: Theme;
+  id: string; prenom: string; sexe: Sexe; est_coach: boolean; coach_demande?: boolean; theme: Theme;
   photo_url: string | null; poids_depart: number | null; poids_objectif: number | null;
 }
 export interface Exercise {

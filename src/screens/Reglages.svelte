@@ -1,6 +1,7 @@
 <script lang="ts">
   import { me, saveProfile, uploadPhoto, signOut } from '../data/profiles';
-  import { supabase } from '../lib/supabase';
+  import { supabase, myId } from '../lib/supabase';
+  import { unsentCount, clearLocalData } from '../offline/local';
   import { applyTheme } from '../ui/theme';
   import { frMessage } from '../lib/errors';
   import Avatar from '../components/Avatar.svelte';
@@ -20,13 +21,22 @@
     if (!f) return;
     try { await maj({ photo_url: await uploadPhoto(f) }); } catch (err) { erreur = frMessage(err); }
   }
-  async function deconnexion() { await signOut(); location.hash = '#/connexion'; }
+  async function deconnexion() {
+    const n = await unsentCount();
+    if (n && !confirm(`${n} enregistrement${n > 1 ? 's' : ''} pas encore envoyé${n > 1 ? 's' : ''} (pas de réseau ?) sera${n > 1 ? 'ont' : ''} perdu${n > 1 ? 's' : ''}. Se déconnecter quand même ?`)) return;
+    await clearLocalData();
+    await signOut();
+    location.hash = '#/connexion';
+  }
   async function supprimer() {
     if (!confirm('Supprimer ton compte et toutes tes données ? C\'est définitif.')) return;
-    if (!confirm('Vraiment ? Séances, suivi et photos seront effacés.')) return;
+    if (!confirm('Vraiment ? Séances, suivi et photo seront effacés.')) return;
     try {
+      const uid = await myId();
+      await supabase.storage.from('photos').remove([`${uid}/profil.jpg`]);
       const r = await supabase.rpc('delete_my_account');
       if (r.error) throw r.error;
+      await clearLocalData();
       await signOut();
       location.hash = '#/connexion';
     } catch (e) { erreur = frMessage(e); }

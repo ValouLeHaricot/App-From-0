@@ -90,7 +90,24 @@ interface LegacyData {
 /** Identifiant provisoire d'un exercice qui n'existe pas encore (à créer comme exercice perso). */
 export const placeholder = (nom: string) => `nouveau:${nom}`;
 
-const uuid = () => crypto.randomUUID();
+/** UUID stable calculé depuis un texte (même entrée → même id), pour qu'un import relancé écrase au lieu de dupliquer. */
+export function stableUuid(key: string): string {
+  const h = (seed: number) => {
+    let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (let i = 0; i < key.length; i++) {
+      const c = key.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  };
+  const x = (h(1) + h(2)).split('');
+  x[12] = '4';
+  x[16] = '89ab'[parseInt(x[16], 16) & 3];
+  const s = x.join('');
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20, 32)}`;
+}
 const vide = (): SetTarget => ({ reps: null, poids: null, duree_s: null, distance_m: null });
 
 /** Prépare l'import sans rien écrire. `exByName` : nom de l'ancienne app → exercice trouvé dans la base. */
@@ -127,7 +144,7 @@ export function planLegacyImport(json: unknown, exByName: Map<string, Exercise>)
       }
       if (!series.length) continue;
       const debut = new Date(`${date}T12:00:00`).toISOString();
-      sessions.push({ id: uuid(), user_id: '', template_id: null, nom: s.name, debut, fin: debut, partagee: false, importee: true, series });
+      sessions.push({ id: stableUuid(`ancienne-app|${s.id}|${date}`), user_id: '', template_id: null, nom: s.name, debut, fin: debut, partagee: false, importee: true, series });
     }
   }
 

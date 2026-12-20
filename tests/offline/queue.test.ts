@@ -43,3 +43,17 @@ it("garde l'ordre : la séance part avant ses séries", async () => {
   await flush();
   expect(net.calls.map((c) => c.table)).toEqual(['seances_faites', 'series_faites', 'seances_faites']);
 });
+
+import { rejected, clearRejected } from '../../src/offline/queue';
+
+it("une opération refusée par la base ne bloque pas les suivantes et est mise de côté", async () => {
+  net.reject = (p) => (p as { reps?: number }).reps === 99999;
+  await enqueue(set(1, 99999));
+  await enqueue(set(2, 9));
+  expect(await flush()).toEqual({ sent: 1, left: 0 });
+  expect(net.calls).toHaveLength(1);
+  expect(await rejected()).toBe(1);
+  await clearRejected();
+  expect(await rejected()).toBe(0);
+  net.reject = null;
+});

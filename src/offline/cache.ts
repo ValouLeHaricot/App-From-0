@@ -25,9 +25,9 @@ export async function history(exId: string): Promise<DatedSet[]> {
   catch { return []; }
 }
 
-/** Séries de la dernière séance faite avec cet exercice. */
-export async function lastPerf(exId: string): Promise<DatedSet[]> {
-  const h = await history(exId);
+/** Séries de la dernière séance faite avec cet exercice (hors séance en cours). */
+export async function lastPerf(exId: string, excludeSeance?: string): Promise<DatedSet[]> {
+  const h = (await history(exId)).filter((s) => !excludeSeance || s.seance_id !== excludeSeance);
   const last = h.at(-1)?.date;
   return last ? h.filter((s) => s.date === last) : [];
 }

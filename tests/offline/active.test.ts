@@ -66,3 +66,41 @@ it('abandonner efface la séance côté serveur', async () => {
   await q.flush();
   expect(net.calls.at(-1)).toMatchObject({ table: 'seances_faites', op: 'delete', payload: { id: act.id } });
 });
+
+it("terminer renvoie toutes les séries même si l'une n'avait pas été mise en file (app tuée)", async () => {
+  net.online = false;
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  await a.validateSet(s(1, 10));
+  await a.validateSet(s(2, 9));
+  const { del } = await import('idb-keyval');
+  await del('file-synchro'); // simule une file perdue entre l'enregistrement local et la mise en file
+  await a.finishSession(0);
+  net.online = true;
+  const q = await import('../../src/offline/queue');
+  await q.flush();
+  expect(net.calls.filter((c) => c.table === 'series_faites')).toHaveLength(2);
+});
+
+it('le repos en cours est gardé avec la séance', async () => {
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  await a.setRest(123456789);
+  vi.resetModules();
+  const b = await import('../../src/offline/active');
+  expect((await b.getActive())?.finRepos).toBe(123456789);
+});
+
+it("effacer les données locales vide la séance, la file et le cache", async () => {
+  net.online = false;
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  const { set: put, get } = await import('idb-keyval');
+  await put('cache:modeles', [tpl]);
+  const { clearLocalData } = await import('../../src/offline/local');
+  await clearLocalData();
+  expect(await a.getActive()).toBeNull();
+  expect(await get('cache:modeles')).toBeUndefined();
+  const q = await import('../../src/offline/queue');
+  expect(await q.pending()).toBe(0);
+});

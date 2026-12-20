@@ -4,6 +4,7 @@
   import { listMySessions } from '../data/sessions';
   import { getActive, startSession, type ActiveSession } from '../offline/active';
   import { feed, myFollows, follow, unfollow, type FeedItem } from '../data/social';
+  import { rejected, clearRejected } from '../offline/queue';
   import { todayTemplateId, isoDay } from '../domain/week';
   import { frMessage } from '../lib/errors';
   import FeedCard from '../components/FeedCard.svelte';
@@ -18,6 +19,7 @@
   let finFil = $state(false);
   let filCharge = $state(false);
   let erreur = $state('');
+  let refus = $state(0);
 
   async function chargerJour() {
     try {
@@ -47,6 +49,7 @@
     chargerJour();
     chargerFil();
     getActive().then((a) => (act = a));
+    rejected().then((n) => (refus = n)).catch(() => undefined);
   });
 
   async function lancer() {
@@ -78,6 +81,11 @@
     {/if}
   </button>
 </div>
+
+{#if refus}
+  <div class="card"><p class="error" style="margin-top:0">{refus} enregistrement{refus > 1 ? 's' : ''} refusé{refus > 1 ? 's' : ''} par la base (valeur invalide ?) n'a pas pu être envoyé.</p>
+    <button class="ghost" onclick={async () => { await clearRejected(); refus = 0; }}>OK, ignorer</button></div>
+{/if}
 
 <h2>Fil d'activité</h2>
 {#if erreur}<p class="error">{erreur}</p>{/if}
