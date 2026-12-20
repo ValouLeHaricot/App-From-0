@@ -37,3 +37,7 @@ export async function exerciseHistory(id: string): Promise<DatedSet[]> {
     .map(({ seances_faites, ...s }) => ({ ...s, poids: s.poids == null ? null : Number(s.poids), date: isoDay(new Date(seances_faites.debut)), seance_id: seances_faites.id }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.numero - b.numero);
 }
+
+export async function getExerciseBySource(sourceId: string): Promise<Exercise> {
+  return must(await supabase.from('exercices').select(COLS).eq('source_id', sourceId).single()) as Exercise;
+}
