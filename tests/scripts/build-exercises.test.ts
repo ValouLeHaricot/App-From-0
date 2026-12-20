@@ -30,3 +30,11 @@ it("échappe l'apostrophe dans le SQL", () => {
   expect(sql).toContain("'Farmer''s Walk'");
   expect(sql).toContain('on conflict (source_id) do update');
 });
+
+it("aucun « ; » ni retour à la ligne dans les valeurs (l'éditeur SQL de Supabase découpe sur « ; »)", () => {
+  const sql = toSql([toRow({ ...base, instructions: ['Grip the bar; the arms act as hooks.', 'Caution:\nbe careful.'] }, undefined)]);
+  const values = sql.split('\n').filter((l) => l.startsWith('('));
+  expect(values).toHaveLength(1);
+  expect(values[0]).not.toContain(';');
+  expect(values[0]).toContain("'Grip the bar, the arms act as hooks. Caution: be careful.'");
+});

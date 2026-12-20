@@ -48,7 +48,10 @@ export function toRow(src: FreeExercise, fr: FrEntry | undefined): ExerciseRow {
   };
 }
 
-const q = (s: string | null) => (s == null ? 'null' : `'${s.replace(/'/g, "''")}'`);
+// Pas de « ; » ni de retour à la ligne dans les valeurs : l'éditeur SQL de Supabase découpe la requête
+// sur chaque « ; », même entre guillemets.
+const clean = (s: string) => s.replace(/;/g, ',').replace(/\s+/g, ' ').trim();
+const q = (s: string | null) => (s == null ? 'null' : `'${clean(s).replace(/'/g, "''")}'`);
 const arr = (a: string[]) => `array[${a.map(q).join(', ')}]::text[]`;
 
 export function toSql(rows: ExerciseRow[]): string {
