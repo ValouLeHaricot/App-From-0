@@ -10,6 +10,10 @@
   import Connexion from './screens/Connexion.svelte';
   import Inscription from './screens/Inscription.svelte';
   import ProfilInitial from './screens/ProfilInitial.svelte';
+  import Seances from './screens/Seances.svelte';
+  import EditionSeance from './screens/EditionSeance.svelte';
+  import Programme from './screens/Programme.svelte';
+  import FicheExercice from './screens/FicheExercice.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -53,6 +57,14 @@
 {:else}
   {#if $route.name === 'alimentation'}
     <Bientot titre="Alimentation" />
+  {:else if $route.name === 'seances'}
+    <Seances />
+  {:else if $route.name === 'seance'}
+    {#key $route.params.id}<EditionSeance id={$route.params.id} />{/key}
+  {:else if $route.name === 'programme'}
+    <Programme />
+  {:else if $route.name === 'exercice'}
+    {#key $route.params.id}<FicheExercice id={$route.params.id} />{/key}
   {:else}
     <Bientot titre="Accueil" />
   {/if}
