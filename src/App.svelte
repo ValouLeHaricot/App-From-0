@@ -24,6 +24,10 @@
   import Accueil from './screens/Accueil.svelte';
   import Membres from './screens/Membres.svelte';
   import SeanceFaite from './screens/SeanceFaite.svelte';
+  import Suivi from './screens/Suivi.svelte';
+  import Poids from './screens/Poids.svelte';
+  import Mensurations from './screens/Mensurations.svelte';
+  import Regles from './screens/Regles.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -87,6 +91,14 @@
     <Course />
   {:else if $route.name === 'exercice'}
     {#key $route.params.id}<FicheExercice id={$route.params.id} />{/key}
+  {:else if $route.name === 'suivi'}
+    <Suivi />
+  {:else if $route.name === 'poids'}
+    <Poids />
+  {:else if $route.name === 'mensurations'}
+    <Mensurations />
+  {:else if $route.name === 'regles' && $me.sexe === 'femme'}
+    <Regles />
   {:else if $route.name === 'membres'}
     <Membres />
   {:else if $route.name === 'seance-faite'}

@@ -1,0 +1,91 @@
+<script lang="ts">
+  import { me } from '../data/profiles';
+  import { listWeighings, listMeasurements, listPeriods } from '../data/body';
+  import { listMySessions } from '../data/sessions';
+  import { daysInPeriods, MOIS } from '../domain/calendar';
+  import { isoDay, frDate } from '../domain/week';
+  import { formatDuree } from '../domain/pace';
+  import { weightSummary } from '../domain/weight';
+  import { fmtNum } from '../lib/num';
+  import { frMessage } from '../lib/errors';
+  import { ZONES, type DoneSession, type Measurement, type Period, type Weighing } from '../lib/types';
+  import Avatar from '../components/Avatar.svelte';
+  import MonthCalendar from '../components/MonthCalendar.svelte';
+  import LineChart from '../components/LineChart.svelte';
+
+  const now = new Date();
+  let year = $state(now.getFullYear());
+  let month0 = $state(now.getMonth());
+  let pesees = $state<Weighing[]>([]);
+  let mesures = $state<Measurement[]>([]);
+  let periodes = $state<Period[]>([]);
+  let seances = $state<DoneSession[]>([]);
+  let jour = $state<string | null>(null);
+  let erreur = $state('');
+
+  let femme = $derived($me?.sexe === 'femme');
+
+  $effect(() => {
+    const f = femme;
+    Promise.all([listWeighings(), listMeasurements(), f ? listPeriods() : Promise.resolve([]), listMySessions()])
+      .then(([p, m, r, s]) => { pesees = p; mesures = m; periodes = r; seances = s; })
+      .catch((e) => (erreur = frMessage(e)));
+  });
+
+  let joursSeance = $derived(new Set(seances.map((s) => isoDay(new Date(s.debut)))));
+  let joursRegles = $derived(femme ? daysInPeriods(periodes, year, month0) : new Set<string>());
+  let resume = $derived(weightSummary($me, pesees));
+  let zoneTuile = $derived(ZONES.find((z) => mesures.filter((m) => m.valeurs[z.key] != null).length >= 2)?.key ?? 'taille');
+  let ptsMesure = $derived(mesures.filter((m) => m.valeurs[zoneTuile] != null).map((m) => ({ x: m.date, y: m.valeurs[zoneTuile]! })));
+  let duJour = $derived(jour ? seances.filter((s) => isoDay(new Date(s.debut)) === jour) : []);
+
+  function mois(d: number) {
+    const t = new Date(year, month0 + d, 1);
+    year = t.getFullYear(); month0 = t.getMonth(); jour = null;
+  }
+</script>
+
+<div class="row between">
+  <span class="row"><Avatar prenom={$me?.prenom} photo={$me?.photo_url} big /><h1 style="margin:0">{$me?.prenom}</h1></span>
+  <a class="btn ghost" href="#/reglages" aria-label="Réglages">⚙</a>
+</div>
+{#if erreur}<p class="error">{erreur}</p>{/if}
+
+<div class="card" style="margin-top:12px">
+  <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
+    <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
+  <MonthCalendar {year} {month0} seances={joursSeance} regles={joursRegles} selected={jour} onpick={(d) => (jour = jour === d ? null : d)} />
+  <div class="row muted small" style="margin-top:6px"><span>● séance</span>{#if femme}<span class="leg">règles</span>{/if}</div>
+  {#if jour}
+    <p class="small"><strong>{frDate(jour)}</strong> : {duJour.length ? duJour.map((s) => s.nom).join(', ') : 'aucune séance'}{joursRegles.has(jour) ? ' · règles' : ''}</p>
+  {/if}
+</div>
+
+<div class="grid2">
+  <a class="card tuile" href="#/poids">
+    <span class="muted small">Poids</span>
+    <strong>{resume.actuel != null ? `${fmtNum(resume.actuel)} kg` : '—'}</strong>
+    {#if resume.reste != null}<span class="muted small">Reste {fmtNum(resume.reste)} kg</span>{/if}
+    <LineChart points={pesees.map((p) => ({ x: p.date, y: p.kg }))} goal={resume.objectif} mini />
+  </a>
+  <a class="card tuile" href="#/mensurations">
+    <span class="muted small">Mensurations</span>
+    <strong>{ptsMesure.length ? `${ZONES.find((z) => z.key === zoneTuile)?.label} ${fmtNum(ptsMesure.at(-1)!.y)} cm` : '—'}</strong>
+    <LineChart points={ptsMesure} mini />
+  </a>
+</div>
+{#if femme}<a class="btn ghost block" href="#/regles">Règles</a>{/if}
+
+<h2>Séances passées</h2>
+{#each seances as s (s.id)}
+  <a class="card ligne" href={`#/historique/${s.id}`}>
+    <span><strong>{s.nom}</strong><br /><span class="muted small">{new Set(s.series.map((x) => x.exercice_id)).size} exos{s.fin ? ' · ' + formatDuree((new Date(s.fin).getTime() - new Date(s.debut).getTime()) / 1000) : ''}</span></span>
+    <span class="muted small">{frDate(s.debut)}</span>
+  </a>
+{:else}<p class="muted center">Aucune séance pour l'instant.</p>{/each}
+
+<style>
+  .tuile { display: flex; flex-direction: column; gap: 2px; color: var(--text); text-decoration: none; margin: 0 0 12px; }
+  .ligne { display: flex; justify-content: space-between; align-items: center; color: var(--text); text-decoration: none; }
+  .leg::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--period); margin-right: 4px; }
+</style>
