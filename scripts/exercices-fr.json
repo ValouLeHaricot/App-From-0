@@ -1,0 +1,454 @@
+{
+ "Barbell_Bench_Press_-_Medium_Grip": {
+  "nom": "Développé couché",
+  "description": "Allongé sur le banc, descends la barre jusqu'à la poitrine puis pousse bras tendus."
+ },
+ "Incline_Dumbbell_Press": {
+  "nom": "Développé incliné haltères",
+  "description": "Sur un banc incliné, pousse les haltères au-dessus de la poitrine haute."
+ },
+ "Decline_Barbell_Bench_Press": {
+  "nom": "Développé décliné",
+  "description": "Sur un banc décliné, descends la barre vers le bas des pectoraux puis pousse."
+ },
+ "Dumbbell_Bench_Press": {
+  "nom": "Développé couché haltères",
+  "description": "Allongé sur le banc, pousse les haltères au-dessus de la poitrine."
+ },
+ "Close-Grip_Barbell_Bench_Press": {
+  "nom": "Développé couché prise serrée",
+  "description": "Mains à largeur d'épaules, coudes près du corps : travaille surtout les triceps."
+ },
+ "Smith_Machine_Bench_Press": {
+  "nom": "Développé couché à la Smith",
+  "description": "Développé couché guidé par la machine Smith."
+ },
+ "Leverage_Chest_Press": {
+  "nom": "Presse pectoraux (machine)",
+  "description": "Assis à la machine, pousse les poignées devant toi."
+ },
+ "Dumbbell_Flyes": {
+  "nom": "Écarté couché haltères",
+  "description": "Allongé, bras légèrement fléchis, ouvre les bras puis ramène les haltères au-dessus de la poitrine."
+ },
+ "Cable_Crossover": {
+  "nom": "Écarté à la poulie vis-à-vis",
+  "description": "Debout entre deux poulies hautes, ramène les poignées devant toi en arc de cercle."
+ },
+ "Butterfly": {
+  "nom": "Butterfly (pec deck)",
+  "description": "Assis à la machine, ramène les bras devant toi en serrant les pectoraux."
+ },
+ "Pushups": {
+  "nom": "Pompes",
+  "description": "Corps gainé, descends la poitrine près du sol puis pousse.",
+  "type": "poids_du_corps"
+ },
+ "Dips_-_Triceps_Version": {
+  "nom": "Dips",
+  "description": "Aux barres parallèles, descends en fléchissant les coudes puis remonte.",
+  "type": "poids_du_corps"
+ },
+ "Bent-Arm_Dumbbell_Pullover": {
+  "nom": "Pull-over haltère",
+  "description": "Allongé, descends l'haltère derrière la tête bras fléchis puis ramène-le."
+ },
+ "Standing_Military_Press": {
+  "nom": "Développé militaire",
+  "description": "Debout, pousse la barre des épaules au-dessus de la tête."
+ },
+ "Dumbbell_Shoulder_Press": {
+  "nom": "Développé épaules haltères",
+  "description": "Pousse les haltères des épaules au-dessus de la tête."
+ },
+ "Seated_Dumbbell_Press": {
+  "nom": "Développé assis haltères",
+  "description": "Assis dos calé, pousse les haltères au-dessus de la tête."
+ },
+ "Arnold_Dumbbell_Press": {
+  "nom": "Développé Arnold",
+  "description": "Paumes vers toi en bas, tourne les poignets en poussant au-dessus de la tête."
+ },
+ "Machine_Shoulder_Military_Press": {
+  "nom": "Presse épaules (machine)",
+  "description": "Assis à la machine, pousse les poignées au-dessus de la tête."
+ },
+ "Side_Lateral_Raise": {
+  "nom": "Élévations latérales",
+  "description": "Bras légèrement fléchis, monte les haltères sur les côtés jusqu'à l'horizontale."
+ },
+ "Cable_Seated_Lateral_Raise": {
+  "nom": "Élévations latérales à la poulie",
+  "description": "Monte la poignée sur le côté jusqu'à l'horizontale, à la poulie basse."
+ },
+ "Front_Dumbbell_Raise": {
+  "nom": "Élévations frontales",
+  "description": "Monte les haltères devant toi jusqu'à hauteur des épaules."
+ },
+ "Reverse_Flyes": {
+  "nom": "Oiseau (arrière d'épaule)",
+  "description": "Penché en avant, ouvre les bras sur les côtés pour serrer l'arrière des épaules."
+ },
+ "Face_Pull": {
+  "nom": "Face pull",
+  "description": "À la poulie haute avec une corde, tire vers le visage en écartant les mains."
+ },
+ "Upright_Barbell_Row": {
+  "nom": "Tirage menton",
+  "description": "Debout, tire la barre le long du corps jusqu'au menton, coudes hauts."
+ },
+ "Barbell_Shrug": {
+  "nom": "Shrugs barre",
+  "description": "Bras tendus, hausse les épaules le plus haut possible."
+ },
+ "Pullups": {
+  "nom": "Tractions",
+  "description": "Suspendu à la barre, tire jusqu'à passer le menton au-dessus.",
+  "type": "poids_du_corps"
+ },
+ "Chin-Up": {
+  "nom": "Tractions supination",
+  "description": "Paumes vers toi, tire jusqu'à passer le menton au-dessus de la barre.",
+  "type": "poids_du_corps"
+ },
+ "Inverted_Row": {
+  "nom": "Rowing inversé",
+  "description": "Sous une barre basse, corps gainé, tire la poitrine vers la barre.",
+  "type": "poids_du_corps"
+ },
+ "Bent_Over_Barbell_Row": {
+  "nom": "Rowing barre",
+  "description": "Buste penché, dos plat, tire la barre vers le bas du ventre."
+ },
+ "One-Arm_Dumbbell_Row": {
+  "nom": "Rowing haltère un bras",
+  "description": "Un genou sur le banc, tire l'haltère vers la hanche."
+ },
+ "T-Bar_Row_with_Handle": {
+  "nom": "Rowing T-bar",
+  "description": "Penché au-dessus de la barre, tire la poignée vers la poitrine."
+ },
+ "Seated_Cable_Rows": {
+  "nom": "Tirage horizontal assis",
+  "description": "Assis à la poulie basse, tire la poignée vers le ventre en serrant les omoplates."
+ },
+ "Wide-Grip_Lat_Pulldown": {
+  "nom": "Tirage poitrine",
+  "description": "Assis à la poulie haute, tire la barre vers le haut de la poitrine."
+ },
+ "Close-Grip_Front_Lat_Pulldown": {
+  "nom": "Tirage poitrine prise serrée",
+  "description": "Tirage vertical, mains rapprochées, vers le haut de la poitrine."
+ },
+ "Hyperextensions_Back_Extensions": {
+  "nom": "Extensions lombaires",
+  "description": "Au banc à lombaires, descends le buste puis remonte dos droit."
+ },
+ "Barbell_Deadlift": {
+  "nom": "Soulevé de terre",
+  "description": "Dos plat, pousse dans le sol pour soulever la barre jusqu'à être debout."
+ },
+ "Sumo_Deadlift": {
+  "nom": "Soulevé de terre sumo",
+  "description": "Pieds très écartés, mains entre les jambes, soulève la barre dos plat."
+ },
+ "Romanian_Deadlift": {
+  "nom": "Soulevé de terre roumain (RDL)",
+  "description": "Jambes presque tendues, descends la barre le long des cuisses en reculant les hanches."
+ },
+ "Stiff-Legged_Dumbbell_Deadlift": {
+  "nom": "Soulevé de terre jambes tendues haltères",
+  "description": "Jambes presque tendues, descends les haltères en reculant les hanches."
+ },
+ "Good_Morning": {
+  "nom": "Good morning",
+  "description": "Barre sur le dos, penche le buste en avant dos plat puis remonte."
+ },
+ "Barbell_Curl": {
+  "nom": "Curl biceps barre",
+  "description": "Debout, coudes fixes, monte la barre vers les épaules."
+ },
+ "Dumbbell_Bicep_Curl": {
+  "nom": "Curl biceps haltères",
+  "description": "Coudes fixes, monte les haltères vers les épaules."
+ },
+ "Hammer_Curls": {
+  "nom": "Curl marteau",
+  "description": "Paumes face à face, monte les haltères vers les épaules."
+ },
+ "Preacher_Curl": {
+  "nom": "Curl pupitre",
+  "description": "Bras posés sur le pupitre, monte la barre vers les épaules."
+ },
+ "Concentration_Curls": {
+  "nom": "Curl concentré",
+  "description": "Assis, coude contre la cuisse, monte l'haltère vers l'épaule."
+ },
+ "Cable_Hammer_Curls_-_Rope_Attachment": {
+  "nom": "Curl marteau à la corde",
+  "description": "À la poulie basse avec une corde, monte les mains vers les épaules."
+ },
+ "Triceps_Pushdown": {
+  "nom": "Triceps poulie",
+  "description": "À la poulie haute, coudes collés au corps, pousse la barre vers le bas."
+ },
+ "Triceps_Pushdown_-_Rope_Attachment": {
+  "nom": "Triceps poulie corde",
+  "description": "À la poulie haute avec une corde, pousse vers le bas en écartant les mains."
+ },
+ "EZ-Bar_Skullcrusher": {
+  "nom": "Barre au front",
+  "description": "Allongé, descends la barre vers le front en pliant les coudes puis tends les bras."
+ },
+ "Standing_Dumbbell_Triceps_Extension": {
+  "nom": "Extension triceps haltère",
+  "description": "Haltère tenu au-dessus de la tête, descends-le derrière la nuque puis tends les bras."
+ },
+ "Tricep_Dumbbell_Kickback": {
+  "nom": "Kickback triceps",
+  "description": "Penché, coude fixe, tends le bras vers l'arrière."
+ },
+ "Barbell_Squat": {
+  "nom": "Squat",
+  "description": "Barre sur le haut du dos, descends en poussant les hanches en arrière puis remonte."
+ },
+ "Front_Barbell_Squat": {
+  "nom": "Squat avant",
+  "description": "Barre sur l'avant des épaules, descends buste droit puis remonte."
+ },
+ "Goblet_Squat": {
+  "nom": "Goblet squat",
+  "description": "Haltère tenu contre la poitrine, descends en squat puis remonte."
+ },
+ "Smith_Machine_Squat": {
+  "nom": "Squat à la Smith",
+  "description": "Squat guidé par la machine Smith."
+ },
+ "Hack_Squat": {
+  "nom": "Hack squat",
+  "description": "À la machine hack squat, descends puis pousse avec les jambes."
+ },
+ "Bodyweight_Squat": {
+  "nom": "Squat au poids du corps",
+  "description": "Sans charge, descends en squat puis remonte.",
+  "type": "poids_du_corps"
+ },
+ "Leg_Press": {
+  "nom": "Presse à cuisses",
+  "description": "Assis à la presse, descends la plateforme puis pousse avec les jambes."
+ },
+ "Leg_Extensions": {
+  "nom": "Leg extension",
+  "description": "Assis à la machine, tends les jambes."
+ },
+ "Lying_Leg_Curls": {
+  "nom": "Leg curl allongé",
+  "description": "Allongé à la machine, ramène les talons vers les fesses."
+ },
+ "Seated_Leg_Curl": {
+  "nom": "Leg curl assis",
+  "description": "Assis à la machine, ramène les talons sous le siège."
+ },
+ "Dumbbell_Lunges": {
+  "nom": "Fentes haltères",
+  "description": "Un grand pas en avant, descends le genou arrière près du sol puis reviens."
+ },
+ "Barbell_Walking_Lunge": {
+  "nom": "Fentes marchées",
+  "description": "Avance en enchaînant les fentes."
+ },
+ "Crossover_Reverse_Lunge": {
+  "nom": "Fentes arrière croisées",
+  "description": "Recule une jambe en diagonale derrière l'autre et descends."
+ },
+ "Split_Squat_with_Dumbbells": {
+  "nom": "Fentes statiques haltères",
+  "description": "Position de fente fixe, descends et remonte sans bouger les pieds."
+ },
+ "Split_Squats": {
+  "nom": "Squat bulgare",
+  "description": "Pied arrière posé sur un banc, descends sur la jambe avant.",
+  "type": "poids_du_corps"
+ },
+ "Dumbbell_Step_Ups": {
+  "nom": "Montées sur banc",
+  "description": "Monte sur un banc avec une jambe, haltères en mains, puis redescends."
+ },
+ "Standing_Calf_Raises": {
+  "nom": "Mollets debout",
+  "description": "Debout, monte sur la pointe des pieds puis redescends lentement."
+ },
+ "Seated_Calf_Raise": {
+  "nom": "Mollets assis",
+  "description": "Assis à la machine, monte sur la pointe des pieds."
+ },
+ "Barbell_Hip_Thrust": {
+  "nom": "Hip thrust",
+  "description": "Dos contre un banc, barre sur les hanches, pousse les hanches vers le haut."
+ },
+ "Barbell_Glute_Bridge": {
+  "nom": "Pont fessier barre",
+  "description": "Allongé au sol, barre sur les hanches, monte les hanches."
+ },
+ "Butt_Lift_Bridge": {
+  "nom": "Pont fessier",
+  "description": "Allongé au sol, pieds à plat, monte les hanches en serrant les fessiers.",
+  "type": "poids_du_corps"
+ },
+ "Single_Leg_Glute_Bridge": {
+  "nom": "Pont fessier une jambe",
+  "description": "Pont fessier sur une seule jambe.",
+  "type": "poids_du_corps"
+ },
+ "Glute_Kickback": {
+  "nom": "Kickback fessier",
+  "description": "À quatre pattes ou à la poulie, tends une jambe vers l'arrière."
+ },
+ "Pull_Through": {
+  "nom": "Pull through",
+  "description": "Dos à la poulie basse, corde entre les jambes, tends les hanches vers l'avant."
+ },
+ "Thigh_Abductor": {
+  "nom": "Abducteurs (machine)",
+  "description": "Assis à la machine, écarte les jambes."
+ },
+ "Thigh_Adductor": {
+  "nom": "Adducteurs (machine)",
+  "description": "Assis à la machine, resserre les jambes."
+ },
+ "Farmers_Walk": {
+  "nom": "Marche du fermier",
+  "description": "Marche en tenant des charges lourdes de chaque côté.",
+  "type": "duree"
+ },
+ "Plank": {
+  "nom": "Gainage",
+  "description": "En appui sur les avant-bras et les pieds, garde le corps aligné.",
+  "type": "duree"
+ },
+ "Side_Bridge": {
+  "nom": "Gainage latéral",
+  "description": "En appui sur un avant-bras, corps de profil et aligné.",
+  "type": "duree"
+ },
+ "Superman": {
+  "nom": "Superman",
+  "description": "Allongé sur le ventre, lève bras et jambes en même temps.",
+  "type": "poids_du_corps"
+ },
+ "Crunches": {
+  "nom": "Abdos (crunch)",
+  "description": "Allongé, enroule le buste vers les genoux.",
+  "type": "poids_du_corps"
+ },
+ "Sit-Up": {
+  "nom": "Relevés de buste",
+  "description": "Allongé, monte le buste jusqu'aux genoux.",
+  "type": "poids_du_corps"
+ },
+ "Oblique_Crunches": {
+  "nom": "Crunch obliques",
+  "description": "Crunch en tournant le buste vers un côté.",
+  "type": "poids_du_corps"
+ },
+ "Decline_Crunch": {
+  "nom": "Crunch décliné",
+  "description": "Crunch sur un banc décliné.",
+  "type": "poids_du_corps"
+ },
+ "Reverse_Crunch": {
+  "nom": "Crunch inversé",
+  "description": "Allongé, ramène les genoux vers la poitrine en décollant le bassin.",
+  "type": "poids_du_corps"
+ },
+ "Cable_Crunch": {
+  "nom": "Crunch à la poulie",
+  "description": "À genoux face à la poulie haute, enroule le buste vers le sol."
+ },
+ "Hanging_Leg_Raise": {
+  "nom": "Relevés de jambes suspendu",
+  "description": "Suspendu à la barre, monte les jambes devant toi.",
+  "type": "poids_du_corps"
+ },
+ "Flutter_Kicks": {
+  "nom": "Battements de jambes",
+  "description": "Allongé, jambes tendues décollées, fais de petits battements.",
+  "type": "duree"
+ },
+ "Russian_Twist": {
+  "nom": "Russian twist",
+  "description": "Assis, buste incliné, tourne le buste d'un côté à l'autre.",
+  "type": "poids_du_corps"
+ },
+ "Ab_Roller": {
+  "nom": "Roue abdominale",
+  "description": "À genoux, déroule la roue devant toi puis reviens.",
+  "type": "poids_du_corps"
+ },
+ "Mountain_Climbers": {
+  "nom": "Mountain climbers",
+  "description": "En position de pompe, ramène les genoux vers la poitrine en alternance, vite.",
+  "type": "duree"
+ },
+ "Standing_Cable_Wood_Chop": {
+  "nom": "Bûcheron à la poulie",
+  "description": "Tire la poignée en diagonale d'en haut vers en bas en tournant le buste."
+ },
+ "Burpees": {
+  "nom": "Burpees",
+  "description": "Accroupi, saute en planche, pompe, reviens et saute en l'air.",
+  "type": "poids_du_corps"
+ },
+ "Box_Jump_Multiple_Response": {
+  "nom": "Sauts sur box",
+  "description": "Saute à pieds joints sur une box puis redescends.",
+  "type": "poids_du_corps"
+ },
+ "One-Arm_Kettlebell_Swings": {
+  "nom": "Kettlebell swing",
+  "description": "Balance la kettlebell entre les jambes puis jusqu'à hauteur des épaules avec les hanches."
+ },
+ "Rope_Jumping": {
+  "nom": "Corde à sauter",
+  "description": "Saute à la corde.",
+  "type": "duree"
+ },
+ "Jogging_Treadmill": {
+  "nom": "Tapis de course",
+  "description": "Course ou marche rapide sur tapis."
+ },
+ "Running_Treadmill": {
+  "nom": "Course sur tapis",
+  "description": "Course sur tapis."
+ },
+ "Walking_Treadmill": {
+  "nom": "Marche sur tapis",
+  "description": "Marche sur tapis, éventuellement inclinée."
+ },
+ "Bicycling_Stationary": {
+  "nom": "Vélo d'appartement",
+  "description": "Pédale sur vélo fixe."
+ },
+ "Bicycling": {
+  "nom": "Vélo",
+  "description": "Sortie à vélo."
+ },
+ "Rowing_Stationary": {
+  "nom": "Rameur",
+  "description": "Rame sur la machine en poussant d'abord avec les jambes."
+ },
+ "Elliptical_Trainer": {
+  "nom": "Vélo elliptique",
+  "description": "Cardio sur vélo elliptique."
+ },
+ "Stairmaster": {
+  "nom": "Simulateur d'escalier",
+  "description": "Monte les marches de la machine à rythme régulier.",
+  "type": "duree"
+ },
+ "Air_Bike": {
+  "nom": "Crunch vélo",
+  "description": "Allongé, ramène un genou vers le coude opposé en alternant, comme en pédalant.",
+  "type": "poids_du_corps"
+ }
+}
