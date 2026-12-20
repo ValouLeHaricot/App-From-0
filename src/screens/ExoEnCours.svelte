@@ -1,0 +1,106 @@
+<script lang="ts">
+  import { getActive, validateSet, addSet, setCurrent, setRest, type ActiveSession } from '../offline/active';
+  import { lastPerf } from '../offline/cache';
+  import { formatTarget, formatSetsLine } from '../domain/format';
+  import { frMessage } from '../lib/errors';
+  import SetFields from '../components/SetFields.svelte';
+  import RestTimer from '../components/RestTimer.svelte';
+  import type { DoneSet, SetTarget } from '../lib/types';
+  import type { DatedSet } from '../domain/records';
+
+  let { exoId }: { exoId: string } = $props();
+
+  let act = $state<ActiveSession | null>(null);
+  let derniere = $state<DatedSet[]>([]);
+  let valeurs = $state<SetTarget[]>([]);
+  let finRepos = $state<number | null>(null);
+  let erreur = $state('');
+
+  let ex = $derived(act?.template.exercices.find((e) => e.exercice_id === exoId));
+  let faites = $derived(new Set((act?.series ?? []).filter((s) => s.exercice_id === exoId).map((s) => s.numero)));
+
+  function init(a: ActiveSession) {
+    act = a;
+    const e = a.template.exercices.find((x) => x.exercice_id === exoId);
+    valeurs = (e?.series ?? []).map((t, k) => {
+      const d = a.series.find((s) => s.exercice_id === exoId && s.numero === k + 1);
+      return d ? { reps: d.reps, poids: d.poids, duree_s: d.duree_s, distance_m: d.distance_m } : { ...t };
+    });
+  }
+
+  $effect(() => {
+    const id = exoId;
+    getActive().then((a) => {
+      if (!a) { location.hash = '#/demarrer'; return; }
+      init(a);
+      if (a.finRepos && a.finRepos > Date.now()) finRepos = a.finRepos;
+      setCurrent(id);
+      lastPerf(id, a.id).then((d) => (derniere = d)).catch(() => (derniere = []));
+    });
+  });
+
+  async function valider(k: number) {
+    if (!ex) return;
+    const v = valeurs[k];
+    if ((v.poids ?? 0) > 1000 || (v.reps ?? 0) > 1000 || (v.duree_s ?? 0) > 86_400 || (v.distance_m ?? 0) > 500_000) {
+      erreur = 'Valeur trop grande : vérifie ta saisie.'; return;
+    }
+    erreur = '';
+    const s: DoneSet = { exercice_id: exoId, numero: k + 1, reps: v.reps, poids: v.poids, duree_s: v.duree_s, distance_m: v.distance_m, note: null };
+    try {
+      const a = await validateSet(s);
+      act = a;
+      if (ex.repos_s > 0) repos(Date.now() + ex.repos_s * 1000);
+    } catch (e) { erreur = frMessage(e); }
+  }
+
+  function repos(endAt: number | null) {
+    finRepos = endAt;
+    setRest(endAt).catch(() => undefined);
+  }
+
+  async function plusUne() {
+    const a = await addSet(exoId);
+    init(a);
+  }
+
+  const versListe = () => { setCurrent(null); location.hash = '#/en-cours'; };
+</script>
+
+<div class="topbar"><button class="icon" onclick={versListe} aria-label="Retour à la liste">←</button>
+  <h1>{ex?.exercice?.nom ?? 'Exercice'}</h1></div>
+
+{#if ex}
+  <div class="card">
+    <p style="margin:0 0 4px"><strong>Objectif : {formatTarget(ex.exercice!.type, ex.series)}</strong></p>
+    <p class="muted" style="margin:0">{derniere.length ? `Dernière fois : ${formatSetsLine(ex.exercice!.type, derniere)}` : 'Première fois sur cet exercice'}</p>
+  </div>
+
+  <div class="card">
+    {#each valeurs as v, k}
+      <div class="row serie">
+        <span class="n">S{k + 1}</span>
+        <SetFields type={ex.exercice!.type} value={v} n={k + 1} onchange={(nv) => (valeurs[k] = nv)} />
+        <button class={{ valider: true, fait: faites.has(k + 1) }} onclick={() => valider(k)} aria-label={`Valider S${k + 1}`}>✓</button>
+      </div>
+    {/each}
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" onclick={plusUne}>＋ Série</button>
+      {#if !finRepos && ex.repos_s > 0}<button class="ghost" onclick={() => repos(Date.now() + ex.repos_s * 1000)}>⏱ Lancer le repos</button>{/if}
+    </div>
+  </div>
+  {#if erreur}<p class="error">{erreur}</p>{/if}
+
+  {#if finRepos}
+    <RestTimer endAt={finRepos} onchange={repos} />
+  {/if}
+
+  <button class="block" onclick={versListe}>{faites.size >= valeurs.length ? 'Exercice suivant' : 'Passer / autre exercice'}</button>
+{/if}
+
+<style>
+  .serie { padding: 6px 0; }
+  .n { width: 28px; color: var(--muted); }
+  .valider { width: 48px; height: 44px; padding: 0; background: var(--surface-2); color: var(--muted); font-size: 20px; }
+  .valider.fait { background: var(--ok); color: #fff; }
+</style>

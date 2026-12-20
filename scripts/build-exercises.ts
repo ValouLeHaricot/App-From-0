@@ -1,0 +1,86 @@
+/**
+ * Construit supabase/seed/exercices.sql depuis free-exercise-db (domaine public) et nos traductions.
+ * Lancer : npx tsx scripts/build-exercises.ts
+ */
+import type { ExerciseType } from '../src/lib/types';
+
+export interface FreeExercise {
+  id: string; name: string; instructions: string[]; primaryMuscles: string[]; secondaryMuscles: string[];
+  equipment: string | null; category: string; images: string[];
+}
+export interface FrEntry { nom: string; description: string; type?: ExerciseType; }
+export interface ExerciseRow {
+  source_id: string; nom: string; nom_en: string; description: string; type: ExerciseType;
+  muscles: string[]; materiel: string | null; image_url: string | null;
+}
+
+const SRC = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main';
+
+const MUSCLES: Record<string, string> = {
+  abdominals: 'Abdos', abductors: 'Abducteurs', adductors: 'Adducteurs', biceps: 'Biceps', calves: 'Mollets',
+  chest: 'Pectoraux', forearms: 'Avant-bras', glutes: 'Fessiers', hamstrings: 'Ischios', lats: 'Grand dorsal',
+  'lower back': 'Lombaires', 'middle back': 'Milieu du dos', neck: 'Cou', quadriceps: 'Quadriceps',
+  shoulders: 'Épaules', traps: 'Trapèzes', triceps: 'Triceps',
+};
+const MATERIEL: Record<string, string> = {
+  'body only': 'Poids du corps', barbell: 'Barre', dumbbell: 'Haltères', cable: 'Poulie', machine: 'Machine',
+  kettlebells: 'Kettlebell', bands: 'Élastiques', 'medicine ball': 'Médecine-ball', 'exercise ball': 'Swiss ball',
+  'foam roll': 'Rouleau', 'e-z curl bar': 'Barre EZ', other: 'Autre',
+};
+
+export function typeFor(src: FreeExercise, fr?: FrEntry): ExerciseType {
+  if (fr?.type) return fr.type;
+  if (src.category === 'cardio') return 'distance_duree';
+  if (src.equipment === 'body only') return 'poids_du_corps';
+  return 'reps_poids';
+}
+
+export function toRow(src: FreeExercise, fr: FrEntry | undefined): ExerciseRow {
+  return {
+    source_id: src.id,
+    nom: fr?.nom ?? src.name,
+    nom_en: src.name,
+    description: fr?.description ?? src.instructions.join(' '),
+    type: typeFor(src, fr),
+    muscles: src.primaryMuscles.map((m) => MUSCLES[m] ?? m),
+    materiel: src.equipment ? MATERIEL[src.equipment] ?? src.equipment : null,
+    image_url: src.images[0] ? `${SRC}/exercises/${src.images[0]}` : null,
+  };
+}
+
+const q = (s: string | null) => (s == null ? 'null' : `'${s.replace(/'/g, "''")}'`);
+const arr = (a: string[]) => `array[${a.map(q).join(', ')}]::text[]`;
+
+export function toSql(rows: ExerciseRow[]): string {
+  const values = rows.map((r) =>
+    `(${q(r.source_id)}, ${q(r.nom)}, ${q(r.nom_en)}, ${q(r.description)}, ${q(r.type)}, ${arr(r.muscles)}, ${q(r.materiel)}, ${q(r.image_url)})`);
+  return `-- Généré par scripts/build-exercises.ts — ne pas modifier à la main.
+-- Source : free-exercise-db (https://github.com/yuhonas/free-exercise-db), domaine public (Unlicense).
+insert into public.exercices (source_id, nom, nom_en, description, type, muscles, materiel, image_url) values
+${values.join(',\n')}
+on conflict (source_id) do update set
+  nom = excluded.nom, nom_en = excluded.nom_en, description = excluded.description, type = excluded.type,
+  muscles = excluded.muscles, materiel = excluded.materiel, image_url = excluded.image_url;
+`;
+}
+
+export const COURSE: ExerciseRow = {
+  source_id: 'fr-course', nom: 'Course à pied', nom_en: 'Running', description: 'Sortie de course à pied en extérieur.',
+  type: 'distance_duree', muscles: ['Quadriceps', 'Ischios', 'Mollets'], materiel: null, image_url: null,
+};
+
+async function main() {
+  const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
+  const fr: Record<string, FrEntry> = JSON.parse(readFileSync(new URL('./exercices-fr.json', import.meta.url), 'utf8'));
+  const res = await fetch(`${SRC}/dist/exercises.json`);
+  if (!res.ok) throw new Error(`Téléchargement impossible : ${res.status}`);
+  const src: FreeExercise[] = await res.json();
+  const unknown = Object.keys(fr).filter((id) => !src.some((s) => s.id === id));
+  if (unknown.length) throw new Error(`Traductions sans exercice source : ${unknown.join(', ')}`);
+  const rows = [COURSE, ...src.map((s) => toRow(s, fr[s.id]))];
+  mkdirSync(new URL('../supabase/seed/', import.meta.url), { recursive: true });
+  writeFileSync(new URL('../supabase/seed/exercices.sql', import.meta.url), toSql(rows));
+  console.log(`${rows.length} exercices écrits (${Object.keys(fr).length + 1} en français).`);
+}
+
+if (process.argv[1]?.endsWith('build-exercises.ts')) main().catch((e) => { console.error(e); process.exit(1); });

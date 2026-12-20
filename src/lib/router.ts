@@ -1,0 +1,57 @@
+import { writable } from 'svelte/store';
+
+export interface Route { name: string; params: Record<string, string>; }
+
+const TABLE: [string, string][] = [
+  ['', 'accueil'],
+  ['seances', 'seances'],
+  ['seances/:id', 'seance'],
+  ['exercices/:id', 'exercice'],
+  ['programme', 'programme'],
+  ['demarrer', 'demarrer'],
+  ['en-cours', 'seance-en-cours'],
+  ['en-cours/:exo', 'exo-en-cours'],
+  ['fin-seance', 'fin-seance'],
+  ['course', 'course'],
+  ['alimentation', 'alimentation'],
+  ['suivi', 'suivi'],
+  ['poids', 'poids'],
+  ['mensurations', 'mensurations'],
+  ['regles', 'regles'],
+  ['historique/:id', 'seance-faite'],
+  ['membres', 'membres'],
+  ['reglages', 'reglages'],
+  ['import', 'import'],
+  ['connexion', 'connexion'],
+  ['inscription', 'inscription'],
+  ['profil-initial', 'profil-initial'],
+];
+
+export function parseRoute(hash: string): Route {
+  const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
+  const parts = path === '' ? [] : path.split('/');
+  for (const [pattern, name] of TABLE) {
+    const pp = pattern === '' ? [] : pattern.split('/');
+    if (pp.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    let ok = true;
+    for (let i = 0; i < pp.length; i++) {
+      if (pp[i].startsWith(':')) params[pp[i].slice(1)] = decodeURIComponent(parts[i]);
+      else if (pp[i] !== parts[i]) { ok = false; break; }
+    }
+    if (ok) return { name, params };
+  }
+  return { name: 'accueil', params: {} };
+}
+
+export const route = writable<Route>(parseRoute(typeof location !== 'undefined' ? location.hash : ''));
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', () => route.set(parseRoute(location.hash)));
+}
+
+export function navigate(path: string): void {
+  const h = '#' + (path.startsWith('/') ? path : '/' + path);
+  if (location.hash === h) route.set(parseRoute(h));
+  else location.hash = h;
+}

@@ -1,0 +1,48 @@
+import { supabase, must, myId } from '../lib/supabase';
+import type { Exercise, SetTarget, Template, TemplateExercise } from '../lib/types';
+
+const SEL = 'id, nom, modeles_exercices(exercice_id, ordre, repos_s, series, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
+
+interface Row { id: string; nom: string; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; exercices: Exercise }[] }
+
+function fromRow(r: Row): Template {
+  return {
+    id: r.id, nom: r.nom,
+    exercices: r.modeles_exercices
+      .map((m) => ({ exercice_id: m.exercice_id, ordre: m.ordre, repos_s: m.repos_s, series: m.series, exercice: m.exercices }))
+      .sort((a, b) => a.ordre - b.ordre),
+  };
+}
+
+export async function listTemplates(): Promise<Template[]> {
+  const rows = must(await supabase.from('modeles').select(SEL).order('cree_le')) as unknown as Row[];
+  return rows.map(fromRow);
+}
+
+export async function getTemplate(id: string): Promise<Template> {
+  return fromRow(must(await supabase.from('modeles').select(SEL).eq('id', id).single()) as unknown as Row);
+}
+
+/** Crée ou met à jour une séance modèle et remplace ses exercices. */
+export async function saveTemplate(t: Template): Promise<Template> {
+  const user_id = await myId();
+  const head = t.id
+    ? must(await supabase.from('modeles').update({ nom: t.nom }).eq('id', t.id).select('id').single())
+    : must(await supabase.from('modeles').insert({ nom: t.nom, user_id }).select('id').single());
+  const id = (head as { id: string }).id;
+  must(await supabase.from('modeles_exercices').delete().eq('modele_id', id));
+  const lignes = t.exercices.map((e: TemplateExercise, i) => ({
+    modele_id: id, exercice_id: e.exercice_id, ordre: i, repos_s: e.repos_s, series: e.series,
+  }));
+  if (lignes.length) must(await supabase.from('modeles_exercices').insert(lignes));
+  return getTemplate(id);
+}
+
+export async function duplicateTemplate(id: string): Promise<Template> {
+  const t = await getTemplate(id);
+  return saveTemplate({ ...t, id: '', nom: `${t.nom} (copie)` });
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  must(await supabase.from('modeles').delete().eq('id', id));
+}

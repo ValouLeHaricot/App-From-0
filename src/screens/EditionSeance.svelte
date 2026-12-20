@@ -1,0 +1,115 @@
+<script lang="ts">
+  import { getTemplate, saveTemplate, deleteTemplate } from '../data/templates';
+  import { frMessage } from '../lib/errors';
+  import { parseNum } from '../lib/num';
+  import { TYPES_LABEL } from '../lib/labels';
+  import ChoixExercice from './ChoixExercice.svelte';
+  import SetFields from '../components/SetFields.svelte';
+  import type { Exercise, SetTarget, TemplateExercise } from '../lib/types';
+
+  let { id }: { id: string } = $props();
+  const vide = (): SetTarget => ({ reps: null, poids: null, duree_s: null, distance_m: null });
+
+  let nom = $state('');
+  let tid = $state('');
+  let exos = $state<(TemplateExercise & { exercice: Exercise; memes: boolean })[]>([]);
+  let choix = $state(false);
+  let erreur = $state('');
+  let envoi = $state(false);
+
+  $effect(() => {
+    if (id && id !== 'nouvelle') {
+      getTemplate(id).then((t) => {
+        tid = t.id; nom = t.nom;
+        exos = t.exercices.map((e) => ({ ...e, exercice: e.exercice!, memes: false }));
+      }).catch((e) => (erreur = frMessage(e)));
+    }
+  });
+
+  function ajouter(e: Exercise) {
+    exos.push({ exercice_id: e.id, ordre: exos.length, repos_s: 90, series: [vide(), vide(), vide()], exercice: e, memes: false });
+    choix = false;
+  }
+
+  function nbSeries(i: number, v: string) {
+    const n = Math.max(1, Math.min(20, parseNum(v) ?? 1));
+    const s = exos[i].series;
+    exos[i].series = n > s.length ? [...s, ...Array.from({ length: n - s.length }, () => ({ ...(s.at(-1) ?? vide()) }))] : s.slice(0, n);
+  }
+
+  function setSerie(i: number, k: number, v: SetTarget) {
+    if (exos[i].memes && k === 0) exos[i].series = exos[i].series.map(() => ({ ...v }));
+    else exos[i].series[k] = v;
+  }
+
+  function bouger(i: number, d: number) {
+    const j = i + d;
+    if (j < 0 || j >= exos.length) return;
+    [exos[i], exos[j]] = [exos[j], exos[i]];
+  }
+
+  async function enregistrer() {
+    erreur = '';
+    if (!nom.trim()) { erreur = 'Donne un nom à la séance.'; return; }
+    envoi = true;
+    try {
+      await saveTemplate({ id: tid, nom: nom.trim(),
+        exercices: exos.map((e, i) => ({ exercice_id: e.exercice_id, ordre: i, repos_s: e.repos_s, series: e.series.map((s) => ({ ...s })) })) });
+      location.hash = '#/seances';
+    } catch (e) { erreur = frMessage(e); }
+    finally { envoi = false; }
+  }
+
+  async function supprimer() {
+    if (!tid || !confirm('Supprimer cette séance ?')) return;
+    try { await deleteTemplate(tid); location.hash = '#/seances'; } catch (e) { erreur = frMessage(e); }
+  }
+</script>
+
+{#if choix}
+  <ChoixExercice onpick={ajouter} onclose={() => (choix = false)} />
+{:else}
+  <div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button>
+    <h1>{tid ? 'Modifier la séance' : 'Nouvelle séance'}</h1></div>
+  <div class="field"><label for="es-nom">Nom de la séance</label>
+    <input id="es-nom" placeholder="Ex. Séance 1 : Pecs-Épaules" bind:value={nom} /></div>
+
+  {#each exos as e, i (e.exercice_id + '-' + i)}
+    <div class="card">
+      <div class="row between">
+        <strong>{e.exercice.nom}</strong>
+        <span class="row">
+          <button class="icon" onclick={() => bouger(i, -1)} aria-label="Monter">↑</button>
+          <button class="icon" onclick={() => bouger(i, 1)} aria-label="Descendre">↓</button>
+          <button class="icon" onclick={() => exos.splice(i, 1)} aria-label="Retirer">✕</button>
+        </span>
+      </div>
+      <p class="muted small">{TYPES_LABEL[e.exercice.type]}</p>
+      <div class="row">
+        <div class="field"><label for={`es-n-${i}`}>Séries</label>
+          <input id={`es-n-${i}`} inputmode="numeric" value={e.series.length} oninput={(ev) => nbSeries(i, ev.currentTarget.value)} /></div>
+        <div class="field"><label for={`es-r-${i}`}>Repos (s)</label>
+          <input id={`es-r-${i}`} inputmode="numeric" value={e.repos_s} oninput={(ev) => (e.repos_s = parseNum(ev.currentTarget.value) ?? 0)} /></div>
+      </div>
+      <label class="check"><input type="checkbox" bind:checked={e.memes} /> Même valeur pour toutes les séries</label>
+      {#each e.series as s, k}
+        <div class="row serie"><span class="muted">S{k + 1}</span>
+          <SetFields type={e.exercice.type} value={s} n={k + 1} onchange={(v) => setSerie(i, k, v)} /></div>
+      {/each}
+    </div>
+  {/each}
+
+  <button class="ghost block" onclick={() => (choix = true)}>Ajouter un exercice</button>
+  {#if erreur}<p class="error" role="alert">{erreur}</p>{/if}
+  <div class="stack" style="margin-top:12px">
+    <button class="block" onclick={enregistrer} disabled={envoi}>Enregistrer la séance</button>
+    {#if tid}<button class="link block" onclick={supprimer}>Supprimer la séance</button>{/if}
+  </div>
+{/if}
+
+<style>
+  .check { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 4px 0 8px; }
+  .check input { width: auto; }
+  .serie { margin-top: 6px; }
+  .serie > span { width: 28px; }
+</style>

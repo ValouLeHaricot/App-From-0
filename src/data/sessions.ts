@@ -1,0 +1,48 @@
+import { supabase, must, myId } from '../lib/supabase';
+import { enqueue, flush } from '../offline/queue';
+import type { DoneSession, DoneSet, Profile } from '../lib/types';
+
+const SEL = 'id, user_id, modele_id, nom, debut, fin, partagee, importee, records_battus, series_faites(exercice_id, numero, reps, poids, duree_s, distance_m, note)';
+
+interface Row { id: string; user_id: string; modele_id: string | null; nom: string; debut: string; fin: string | null;
+  partagee: boolean; importee: boolean; records_battus: number; series_faites: DoneSet[] }
+
+export function fromRow(r: Row): DoneSession {
+  return {
+    id: r.id, user_id: r.user_id, template_id: r.modele_id, nom: r.nom, debut: r.debut, fin: r.fin, partagee: r.partagee,
+    importee: r.importee, records_battus: r.records_battus,
+    series: (r.series_faites ?? []).map((s) => ({ ...s, poids: s.poids == null ? null : Number(s.poids) }))
+      .sort((a, b) => a.exercice_id.localeCompare(b.exercice_id) || a.numero - b.numero),
+  };
+}
+
+/** Enregistre une séance complète (course, import) en passant par la file d'envoi. */
+export async function saveSession(s: DoneSession): Promise<DoneSession> {
+  await enqueue({ kind: 'upsertSession', payload: {
+    id: s.id, user_id: s.user_id || (await myId()), modele_id: s.template_id, nom: s.nom, debut: s.debut, fin: s.fin,
+    partagee: s.partagee, importee: !!s.importee, records_battus: s.records_battus ?? 0 } });
+  for (const x of s.series) await enqueue({ kind: 'upsertSet', payload: { seance_id: s.id, ...x } });
+  await flush();
+  return s;
+}
+
+export async function setShared(id: string, partagee: boolean): Promise<void> {
+  await enqueue({ kind: 'setShared', payload: { id, partagee } });
+  await flush();
+}
+
+export async function listMySessions(): Promise<DoneSession[]> {
+  const uid = await myId();
+  const rows = must(await supabase.from('seances_faites').select(SEL).eq('user_id', uid).not('fin', 'is', null)
+    .order('debut', { ascending: false }).limit(500)) as unknown as Row[];
+  return rows.map(fromRow);
+}
+
+export async function getSession(id: string): Promise<{ session: DoneSession; auteur: Pick<Profile, 'id' | 'prenom' | 'photo_url'>; exercices: Record<string, { nom: string; type: string }> }> {
+  const r = must(await supabase.from('seances_faites').select(SEL).eq('id', id).single()) as unknown as Row;
+  const session = fromRow(r);
+  const auteur = must(await supabase.from('profils').select('id, prenom, photo_url').eq('id', r.user_id).single()) as Pick<Profile, 'id' | 'prenom' | 'photo_url'>;
+  const ids = [...new Set(session.series.map((s) => s.exercice_id))];
+  const ex = ids.length ? must(await supabase.from('exercices').select('id, nom, type').in('id', ids)) as { id: string; nom: string; type: string }[] : [];
+  return { session, auteur, exercices: Object.fromEntries(ex.map((e) => [e.id, e])) };
+}

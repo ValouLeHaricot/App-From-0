@@ -1,0 +1,117 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { route } from './lib/router';
+  import { supabase, configured, storedUserId } from './lib/supabase';
+  import { getMyProfile, me } from './data/profiles';
+  import { applyTheme } from './ui/theme';
+  import { frMessage } from './lib/errors';
+  import { startAutoFlush } from './offline/queue';
+  import { cacheForOffline } from './offline/cache';
+  import BottomNav from './components/BottomNav.svelte';
+  import Bientot from './screens/Bientot.svelte';
+  import Connexion from './screens/Connexion.svelte';
+  import Inscription from './screens/Inscription.svelte';
+  import ProfilInitial from './screens/ProfilInitial.svelte';
+  import Seances from './screens/Seances.svelte';
+  import EditionSeance from './screens/EditionSeance.svelte';
+  import Programme from './screens/Programme.svelte';
+  import FicheExercice from './screens/FicheExercice.svelte';
+  import Demarrer from './screens/Demarrer.svelte';
+  import SeanceEnCours from './screens/SeanceEnCours.svelte';
+  import ExoEnCours from './screens/ExoEnCours.svelte';
+  import FinSeance from './screens/FinSeance.svelte';
+  import Course from './screens/Course.svelte';
+  import Accueil from './screens/Accueil.svelte';
+  import Membres from './screens/Membres.svelte';
+  import SeanceFaite from './screens/SeanceFaite.svelte';
+  import Suivi from './screens/Suivi.svelte';
+  import Poids from './screens/Poids.svelte';
+  import Mensurations from './screens/Mensurations.svelte';
+  import Regles from './screens/Regles.svelte';
+  import Reglages from './screens/Reglages.svelte';
+  import Import from './screens/Import.svelte';
+
+  let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
+  let erreur = $state('');
+
+  async function charger() {
+    const { data } = await supabase.auth.getSession();
+    // Hors ligne avec un jeton expiré, la session n'est pas rendue : on garde l'utilisateur connecté s'il l'était.
+    if (!data.session && !storedUserId()) { etat = 'deconnecte'; return; }
+    try {
+      const p = await getMyProfile();
+      if (p) applyTheme(p.theme);
+      etat = 'connecte';
+      startAutoFlush();
+      cacheForOffline().catch(() => undefined);
+    } catch (e) {
+      erreur = frMessage(e);
+      etat = 'erreur';
+    }
+  }
+
+  onMount(() => {
+    charger();
+    const { data } = supabase.auth.onAuthStateChange((ev) => {
+      if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') charger();
+    });
+    return () => data.subscription.unsubscribe();
+  });
+
+  const SANS_MENU = ['seance-en-cours', 'exo-en-cours', 'fin-seance'];
+</script>
+
+{#if !configured}
+  <h1>Mon suivi</h1>
+  <div class="card"><p>La base de données n'est pas encore branchée.</p>
+    <p class="muted small">Suis le guide <code>docs/guide-supabase.md</code>, étape 6.</p></div>
+{:else if etat === 'chargement'}
+  <p class="center muted">Chargement…</p>
+{:else if etat === 'erreur'}
+  <div class="card"><p class="error">{erreur}</p><button onclick={charger}>Réessayer</button></div>
+{:else if etat === 'deconnecte'}
+  {#if $route.name === 'inscription'}<Inscription />{:else}<Connexion />{/if}
+{:else if !$me || !$me.prenom}
+  <ProfilInitial />
+{:else}
+  {#if $route.name === 'alimentation'}
+    <Bientot titre="Alimentation" />
+  {:else if $route.name === 'seances'}
+    <Seances />
+  {:else if $route.name === 'seance'}
+    {#key $route.params.id}<EditionSeance id={$route.params.id} />{/key}
+  {:else if $route.name === 'programme'}
+    <Programme />
+  {:else if $route.name === 'demarrer'}
+    <Demarrer />
+  {:else if $route.name === 'seance-en-cours'}
+    <SeanceEnCours />
+  {:else if $route.name === 'exo-en-cours'}
+    {#key $route.params.exo}<ExoEnCours exoId={$route.params.exo} />{/key}
+  {:else if $route.name === 'fin-seance'}
+    <FinSeance />
+  {:else if $route.name === 'course'}
+    <Course />
+  {:else if $route.name === 'exercice'}
+    {#key $route.params.id}<FicheExercice id={$route.params.id} />{/key}
+  {:else if $route.name === 'suivi'}
+    <Suivi />
+  {:else if $route.name === 'poids'}
+    <Poids />
+  {:else if $route.name === 'mensurations'}
+    <Mensurations />
+  {:else if $route.name === 'regles' && $me.sexe === 'femme'}
+    <Regles />
+  {:else if $route.name === 'reglages'}
+    <Reglages />
+  {:else if $route.name === 'import'}
+    <Import />
+  {:else if $route.name === 'membres'}
+    <Membres />
+  {:else if $route.name === 'seance-faite'}
+    {#key $route.params.id}<SeanceFaite id={$route.params.id} />{/key}
+  {:else}
+    <Accueil />
+  {/if}
+  {#if !SANS_MENU.includes($route.name)}<BottomNav current={$route.name} />{/if}
+{/if}
