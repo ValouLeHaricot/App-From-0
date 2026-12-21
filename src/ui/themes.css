@@ -1,75 +1,129 @@
-/* Volcan (défaut) : rouge + noir + jaune */
+/* Thèmes en dégradé de Fit From 0. Volcan est le thème par défaut. */
+/* Volcan : rouge, orange et jaune sur fond braise */
 :root, [data-theme='volcan'] {
-  --bg: #161618; --surface: #1C1C1E; --surface-2: #373739; --text: #F5F5F2; --muted: #A2A2A1;
-  --accent: #E0501E; --accent-text: #FFFFFF; --accent2: #F5DE1A; --accent2-text: #15181D; --accent-soft: rgba(245, 222, 26, 0.2);
-  --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --border: #323234; --shadow: none;
+  --bg: #141416; --surface: color-mix(in srgb, #1F1B1B 72%, transparent); --surface-2: rgba(255, 255, 255, .08); --text: #F5F5F2; --muted: rgba(245, 245, 242, .62);
+  --border: rgba(255, 255, 255, .09); --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015));
+  --glass: color-mix(in srgb, #1F1B1B 70%, transparent); --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent: #E0501E; --accent-end: #F5A01A; --accent-text: #FFFFFF; --accent2: #F5DE1A; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #F5A01A 25%, transparent);
+  --fond: linear-gradient(170deg, #3A1208 0%, #1E1412 45%, #141416 100%);
   color-scheme: dark;
 }
-/* Lilas (clé « marine ») : gris anthracite + lilas + rose */
-[data-theme='marine'] {
-  --bg: #24262C; --surface: #2E3138; --surface-2: #3A3D45; --text: #F3F4F6; --muted: #A0A5B0;
-  --accent: #B9A3E0; --accent-text: #15181D; --accent2: #E88ABD; --accent2-text: #15181D; --accent-soft: rgba(232, 138, 189, 0.2);
-  --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --border: #393C44; --shadow: none;
+/* Crépuscule : violet, rose et orange */
+[data-theme='crepuscule'] {
+  --bg: #8A3A3A; --surface: color-mix(in srgb, #2A1730 72%, transparent); --surface-2: rgba(255, 255, 255, .08); --text: #F5F5F2; --muted: rgba(245, 245, 242, .62);
+  --border: rgba(255, 255, 255, .09); --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015));
+  --glass: color-mix(in srgb, #2A1730 70%, transparent); --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent: #FF5E8A; --accent-end: #FF9A4D; --accent-text: #FFFFFF; --accent2: #FFB86B; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #FF9A4D 25%, transparent);
+  --fond: linear-gradient(170deg, #2B1240 0%, #5A1E4E 45%, #8A3A3A 100%);
   color-scheme: dark;
 }
-/* Bonbon (Girly Birthday) : rose vif + rose poudré */
-[data-theme='bonbon'] {
-  --bg: #F6F5F2; --surface: #FFFFFF; --surface-2: #EEEDE9; --text: #1E2025; --muted: #767982;
-  --accent: #EE4C8B; --accent-text: #FFFFFF; --accent2: #F6BFD6; --accent2-text: #15181D; --accent-soft: rgba(246, 191, 214, 0.3);
-  --danger: #D92D20; --ok: #12B76A; --period: #F7C3D3; --border: #E6E4DF; --shadow: none;
+/* Océan : bleu nuit, cyan et vert d'eau */
+[data-theme='ocean'] {
+  --bg: #0E5257; --surface: color-mix(in srgb, #0F2338 72%, transparent); --surface-2: rgba(255, 255, 255, .08); --text: #F5F5F2; --muted: rgba(245, 245, 242, .62);
+  --border: rgba(255, 255, 255, .09); --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015));
+  --glass: color-mix(in srgb, #0F2338 70%, transparent); --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent: #1FB6D9; --accent-end: #3DDC97; --accent-text: #06202A; --accent2: #7FE3F0; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #3DDC97 25%, transparent);
+  --fond: linear-gradient(170deg, #0A1A33 0%, #0D3049 45%, #0E5257 100%);
+  color-scheme: dark;
+}
+/* Lilas : anthracite, lilas et rose */
+[data-theme='lilas'] {
+  --bg: #4A3550; --surface: color-mix(in srgb, #2E2C38 72%, transparent); --surface-2: rgba(255, 255, 255, .08); --text: #F5F5F2; --muted: rgba(245, 245, 242, .62);
+  --border: rgba(255, 255, 255, .09); --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015));
+  --glass: color-mix(in srgb, #2E2C38 70%, transparent); --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent: #B9A3E0; --accent-end: #E88ABD; --accent-text: #15181D; --accent2: #E88ABD; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #E88ABD 25%, transparent);
+  --fond: linear-gradient(170deg, #24262C 0%, #352E45 45%, #4A3550 100%);
+  color-scheme: dark;
+}
+/* Néon : nuit violette, magenta et cyan */
+[data-theme='neon'] {
+  --bg: #2A0E3D; --surface: color-mix(in srgb, #171327 72%, transparent); --surface-2: rgba(255, 255, 255, .08); --text: #F5F5F2; --muted: rgba(245, 245, 242, .62);
+  --border: rgba(255, 255, 255, .09); --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015));
+  --glass: color-mix(in srgb, #171327 70%, transparent); --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent: #E040FB; --accent-end: #22D3EE; --accent-text: #FFFFFF; --accent2: #22D3EE; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #22D3EE 25%, transparent);
+  --fond: linear-gradient(170deg, #0B0B14 0%, #1C0F33 45%, #2A0E3D 100%);
+  color-scheme: dark;
+}
+/* Forêt : vert sapin, vert vif et citron */
+[data-theme='foret'] {
+  --bg: #1A1F1C; --surface: color-mix(in srgb, #16241F 72%, transparent); --surface-2: rgba(255, 255, 255, .08); --text: #F5F5F2; --muted: rgba(245, 245, 242, .62);
+  --border: rgba(255, 255, 255, .09); --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015));
+  --glass: color-mix(in srgb, #16241F 70%, transparent); --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent: #2FBF71; --accent-end: #D4E157; --accent-text: #0C1A12; --accent2: #D4E157; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #D4E157 25%, transparent);
+  --fond: linear-gradient(170deg, #0E2620 0%, #142A22 45%, #1A1F1C 100%);
+  color-scheme: dark;
+}
+/* Pêche (clair) : pêche, corail et orange */
+[data-theme='peche'] {
+  --bg: #F6F5F2; --surface: rgba(255, 255, 255, .72); --surface-2: rgba(255, 255, 255, .55); --text: #1E2025; --muted: #6E6F78;
+  --border: rgba(255, 255, 255, .9); --danger: #D92D20; --ok: #12B76A; --period: #F7C3D3; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .55));
+  --glass: rgba(255, 255, 255, .75); --glass-edge: rgba(255, 255, 255, .95); --glass-shadow: 0 12px 34px rgba(30, 32, 37, .16);
+  --accent: #EC3A12; --accent-end: #F9AE64; --accent-text: #FFFFFF; --accent2: #F9AE64; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #F9AE64 25%, transparent);
+  --fond: linear-gradient(170deg, #FFD9C2 0%, #FFEFE6 45%, #F6F5F2 100%);
   color-scheme: light;
 }
-/* Safran : jaune safran + gris olive */
-[data-theme='safran'] {
-  --bg: #615B4D; --surface: #77705F; --surface-2: #878172; --text: #F5F5F2; --muted: #C5C2BA;
-  --accent: #F6CF0B; --accent-text: #15181D; --accent2: #F6CF0B; --accent2-text: #15181D; --accent-soft: rgba(246, 207, 11, 0.18);
-  --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --border: #847E6F; --shadow: none;
-  color-scheme: dark;
-}
-/* Agrumes (Very Citrusy) : rouge orangé + pêche */
-[data-theme='agrumes'] {
-  --bg: #F6F5F2; --surface: #FFFFFF; --surface-2: #EEEDE9; --text: #1E2025; --muted: #767982;
-  --accent: #EC3A12; --accent-text: #FFFFFF; --accent2: #F9AE64; --accent2-text: #15181D; --accent-soft: rgba(249, 174, 100, 0.3);
-  --danger: #D92D20; --ok: #12B76A; --period: #F7C3D3; --border: #E6E4DF; --shadow: none;
+/* Bonbon (clair) : rose, mauve et lavande */
+[data-theme='bonbon'] {
+  --bg: #E6E4FB; --surface: rgba(255, 255, 255, .72); --surface-2: rgba(255, 255, 255, .55); --text: #1E2025; --muted: #6E6F78;
+  --border: rgba(255, 255, 255, .9); --danger: #D92D20; --ok: #12B76A; --period: #F7C3D3; --shadow: none;
+  --card-sheen: linear-gradient(145deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .55));
+  --glass: rgba(255, 255, 255, .75); --glass-edge: rgba(255, 255, 255, .95); --glass-shadow: 0 12px 34px rgba(30, 32, 37, .16);
+  --accent: #EE4C8B; --accent-end: #B57BEA; --accent-text: #FFFFFF; --accent2: #F6BFD6; --accent2-text: #15181D;
+  --accent-soft: color-mix(in srgb, #B57BEA 25%, transparent);
+  --fond: linear-gradient(170deg, #FBD3E6 0%, #F3E3F7 45%, #E6E4FB 100%);
   color-scheme: light;
 }
 
-/* Couleurs des séries (communes à tous les thèmes) et « verre » des barres flottantes. */
+/* Couleurs des séries (communes à tous les thèmes), dégradés et « verre » des barres flottantes. */
 :root {
   --mieux: #F5C542; --moins: #F08A3C; --zero: #E5484D;
-  --glass: color-mix(in srgb, color-mix(in srgb, #FFFFFF 14%, var(--surface)) 80%, transparent);
-  --glass-edge: rgba(255, 255, 255, .17); --glass-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+  --accent-grad: linear-gradient(120deg, var(--accent), var(--accent-end));
 }
-[data-theme='bonbon'], [data-theme='agrumes'] {
-  --glass: rgba(255, 255, 255, .8); --glass-edge: rgba(255, 255, 255, .95); --glass-shadow: 0 12px 34px rgba(30, 32, 37, .16);
-}
+/* Le fond en dégradé reste fixe pendant le défilement (iPhone compris). */
+html::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fond); pointer-events: none; }
 .glass {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%), var(--glass);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent-end) 18%, transparent) 70%), var(--glass);
   -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
   border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
 }
-
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text);
+html { background: var(--bg); }
+body { margin: 0; background: transparent; color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 /* Titres façon affiche sportive : Barlow Condensed en majuscules. */
 h1, h2, .titre strong, .card strong { font-family: 'Barlow Condensed', 'Inter', sans-serif; letter-spacing: .01em; }
 body { min-height: 100dvh; }
 #app { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 96px); }
-h1 { font-size: 34px; font-weight: 800; text-transform: uppercase; line-height: 1; margin: 4px 0 16px; }
+h1 { font-size: 34px; font-weight: 800; text-transform: uppercase; line-height: 1; margin: 4px 0 16px;
+  background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 .emoji { color: var(--text); }
 h2 { font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 20px 0 10px; }
 .card strong { font-size: 20px; font-weight: 700; }
 p { line-height: 1.45; }
 a { color: var(--accent); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
-.card { background: var(--surface); border-radius: 20px; padding: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 12px; }
+.card { background: var(--card-sheen), var(--surface); border-radius: 20px; padding: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 12px; }
 .card.tap { cursor: pointer; }
 .row { display: flex; gap: 10px; align-items: center; }
 .row.between { justify-content: space-between; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stack > * + * { margin-top: 10px; }
-button, .btn { font: inherit; border: 0; border-radius: 14px; padding: 12px 16px; background: var(--accent); color: var(--accent-text);
+button, .btn { font: inherit; border: 0; border-radius: 14px; padding: 12px 16px; background: var(--accent-grad); color: var(--accent-text);
   font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 button:disabled { opacity: .5; }
 button.ghost, .btn.ghost { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent2); }
@@ -86,7 +140,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px
   text-transform: uppercase; letter-spacing: .04em; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chips button { padding: 6px 12px; border-radius: 999px; font-size: 14px; background: var(--surface-2); color: var(--text); }
-.chips button.on { background: var(--accent); color: var(--accent-text); }
+.chips button.on { background: var(--accent-grad); color: var(--accent-text); }
 .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center;
   font-weight: 700; overflow: hidden; flex: none; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }

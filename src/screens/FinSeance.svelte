@@ -55,7 +55,7 @@
 </script>
 
 {#if act}
-  <h1>Bravo ! 🎉</h1>
+  <h1>Bravo ! <span class="emoji">🎉</span></h1>
   <div class="card">
     <div class="grid2">
       <div><span class="muted small">Durée</span><br /><strong>{formatDuree(duree)}</strong></div>

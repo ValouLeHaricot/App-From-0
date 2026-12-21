@@ -2,17 +2,23 @@ import type { Theme } from '../lib/types';
 
 /** Les thèmes de Fit From 0. `bg` sert aussi de couleur de barre (theme-color). L'icône suit le thème. */
 export const THEMES: { key: Theme; label: string; bg: string; dark: boolean }[] = [
-  { key: 'volcan', label: 'Volcan', bg: '#171718', dark: true },
-  { key: 'marine', label: 'Lilas', bg: '#24262C', dark: true },
-  { key: 'bonbon', label: 'Bonbon', bg: '#F6F5F2', dark: false },
-  { key: 'safran', label: 'Safran', bg: '#605B4C', dark: true },
-  { key: 'agrumes', label: 'Agrumes', bg: '#F6F5F2', dark: false },
+  { key: 'volcan', label: 'Volcan', bg: '#3A1208', dark: true },
+  { key: 'crepuscule', label: 'Crépuscule', bg: '#2B1240', dark: true },
+  { key: 'ocean', label: 'Océan', bg: '#0A1A33', dark: true },
+  { key: 'lilas', label: 'Lilas', bg: '#24262C', dark: true },
+  { key: 'neon', label: 'Néon', bg: '#0B0B14', dark: true },
+  { key: 'foret', label: 'Forêt', bg: '#0E2620', dark: true },
+  { key: 'peche', label: 'Pêche', bg: '#FFD9C2', dark: false },
+  { key: 'bonbon', label: 'Bonbon', bg: '#FBD3E6', dark: false },
 ];
+/** Anciens thèmes (avant les dégradés) et leur remplaçant. */
+const ANCIENS: Record<string, Theme> = { marine: 'lilas', safran: 'volcan', agrumes: 'peche' };
 export const DEFAUT: Theme = 'volcan';
 const KEY = 'theme';
 
-/** Thème connu, sinon Volcan (le thème par défaut). */
+/** Thème connu (ou son remplaçant pour un ancien thème), sinon Volcan, le thème par défaut. */
 export function normalizeTheme(t: string | null | undefined): Theme {
+  if (t && ANCIENS[t]) return ANCIENS[t];
   return THEMES.some((x) => x.key === t) ? (t as Theme) : DEFAUT;
 }
 

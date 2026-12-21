@@ -7,9 +7,9 @@ beforeEach(() => {
 });
 
 it('applyTheme pose data-theme et le garde', () => {
-  applyTheme('safran');
-  expect(document.documentElement.dataset.theme).toBe('safran');
-  expect(initialTheme()).toBe('safran');
+  applyTheme('ocean');
+  expect(document.documentElement.dataset.theme).toBe('ocean');
+  expect(initialTheme()).toBe('ocean');
 });
 
 it("l'icône de l'app et la couleur de barre suivent le thème", () => {
@@ -23,7 +23,14 @@ it('Volcan par défaut, et les thèmes inconnus deviennent Volcan', () => {
   expect(initialTheme()).toBe('volcan');
   expect(normalizeTheme('rose')).toBe('volcan');
   expect(normalizeTheme('clair')).toBe('volcan');
-  expect(normalizeTheme('marine')).toBe('marine');
-  expect(normalizeTheme('agrumes')).toBe('agrumes');
-  expect(THEMES.map((t) => t.key)).toEqual(['volcan', 'marine', 'bonbon', 'safran', 'agrumes']);
+  expect(normalizeTheme('neon')).toBe('neon');
+  expect(THEMES.map((t) => t.key)).toEqual(['volcan', 'crepuscule', 'ocean', 'lilas', 'neon', 'foret', 'peche', 'bonbon']);
+});
+
+it('les anciens thèmes passent à leur remplaçant en dégradé', () => {
+  expect(normalizeTheme('marine')).toBe('lilas');
+  expect(normalizeTheme('safran')).toBe('volcan');
+  expect(normalizeTheme('agrumes')).toBe('peche');
+  localStorage.setItem('theme', 'marine');
+  expect(initialTheme()).toBe('lilas');
 });

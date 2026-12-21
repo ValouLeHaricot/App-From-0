@@ -85,7 +85,7 @@
 </div>
 
 <style>
-  .themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .th { flex-direction: column; gap: 6px; padding: 8px 4px; background: var(--surface-2); color: var(--text); font-size: 12px; border: 2px solid transparent; }
   .th.on { border-color: var(--accent); }
   .th img { width: 44px; height: 44px; border-radius: 11px; }

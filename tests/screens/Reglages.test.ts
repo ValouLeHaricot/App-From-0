@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 const meStore = vi.hoisted(() => ({ v: null as unknown }));
 vi.mock('../../src/data/profiles', async () => {
   const { writable } = await import('svelte/store');
-  meStore.v = writable({ id: 'u1', prenom: 'Camille', sexe: 'femme', est_coach: false, coach_demande: false, theme: 'marine',
+  meStore.v = writable({ id: 'u1', prenom: 'Camille', sexe: 'femme', est_coach: false, coach_demande: false, theme: 'lilas',
     photo_url: null, poids_depart: null, poids_objectif: null });
   return { me: meStore.v, saveProfile: vi.fn(async () => undefined), uploadPhoto: vi.fn(), signOut: vi.fn() };
 });

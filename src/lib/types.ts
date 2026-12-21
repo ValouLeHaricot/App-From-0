@@ -1,5 +1,5 @@
 export type ExerciseType = 'reps_poids' | 'poids_du_corps' | 'duree' | 'distance_duree';
-export type Theme = 'marine' | 'volcan' | 'bonbon' | 'safran' | 'agrumes';
+export type Theme = 'volcan' | 'crepuscule' | 'ocean' | 'lilas' | 'neon' | 'foret' | 'peche' | 'bonbon';
 export type Sexe = 'femme' | 'homme' | 'autre';
 export interface Profile {
   id: string; prenom: string; sexe: Sexe; est_coach: boolean; coach_demande?: boolean; theme: Theme;
