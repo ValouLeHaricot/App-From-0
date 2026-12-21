@@ -1,4 +1,4 @@
-# Mon suivi — sport, suivi perso (et bientôt nutrition)
+# Fit From 0 — sport, suivi perso (et bientôt nutrition)
 
 App web installable sur iPhone, pensée comme un petit réseau social façon Strava : on enregistre ses
 séances de muscu et ses courses, on suit son poids, ses mensurations et ses règles, et on partage ses
@@ -6,7 +6,7 @@ séances avec les personnes qui nous suivent.
 
 **Étape 1 (cette version)** : comptes sur invitation, base commune de ~900 exercices, séances et
 programme de la semaine, séance en direct avec minuteur de repos (marche sans réseau), course à pied,
-fil d'activité et abonnements, Mon suivi avec calendrier, thèmes Clair / Sombre / Rose, import de
+fil d'activité et abonnements, Mon suivi avec calendrier, thèmes Marine / Volcan / Bonbon / Safran / Agrumes (l'icône suit le thème), import de
 l'ancienne app « App-Sport-and-Nutri ».
 À venir : nutrition (étape 2), espace coach (étape 3).
 

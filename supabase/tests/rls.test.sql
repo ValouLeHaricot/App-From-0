@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(37);
+select plan(39);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -85,6 +85,8 @@ select throws_ok($$ insert into public.favoris (user_id, exercice_id) values ('0
   '42501', null, 'A ne peut pas ajouter un favori pour B');
 select lives_ok($$ insert into public.modeles (user_id, nom, emoji) values ('00000000-0000-0000-0000-00000000000a', 'Jambes A', '🦵') $$, 'A crée une séance avec emoji');
 select lives_ok($$ update public.profils set coach_demande = true where id = '00000000-0000-0000-0000-00000000000a' $$, 'A peut demander le statut coach après coup');
+select lives_ok($$ update public.profils set theme = 'safran' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A choisit le thème Safran');
+select throws_ok($$ update public.profils set theme = 'clair' where id = '00000000-0000-0000-0000-00000000000a' $$, '23514', null, 'les anciens thèmes sont refusés');
 select throws_ok($$ select count(*) from public.invitations $$, '42501', null, 'A ne lit pas les codes d''invitation');
 reset role;
 insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0000-0000-00000000000a/profil.jpg'), ('photos', '00000000-0000-0000-0000-00000000000b/profil.jpg');

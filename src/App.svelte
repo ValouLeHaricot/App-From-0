@@ -63,7 +63,7 @@
 </script>
 
 {#if !configured}
-  <h1>Mon suivi</h1>
+  <h1>Fit From 0</h1>
   <div class="card"><p>La base de données n'est pas encore branchée.</p>
     <p class="muted small">Suis le guide <code>docs/guide-supabase.md</code>, étape 6.</p></div>
 {:else if etat === 'chargement'}
