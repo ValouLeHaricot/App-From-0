@@ -42,6 +42,8 @@
         {#if course.duree_s}<span><b>{formatDuree(course.duree_s)}</b><i>Durée</i></span>{/if}
         {#if allure}<span><b>{allure}</b><i>Allure</i></span>{/if}
         {#if course.denivele_m}<span><b>{course.denivele_m} m</b><i>D+</i></span>{/if}
+      {:else if sport}
+        <span><b>{formatDuree(item.dureeS)}</b><i>Durée</i></span>
       {:else}
         <span><b>{formatDuree(item.dureeS)}</b><i>Durée</i></span>
         <span><b>{item.nbExos}</b><i>Exercice{item.nbExos > 1 ? 's' : ''}</i></span>

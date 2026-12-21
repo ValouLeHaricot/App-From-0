@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(71);
+select plan(72);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -172,6 +172,9 @@ select is((select count(*)::int from public.exercices where archive = false and 
 select lives_ok($$ insert into public.programme_dates (date, activite, serie) values ('2027-01-05', 'natation', '50000000-0000-0000-0000-000000000001'), ('2027-01-12', 'natation', '50000000-0000-0000-0000-000000000001') $$, 'A planifie une récurrence de natation');
 select throws_ok($$ insert into public.programme_dates (date, activite) values ('2027-01-19', 'parapente') $$, '23514', null, 'activité inconnue refusée');
 select lives_ok($$ delete from public.programme_dates where serie = '50000000-0000-0000-0000-000000000001' $$, 'A supprime toute la récurrence');
+
+-- Hyrox (0017)
+select is((select archive from public.exercices where source_id = 'fr-hyrox'), true, 'Hyrox existe, hors liste d''exercices');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

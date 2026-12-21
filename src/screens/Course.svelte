@@ -103,7 +103,7 @@
 {/if}
 
 <style>
-  .sports { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+  .sports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
   .sport { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; font-size: 11px; line-height: 1.15;
     background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 14px; }
   .sport.on { background: var(--accent-grad); color: #fff; border-color: transparent; }

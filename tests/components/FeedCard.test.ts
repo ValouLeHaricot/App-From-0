@@ -48,3 +48,10 @@ it('équitation sans distance : la durée seule', () => {
   expect(screen.queryByText('Distance')).toBeNull();
   expect(screen.queryByText('Exercice')).toBeNull();
 });
+
+it('Hyrox : la durée seule, sans poids soulevé', () => {
+  const series = Array.from({ length: 16 }, (_, i) => ({ exercice_id: 'h', numero: i + 1, reps: i === 15 ? 100 : null, poids: i === 15 ? 6 : null, duree_s: 300, distance_m: null, note: `É${i}` }));
+  render(FeedCard, { item: { ...item, medias: [], session: { ...item.session, nom: 'Hyrox', series } }, moi: false, suivi: true });
+  expect(screen.getByText('Durée')).toBeInTheDocument();
+  expect(screen.queryByText('Soulevés')).toBeNull();
+});

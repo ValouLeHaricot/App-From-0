@@ -127,7 +127,7 @@
     <section class="card exo">
       <a class="tete" href={`#/exercices/${exId}`}><ExoImage src={data.exercices[exId]?.image_url ?? null} nom={data.exercices[exId]?.nom ?? '?'} /><strong>{data.exercices[exId]?.nom ?? 'Exercice'}</strong></a>
       <div class="series">
-        {#each sets as x}<span class="serie"><i>S{x.numero}</i>{formatSet((data.exercices[exId]?.type ?? 'reps_poids') as ExerciseType, x)}</span>{/each}
+        {#each sets as x}<span class="serie"><i>{x.note ?? `S${x.numero}`}</i>{formatSet((data.exercices[exId]?.type ?? 'reps_poids') as ExerciseType, x)}</span>{/each}
       </div>
       {#if mienne && !deplie(exId)}
         <button class="ghost plus" onclick={() => (ouverts = { ...ouverts, [exId]: true })}
