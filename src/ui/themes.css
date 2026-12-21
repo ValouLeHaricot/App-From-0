@@ -151,5 +151,8 @@ label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px
 input[type='date'] { min-width: 0; width: 100%; }
 .list-item:last-child { border-bottom: 0; }
 .topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+/* La barre du haut (flèche retour + titre) reste en place quand on fait défiler. */
+.topbar:has(> button.icon:first-child) { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 11; margin: 0 -8px 8px; padding: 6px 8px;
+  border-radius: 20px; background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
 .topbar h1 { margin: 0; flex: 1; font-size: 22px; }
 .center { text-align: center; }
