@@ -1,6 +1,7 @@
 import { supabase, must, myId } from '../lib/supabase';
-import type { Aliment, EntreeRepas } from '../lib/types';
+import type { Aliment, EntreeRepas, MonAliment } from '../lib/types';
 import { depuisOff } from '../domain/off';
+import { trierAliments } from '../domain/aliments';
 
 const ALI = 'id, nom, marque, code, source, kcal, proteines, glucides, lipides, createur';
 const REP = 'id, jour, moment, aliment_id, nom, grammes, kcal, proteines, glucides, lipides';
@@ -12,15 +13,41 @@ function nombres<T extends object>(r: T): T {
   return o as T;
 }
 
-/** Recherche dans la bibliothèque (mes aliments d'abord, puis les plus courts). */
-export async function searchAliments(q: string): Promise<Aliment[]> {
+/** Recherche dans la bibliothèque (favoris d'abord, puis mes aliments, puis les plus courts). */
+export async function searchAliments(q: string): Promise<MonAliment[]> {
   const t = q.trim().replace(/[%,()]/g, ' ');
   if (!t) return [];
-  const rows = must(await supabase.from('aliments').select(ALI).ilike('nom', `%${t}%`).limit(60)) as Aliment[];
-  const moi = await myId();
-  return rows.map(nombres)
-    .sort((a, b) => Number(b.createur === moi) - Number(a.createur === moi) || a.nom.length - b.nom.length || a.nom.localeCompare(b.nom))
-    .slice(0, 30);
+  const rows = (must(await supabase.from('aliments').select(ALI).ilike('nom', `%${t}%`).limit(60)) as Aliment[]).map(nombres);
+  const ids = rows.map((r) => r.id);
+  const mes = ids.length ? must(await supabase.from('mes_aliments').select('aliment_id, favori').in('aliment_id', ids)) as { aliment_id: string; favori: boolean }[] : [];
+  return trierAliments(rows, new Map(mes.map((m) => [m.aliment_id, m.favori]))).slice(0, 30);
+}
+
+/** Mes aliments, les plus récents d'abord. */
+export async function listMesAliments(): Promise<MonAliment[]> {
+  const rows = must(await supabase.from('mes_aliments').select(`favori, aliments (${ALI})`).order('ajoute_le', { ascending: false })) as unknown as { favori: boolean; aliments: Aliment | null }[];
+  return rows.filter((r) => r.aliments).map((r) => ({ ...nombres(r.aliments as Aliment), favori: r.favori }));
+}
+
+export async function setFavori(alimentId: string, favori: boolean): Promise<void> {
+  must(await supabase.from('mes_aliments').upsert({ user_id: await myId(), aliment_id: alimentId, favori }, { onConflict: 'user_id,aliment_id' }));
+}
+
+async function garder(alimentId: string): Promise<void> {
+  must(await supabase.from('mes_aliments').upsert({ user_id: await myId(), aliment_id: alimentId }, { onConflict: 'user_id,aliment_id', ignoreDuplicates: true }));
+}
+
+export async function retirerDeMesAliments(alimentId: string): Promise<void> {
+  must(await supabase.from('mes_aliments').delete().eq('aliment_id', alimentId));
+}
+
+export async function updateAliment(a: Pick<Aliment, 'id' | 'nom' | 'marque' | 'kcal' | 'proteines' | 'glucides' | 'lipides'>): Promise<void> {
+  const { id, ...v } = a;
+  must(await supabase.from('aliments').update(v).eq('id', id));
+}
+
+export async function deleteAliment(id: string): Promise<void> {
+  must(await supabase.from('aliments').delete().eq('id', id));
 }
 
 export async function createAliment(a: Pick<Aliment, 'nom' | 'marque' | 'kcal' | 'proteines' | 'glucides' | 'lipides'> & { code?: string | null }): Promise<Aliment> {
@@ -55,7 +82,7 @@ async function parCode(code: string): Promise<Aliment | null> {
  */
 export async function alimentParCode(code: string): Promise<Aliment | null> {
   const deja = await parCode(code);
-  if (deja) return deja;
+  if (deja) { await garder(deja.id).catch(() => {}); return deja; }
   const rep = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_fr,brands,nutriments`);
   if (!rep.ok) return null;
   const off = depuisOff(await rep.json(), code);

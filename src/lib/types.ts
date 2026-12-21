@@ -12,6 +12,8 @@ export interface Aliment {
   id: string; nom: string; marque: string | null; code: string | null; source: 'ciqual' | 'perso' | 'off';
   kcal: number; proteines: number; glucides: number; lipides: number; createur: string | null;
 }
+/** Un aliment de ma liste (créé, scanné ou mis en favori). */
+export interface MonAliment extends Aliment { favori: boolean; }
 /** Une ligne du journal : un aliment mangé à un repas (valeurs déjà calculées pour la quantité). */
 export interface EntreeRepas {
   id: string; jour: string; moment: 'petit_dejeuner' | 'dejeuner' | 'collation' | 'diner';

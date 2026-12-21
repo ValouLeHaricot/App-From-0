@@ -20,6 +20,7 @@ const TABLE: [string, string][] = [
   ['alimentation/objectif', 'objectif-nutrition'],
   ['alimentation/ajout/:moment/:jour', 'ajout-aliment'],
   ['alimentation/:jour', 'alimentation'],
+  ['aliments', 'aliments'],
   ['recettes', 'recettes'],
   ['recettes/nouvelle', 'nouvelle-recette'],
   ['recettes/:id', 'recette'],

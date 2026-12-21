@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(88);
+select plan(94);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -177,7 +177,7 @@ select lives_ok($$ delete from public.programme_dates where serie = '50000000-00
 select is((select archive from public.exercices where source_id = 'fr-hyrox'), true, 'Hyrox existe, hors liste d''exercices');
 
 -- Alimentation (0018, 0019)
-select ok((select count(*) from public.aliments where source = 'ciqual') > 1000, 'bibliothèque Ciqual chargée');
+select ok((select count(*) from public.aliments where source = 'ciqual') between 300 and 400, 'bibliothèque Ciqual resserrée (0022)');
 select lives_ok($$ update public.profils set objectif_nutrition = 'perdre', taille_cm = 180, date_naissance = '1995-06-01', kcal_obj = 2400 where id = auth.uid() $$, 'A règle son objectif');
 select throws_ok($$ update public.profils set objectif_nutrition = 'grossir' where id = auth.uid() $$, '23514', null, 'objectif inconnu refusé');
 select lives_ok($$ insert into public.aliments (id, nom, kcal, proteines, glucides, lipides) values ('60000000-0000-0000-0000-000000000001', 'Barre maison', 400, 20, 50, 12) $$, 'A crée un aliment perso');
@@ -191,6 +191,19 @@ insert into public.repas (user_id, jour, moment, nom, grammes, kcal) values ('00
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.repas), 1, 'A ne voit que ses propres repas');
+
+-- Mes aliments et favoris (0021)
+select is((select count(*)::int from public.mes_aliments where aliment_id = '60000000-0000-0000-0000-000000000001'), 1, 'un aliment créé arrive dans mes aliments');
+select lives_ok($$ insert into public.mes_aliments (aliment_id, favori) select id, true from public.aliments where source = 'ciqual' limit 1 $$, 'A met un aliment Ciqual en favori');
+select lives_ok($$ update public.mes_aliments set favori = true where aliment_id = '60000000-0000-0000-0000-000000000001' $$, 'A met son aliment en favori');
+select lives_ok($$ insert into public.aliments (id, nom, code, source, kcal) values ('60000000-0000-0000-0000-000000000002', 'Biscuit scanné', '3000000000001', 'off', 450) $$, 'A enregistre un produit scanné');
+update public.aliments set kcal = 470 where id = '60000000-0000-0000-0000-000000000002';
+select is((select kcal::int from public.aliments where id = '60000000-0000-0000-0000-000000000002'), 470, 'A corrige un produit qu''il a scanné');
+reset role;
+insert into public.mes_aliments (user_id, aliment_id, favori) values ('00000000-0000-0000-0000-00000000000b', '60000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.mes_aliments where favori), 2, 'A ne voit que ses propres favoris');
 
 -- Recettes (0020)
 select lives_ok($$ insert into public.recettes (id, nom, portions, etapes) values ('70000000-0000-0000-0000-000000000001', 'Bowl poulet', 2, 'Cuire le riz') $$, 'A crée une recette');
