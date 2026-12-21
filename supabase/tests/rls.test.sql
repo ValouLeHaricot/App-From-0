@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(64);
+select plan(67);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -156,6 +156,14 @@ select lives_ok($$ insert into public.regles_jours (jour, flux, douleur, symptom
 select is((select count(*)::int from public.regles_jours), 1, 'A ne voit que son propre journal');
 select throws_ok($$ insert into public.regles_jours (jour, flux) values ('2026-12-22', 'torrent') $$, '23514', null, 'flux inconnu refusé');
 select throws_ok($$ insert into public.regles_jours (user_id, jour) values ('00000000-0000-0000-0000-00000000000b', '2026-12-23') $$, '42501', null, 'A ne peut pas écrire dans le journal de B');
+
+-- Nouveaux sports (0014)
+select is((select count(*)::int from public.exercices where source_id in ('fr-natation', 'fr-randonnee', 'fr-equitation', 'fr-ski')), 4, 'natation, randonnée, équitation et ski dans la base');
+select has_column('public', 'series_faites', 'denivele_m', 'dénivelé positif sur les séries');
+reset role;
+select throws_ok($$ update public.series_faites set denivele_m = -5 $$, '23514', null, 'dénivelé négatif refusé');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

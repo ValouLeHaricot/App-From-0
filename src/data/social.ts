@@ -10,7 +10,7 @@ export interface FeedItem {
   volume: number; medias: FeedMedia[]; nbMessages: number;
 }
 
-const SEL = 'id, user_id, modele_id, nom, debut, fin, partagee, importee, records_battus, series_faites(exercice_id, numero, reps, poids, duree_s, distance_m, note)';
+const SEL = 'id, user_id, modele_id, nom, debut, fin, partagee, importee, records_battus, series_faites(exercice_id, numero, reps, poids, duree_s, distance_m, denivele_m, note)';
 
 /** Points (grade) de chaque membre, calculés par la base. Vide si la base n'est pas à jour (migration 0009). */
 export async function memberPoints(ids: string[]): Promise<Map<string, number>> {

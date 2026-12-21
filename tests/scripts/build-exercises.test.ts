@@ -59,3 +59,12 @@ it('migration : met à jour les exos gardés et archive les autres exos communs'
   const motsCles = [...sql.matchAll(/\b(from|into|join|update)\s+(\w+)/gi)].map((m) => m[0].toLowerCase());
   expect(motsCles.every((m) => m === 'into public' || m === 'update public' || m === 'update set')).toBe(true);
 });
+
+it('chaque sport saisi à la main a son exercice dans la base', async () => {
+  const { COURSE, EXTRAS } = await import('../../scripts/build-exercises');
+  const { SPORTS } = await import('../../src/domain/sports');
+  const ids = [COURSE, ...EXTRAS].map((e) => e.source_id);
+  for (const s of SPORTS) expect(ids).toContain(s.source);
+  expect(EXTRAS.find((e) => e.source_id === 'fr-equitation')?.type).toBe('duree');
+  expect(EXTRAS.find((e) => e.source_id === 'fr-natation')?.type).toBe('distance_duree');
+});

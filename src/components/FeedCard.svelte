@@ -5,6 +5,7 @@
   import { formatDuree, formatDistance, formatPace, paceSecPerKm } from '../domain/pace';
   import { formatKg } from '../domain/format';
   import { frDate } from '../domain/week';
+  import { sportDuNom, formatPace100 } from '../domain/sports';
 
   let { item, moi, suivi, ontoggle }: { item: FeedItem; moi: boolean; suivi: boolean; ontoggle?: () => void } = $props();
 
@@ -14,7 +15,15 @@
     if (m < 24 * 60) return `il y a ${Math.round(m / 60)} h`;
     return frDate(iso);
   }
-  let course = $derived(item.session.series.length === 1 && item.session.series[0].distance_m ? item.session.series[0] : null);
+  // Activité saisie à la main (course, natation, rando…) : une seule série avec distance et/ou durée.
+  let sport = $derived(sportDuNom(item.session.nom));
+  let course = $derived(item.session.series.length === 1 && (item.session.series[0].distance_m || (sport && item.session.series[0].duree_s)) ? item.session.series[0] : null);
+  let allure = $derived.by(() => {
+    if (!course?.distance_m || !course.duree_s) return null;
+    if (sport?.allure === '100m') return formatPace100(course.distance_m, course.duree_s);
+    if (!sport || sport.allure === 'km') return formatPace(paceSecPerKm(course.distance_m, course.duree_s)!);
+    return null;
+  });
   let lien = $derived(`#/historique/${item.session.id}`);
 </script>
 
@@ -26,12 +35,13 @@
     {#if !moi && ontoggle}<button class={suivi ? 'ghost' : ''} onclick={ontoggle}>{suivi ? 'Suivi' : 'Suivre'}</button>{/if}
   </div>
   <a class="corps" href={lien}>
-    <strong class="titre">{item.session.nom}</strong>
+    <strong class="titre">{#if sport}<span aria-hidden="true">{sport.emoji} </span>{/if}{item.session.nom}</strong>
     <span class="stats">
       {#if course}
-        <span><b>{formatDistance(course.distance_m!)}</b><i>Distance</i></span>
-        {#if course.duree_s}<span><b>{formatDuree(course.duree_s)}</b><i>Durée</i></span>
-          <span><b>{formatPace(paceSecPerKm(course.distance_m!, course.duree_s)!)}</b><i>Allure</i></span>{/if}
+        {#if course.distance_m}<span><b>{formatDistance(course.distance_m)}</b><i>Distance</i></span>{/if}
+        {#if course.duree_s}<span><b>{formatDuree(course.duree_s)}</b><i>Durée</i></span>{/if}
+        {#if allure}<span><b>{allure}</b><i>Allure</i></span>{/if}
+        {#if course.denivele_m}<span><b>{course.denivele_m} m</b><i>D+</i></span>{/if}
       {:else}
         <span><b>{formatDuree(item.dureeS)}</b><i>Durée</i></span>
         <span><b>{item.nbExos}</b><i>Exercice{item.nbExos > 1 ? 's' : ''}</i></span>

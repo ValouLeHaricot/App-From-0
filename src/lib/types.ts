@@ -19,6 +19,7 @@ export type WeekProgram = (string | null)[];
 export interface DoneSet {
   exercice_id: string; numero: number; reps: number | null; poids: number | null;
   duree_s: number | null; distance_m: number | null; note: string | null;
+  denivele_m?: number | null; // randonnée, ski
 }
 export interface DoneSession {
   id: string; user_id: string; template_id: string | null; nom: string;
