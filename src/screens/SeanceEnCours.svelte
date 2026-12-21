@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ExoImage from '../components/ExoImage.svelte';
   import { getActive, setCurrent, discardSession, type ActiveSession } from '../offline/active';
   import { formatTarget } from '../domain/format';
   import { formatDuree } from '../domain/pace';
@@ -36,7 +37,7 @@
   <p class="muted small">Choisis l'exercice que tu fais maintenant.</p>
   {#each act.template.exercices as e (e.exercice_id)}
     <button class={{ card: true, exo: true, fait: etat(e.exercice_id, e.series.length) === 'fait' }} onclick={() => ouvrir(e.exercice_id)}>
-      <span><strong>{e.exercice?.nom}</strong><br /><span class="muted small">{formatTarget(e.exercice!.type, e.series)}</span></span>
+      <span class="g"><ExoImage src={e.exercice?.image_url ?? null} nom={e.exercice?.nom ?? '?'} /><span><strong>{e.exercice?.nom}</strong><br /><span class="muted small">{formatTarget(e.exercice!.type, e.series)}</span></span></span>
       <span class={{ chip: true, ok: etat(e.exercice_id, e.series.length) === 'fait' }}>{libelle(e.exercice_id, e.series.length)}</span>
     </button>
   {/each}
@@ -45,6 +46,7 @@
 {/if}
 
 <style>
+  .g { display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
   .exo { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; color: var(--text); font-weight: normal; }
   .exo.fait { opacity: .7; }
   .chip.ok { background: var(--ok); color: #fff; }

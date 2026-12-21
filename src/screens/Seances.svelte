@@ -30,7 +30,8 @@
 <h1>Mes séances</h1>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <a class="btn block" href="#/seances/nouvelle">＋ Nouvelle séance</a>
-<a class="btn ghost block" style="margin-top:8px" href="#/programme">Programme de la semaine</a>
+<div class="row duo"><a class="btn ghost" href="#/programme">Programme de la semaine</a>
+  <a class="btn ghost" href="#/exercices">Exercices ★</a></div>
 <h2>Séances</h2>
 {#each modeles as m (m.id)}
   <div class="card">
@@ -59,6 +60,7 @@
 <style>
   .titre { color: var(--text); text-decoration: none; flex: 1; } .chip { text-decoration: none; }
   .emoji { margin-right: 6px; }
+  .duo { margin-top: 8px; gap: 8px; } .duo > a { flex: 1; text-align: center; }
   .actions { gap: 6px; }
   .danger-btn { background: var(--danger); color: #fff; padding: 8px 12px; font-size: 14px; }
 </style>

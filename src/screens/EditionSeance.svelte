@@ -5,6 +5,7 @@
   import { TYPES_LABEL, EMOJIS } from '../lib/labels';
   import ChoixExercice from './ChoixExercice.svelte';
   import SetFields from '../components/SetFields.svelte';
+  import ExoImage from '../components/ExoImage.svelte';
   import type { Exercise, SetTarget, TemplateExercise } from '../lib/types';
 
   let { id }: { id: string } = $props();
@@ -88,7 +89,7 @@
   {#each exos as e, i (e.exercice_id + '-' + i)}
     <div class="card">
       <div class="row between">
-        <strong>{e.exercice.nom}</strong>
+        <span class="g"><ExoImage src={e.exercice.image_url} nom={e.exercice.nom} /><strong>{e.exercice.nom}</strong></span>
         <span class="row">
           <button class="icon" onclick={() => bouger(i, -1)} aria-label="Monter">↑</button>
           <button class="icon" onclick={() => bouger(i, 1)} aria-label="Descendre">↓</button>
@@ -122,6 +123,7 @@
   .check { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 4px 0 8px; }
   .check input { width: auto; }
   .serie { margin-top: 6px; }
+  .g { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .serie > span:first-child { width: 28px; }
   .moins { width: 36px; flex: none; }
   .plus { margin-top: 8px; width: 100%; }

@@ -6,6 +6,7 @@ const TABLE: [string, string][] = [
   ['', 'accueil'],
   ['seances', 'seances'],
   ['seances/:id', 'seance'],
+  ['exercices', 'exercices'],
   ['exercices/:id', 'exercice'],
   ['programme', 'programme'],
   ['demarrer', 'demarrer'],
