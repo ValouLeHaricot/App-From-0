@@ -48,11 +48,13 @@
   .corps { display: flex; justify-content: center; gap: 8px; }
   figure { margin: 0; flex: 1; max-width: 125px; text-align: center; }
   svg { width: 100%; height: auto; display: block; }
+  /* Couleurs pleines (sans transparence) calculées sur le fond du thème : lisibles sur les thèmes clairs comme sombres. */
+  .corps, .legende { --m-base: color-mix(in srgb, var(--text) 16%, var(--bg)); --m-hors: color-mix(in srgb, var(--text) 32%, var(--bg)); }
   polygon { stroke: var(--bg); stroke-width: .4; cursor: pointer; transition: fill .2s; }
-  polygon[data-niveau='-1'] { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); cursor: default; }
-  polygon[data-niveau='0'], .legende i[data-n='0'] { fill: var(--surface-2); background: var(--surface-2); }
-  polygon[data-niveau='1'], .legende i[data-n='1'] { fill: color-mix(in srgb, var(--accent) 35%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 35%, var(--surface-2)); }
-  polygon[data-niveau='2'], .legende i[data-n='2'] { fill: color-mix(in srgb, var(--accent) 68%, var(--surface-2)); background: color-mix(in srgb, var(--accent) 68%, var(--surface-2)); }
+  polygon[data-niveau='-1'] { fill: var(--m-hors); cursor: default; }
+  polygon[data-niveau='0'], .legende i[data-n='0'] { fill: var(--m-base); background: var(--m-base); }
+  polygon[data-niveau='1'], .legende i[data-n='1'] { fill: color-mix(in srgb, var(--accent) 38%, var(--m-base)); background: color-mix(in srgb, var(--accent) 38%, var(--m-base)); }
+  polygon[data-niveau='2'], .legende i[data-n='2'] { fill: color-mix(in srgb, var(--accent) 70%, var(--m-base)); background: color-mix(in srgb, var(--accent) 70%, var(--m-base)); }
   polygon[data-niveau='3'], .legende i[data-n='3'] { fill: var(--accent); background: var(--accent); }
   .legende { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
   .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
