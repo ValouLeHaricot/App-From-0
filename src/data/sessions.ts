@@ -2,7 +2,7 @@ import { supabase, must, myId } from '../lib/supabase';
 import { enqueue, flush } from '../offline/queue';
 import type { DoneSession, DoneSet, Profile } from '../lib/types';
 
-const SEL = 'id, user_id, modele_id, nom, debut, fin, partagee, importee, records_battus, series_faites(exercice_id, numero, reps, poids, duree_s, distance_m, note)';
+const SEL = 'id, user_id, modele_id, nom, debut, fin, partagee, importee, records_battus, series_faites(exercice_id, numero, reps, poids, duree_s, distance_m, denivele_m, note)';
 
 interface Row { id: string; user_id: string; modele_id: string | null; nom: string; debut: string; fin: string | null;
   partagee: boolean; importee: boolean; records_battus: number; series_faites: DoneSet[]; medias_partages?: boolean }

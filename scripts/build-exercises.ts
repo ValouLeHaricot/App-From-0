@@ -77,6 +77,15 @@ export const EXTRAS: ExerciseRow[] = [
   { source_id: 'fr-kickback-triceps-poulie', nom: 'Kickback triceps à la poulie', nom_en: 'Cable Triceps Kickback',
     description: "Penché en avant, coude collé au corps, tends le bras vers l'arrière avec la poignée de la poulie basse, puis reviens lentement.",
     type: 'reps_poids', muscles: ['Triceps'], materiel: 'Poulie', image_url: null },
+  // Sports saisis à la main depuis Démarrer › Enregistrer une activité.
+  { source_id: 'fr-natation', nom: 'Natation', nom_en: 'Swimming', description: 'Séance de natation en piscine ou en eau libre.',
+    type: 'distance_duree', muscles: ['Grand dorsal', 'Épaules', 'Pectoraux'], materiel: null, image_url: null },
+  { source_id: 'fr-randonnee', nom: 'Randonnée', nom_en: 'Hiking', description: 'Randonnée à pied, avec le dénivelé positif.',
+    type: 'distance_duree', muscles: ['Quadriceps', 'Fessiers', 'Mollets'], materiel: null, image_url: null },
+  { source_id: 'fr-equitation', nom: 'Équitation', nom_en: 'Horse riding', description: 'Séance à cheval : manège, carrière ou balade.',
+    type: 'duree', muscles: ['Abdos', 'Adducteurs', 'Lombaires'], materiel: null, image_url: null },
+  { source_id: 'fr-ski', nom: 'Ski', nom_en: 'Skiing', description: 'Journée ou séance de ski, alpin ou de fond.',
+    type: 'duree', muscles: ['Quadriceps', 'Fessiers', 'Abdos'], materiel: null, image_url: null },
 ];
 
 /** Base simplifiée : la course, nos exos maison et les exercices classiques traduits en français. */

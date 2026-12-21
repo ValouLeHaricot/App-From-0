@@ -25,3 +25,26 @@ it('sans PR ni médias : rien de vide affiché', () => {
   expect(screen.queryByText('Argent')).toBeNull();
   expect(screen.getByRole('link', { name: 'Écrire un message' })).toBeInTheDocument();
 });
+
+const act = (nom: string, s: Record<string, number | null>) => ({ ...item, medias: [], session: { ...item.session, nom,
+  series: [{ exercice_id: 'x', numero: 1, reps: null, poids: null, duree_s: null, distance_m: null, note: null, ...s }] } });
+
+it('randonnée : distance, durée et dénivelé', () => {
+  render(FeedCard, { item: act('Randonnée', { distance_m: 12000, duree_s: 10800, denivele_m: 650 }), moi: false, suivi: true });
+  expect(screen.getByText('12 km')).toBeInTheDocument();
+  expect(screen.getByText('3 h 00')).toBeInTheDocument();
+  expect(screen.getByText('650 m')).toBeInTheDocument();
+  expect(screen.getByText('D+')).toBeInTheDocument();
+});
+
+it('natation : allure pour 100 m', () => {
+  render(FeedCard, { item: act('Natation', { distance_m: 1500, duree_s: 1800 }), moi: false, suivi: true });
+  expect(screen.getByText('2:00 /100 m')).toBeInTheDocument();
+});
+
+it('équitation sans distance : la durée seule', () => {
+  render(FeedCard, { item: act('Équitation', { duree_s: 2700 }), moi: false, suivi: true });
+  expect(screen.getByText('45 min')).toBeInTheDocument();
+  expect(screen.queryByText('Distance')).toBeNull();
+  expect(screen.queryByText('Exercice')).toBeNull();
+});

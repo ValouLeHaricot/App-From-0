@@ -1,8 +1,8 @@
 import type { ExerciseType, SetTarget } from '../lib/types';
 import { fmtNum, fmtReps } from '../lib/num';
-import { paceSecPerKm, formatPace, formatChrono, formatDistance } from './pace';
+import { paceSecPerKm, formatPace, formatChrono, formatDistance, formatDuree } from './pace';
 
-type S = Pick<SetTarget, 'reps' | 'reps_max' | 'poids' | 'duree_s' | 'distance_m'>;
+type S = Pick<SetTarget, 'reps' | 'reps_max' | 'poids' | 'duree_s' | 'distance_m'> & { denivele_m?: number | null };
 
 export function formatSet(type: ExerciseType, s: S): string {
   switch (type) {
@@ -17,8 +17,8 @@ export function formatSet(type: ExerciseType, s: S): string {
     case 'distance_duree': {
       if (!s.distance_m && !s.duree_s) return '—';
       const p = s.distance_m && s.duree_s ? paceSecPerKm(s.distance_m, s.duree_s) : null;
-      return [s.distance_m ? formatDistance(s.distance_m) : null, s.duree_s ? `en ${formatChrono(s.duree_s)}` : null]
-        .filter(Boolean).join(' ') + (p ? ` (${formatPace(p)})` : '');
+      return [s.distance_m ? formatDistance(s.distance_m) : null, s.duree_s ? `en ${s.duree_s >= 3600 ? formatDuree(s.duree_s) : formatChrono(s.duree_s)}` : null]
+        .filter(Boolean).join(' ') + (s.denivele_m ? ` · D+ ${s.denivele_m} m` : p ? ` (${formatPace(p)})` : '');
     }
   }
 }
