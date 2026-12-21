@@ -106,9 +106,9 @@
     <LineChart points={ptsMesure} mini />
   </a>
 </div>
-<a class="card tuile nutri" href="#/alimentation/objectif">
-  <span class="muted small">Objectif alimentation</span>
-  <strong>{kcalObj ? `${OBJECTIFS.find((o) => o.cle === ($me?.objectif_nutrition ?? 'maintenir'))?.nom} · ${ent(kcalObj)} kcal` : 'À régler'}</strong>
+<a class="card tuile nutri" href="#/objectif">
+  <span class="muted small">Objectif</span>
+  <strong>{[$me?.poids_objectif ? `${fmtNum($me.poids_objectif)} kg` : null, kcalObj ? `${OBJECTIFS.find((o) => o.cle === ($me?.objectif_nutrition ?? 'maintenir'))?.nom} · ${ent(kcalObj)} kcal` : null].filter(Boolean).join(' · ') || 'À régler'}</strong>
 </a>
 {#if femme}<a class="btn ghost block" href="#/regles">Règles</a>{/if}
 

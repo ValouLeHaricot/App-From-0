@@ -18,11 +18,7 @@ it('on peut demander le statut coach après la création du profil', async () =>
   await waitFor(() => expect(saveProfile).toHaveBeenCalledWith({ coach_demande: true }));
 });
 
-it('les objectifs de poids se règlent dans Réglages, rubrique Données perso', async () => {
+it('les objectifs de poids ne sont plus dans Réglages (ils sont dans Objectif)', async () => {
   render(Reglages);
-  expect(screen.getByRole('heading', { name: 'Données perso' })).toBeTruthy();
-  await fireEvent.input(screen.getByLabelText('Poids de départ (kg)'), { target: { value: '66,5' } });
-  await fireEvent.input(screen.getByLabelText('Poids objectif (kg)'), { target: { value: '61' } });
-  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les objectifs' }));
-  await waitFor(() => expect(saveProfile).toHaveBeenCalledWith({ poids_depart: 66.5, poids_objectif: 61 }));
+  expect(screen.queryByLabelText('Poids objectif (kg)')).not.toBeInTheDocument();
 });

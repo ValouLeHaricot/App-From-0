@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { getExercise, exerciseHistory } from '../data/exercises';
   import { records } from '../domain/records';
   import { formatSetsLine } from '../domain/format';
@@ -37,7 +38,7 @@
   });
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button>
   <h1 style="flex:1">{ex?.nom ?? 'Exercice'}</h1>
   <button class={{ star: true, on: favori }} onclick={basculer} aria-label={favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}>{favori ? '★' : '☆'}</button></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}

@@ -4,7 +4,8 @@
   import { loadProgram } from '../offline/cache';
   import { OBJECTIFS, objectifs, profilDepuis, type Macros, type ObjectifNutrition } from '../domain/nutrition';
   import { manuelDe } from '../lib/objectifsJour';
-  import { parseNum } from '../lib/num';
+  import { parseNum, fmtNum } from '../lib/num';
+  import { retour } from '../lib/nav';
   import { ent } from '../lib/fmt';
   import { frMessage } from '../lib/errors';
   import DateField from '../components/DateField.svelte';
@@ -17,6 +18,8 @@
   let objectif = $state<ObjectifNutrition>('maintenir');
   let naissance = $state('');
   let taille = $state('');
+  let depart = $state('');
+  let cible = $state('');
   let manuel = $state<Partial<Macros>>({});
   let poids = $state<number | null>(null);
   let semaine = $state<(string | null)[]>([]);
@@ -30,6 +33,7 @@
     objectif = p.objectif_nutrition ?? 'maintenir';
     naissance = p.date_naissance ?? '';
     taille = p.taille_cm ? String(p.taille_cm) : '';
+    depart = fmtNum(p.poids_depart); cible = fmtNum(p.poids_objectif);
     manuel = manuelDe(p);
     Promise.all([listWeighings().catch(() => []), loadProgram().catch(() => [])]).then(([w, s]) => {
       poids = [...w].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.kg ?? p.poids_depart ?? null;
@@ -52,8 +56,11 @@
     erreur = ''; ok = false;
     const t = parseNum(taille);
     if (t != null && (t < 100 || t > 250)) { erreur = 'Indique ta taille en cm.'; return; }
+    const pd = parseNum(depart), po = parseNum(cible);
+    if ((pd != null && (pd < 20 || pd > 400)) || (po != null && (po < 20 || po > 400))) { erreur = 'Indique un poids en kg.'; return; }
     try {
       await saveProfile({
+        poids_depart: pd, poids_objectif: po,
         objectif_nutrition: objectif, date_naissance: naissance || null, taille_cm: t,
         kcal_obj: manuel.kcal ?? null, proteines_obj: manuel.proteines ?? null, glucides_obj: manuel.glucides ?? null, lipides_obj: manuel.lipides ?? null,
       });
@@ -62,9 +69,16 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Objectif</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Objectif</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
+<h2>Poids</h2>
+<section class="card grid2">
+  <label class="champ"><span class="muted small">Poids de départ (kg)</span><input inputmode="decimal" aria-label="Poids de départ (kg)" placeholder="—" bind:value={depart} oninput={() => (ok = false)} /></label>
+  <label class="champ"><span class="muted small">Poids objectif (kg)</span><input inputmode="decimal" aria-label="Poids objectif (kg)" placeholder="—" bind:value={cible} oninput={() => (ok = false)} /></label>
+</section>
+
+<h2>Alimentation</h2>
 <section class="card">
   <div class="chips">
     {#each OBJECTIFS as o (o.cle)}

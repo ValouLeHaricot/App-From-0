@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour, apresPublication } from '../lib/nav';
   import { getRecette, saveRecette, uploadPhotoRecette } from '../data/recettes';
   import { parPortion } from '../domain/nutrition';
   import { recadrer } from '../lib/recadrer';
@@ -49,13 +50,13 @@
     envoi = true;
     try {
       const rid = await saveRecette({ id, nom: nom.trim(), portions: Math.min(50, n), temps_min: t == null ? null : Math.round(t), etapes: etapes.trim(), partagee, photo_url: photo, ingredients });
-      location.hash = `#/recettes/${rid}`;
+      apresPublication(`#/recettes/${rid}`);
     } catch (x) { erreur = frMessage(x); }
     envoi = false;
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>{id ? 'Modifier' : 'Nouvelle recette'}</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>{id ? 'Modifier' : 'Nouvelle recette'}</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 {#if choix}

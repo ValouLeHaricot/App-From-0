@@ -8,6 +8,7 @@
   import { ent } from '../lib/fmt';
   import { frMessage } from '../lib/errors';
   import Anneau from '../components/Anneau.svelte';
+  import AlimOnglets from '../components/AlimOnglets.svelte';
   import type { EntreeRepas } from '../lib/types';
 
   let { jour: jourInitial = '' }: { jour?: string } = $props();
@@ -31,7 +32,7 @@
   });
 
   let t = $derived(totaux(entrees));
-  let parMoment = $derived(MOMENTS.map((m) => ({ ...m, lignes: entrees.filter((e) => e.moment === m.cle) })));
+  let parMoment = $derived(MOMENTS.map((m) => ({ ...m, lignes: entrees.filter((e) => e.moment === m.cle) })).filter((m) => m.lignes.length));
   const aujourdhui = isoDay(new Date());
   const decaler = (n: number) => { const d = new Date(jour + 'T12:00:00'); d.setDate(d.getDate() + n); jour = isoDay(d); ouverte = null; };
   const titreJour = (j: string) => j === aujourdhui ? "Aujourd'hui"
@@ -53,10 +54,7 @@
   }
 </script>
 
-<div class="entete">
-  <h1>Alimentation</h1>
-  <span class="row liens"><a class="btn ghost" href="#/aliments">Aliments</a><a class="btn ghost" href="#/recettes">Recettes</a><a class="btn ghost" href="#/alimentation/objectif">Objectif</a></span>
-</div>
+<AlimOnglets actif="journal" />
 
 <div class="row between jours">
   <button class="icon" onclick={() => decaler(-1)} aria-label="Jour précédent">‹</button>
@@ -82,7 +80,7 @@
     </div>
   </section>
 {:else if pret}
-  <a class="card invite" href="#/alimentation/objectif"><strong>Calculer mon objectif</strong><span class="muted small">Âge, taille et objectif de poids</span></a>
+  <a class="card invite" href="#/objectif"><strong>Calculer mon objectif</strong><span class="muted small">Âge, taille et objectif de poids</span></a>
 {/if}
 
 {#each parMoment as m (m.cle)}
@@ -107,10 +105,10 @@
   </section>
 {/each}
 
+<a class="btn block ajout" href={`#/alimentation/ajout/auto/${jour}`}>Ajouter un repas</a>
+
 <style>
-  .entete { margin-bottom: 4px; }
-  .liens { gap: 6px; margin-top: 6px; }
-  .liens .btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+  .ajout { margin-top: 4px; }
   .jours { margin: 4px 0 10px; }
   .titre-jour::first-letter { text-transform: uppercase; }
   .bilan { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; }

@@ -17,6 +17,7 @@ vi.mock('../../src/lib/supabase', () => ({ myId: async () => 'u1' }));
 vi.mock('../../src/data/nutrition', () => ({
   listMesAliments: vi.fn(async () => d.mes.map((x) => ({ ...x }))),
   searchAliments: vi.fn(async () => [d.al('c1', 'Pomme, pulpe et peau, crue')]),
+  listParCategorie: vi.fn(async () => [d.al('c2', 'Banane, pulpe, crue')]),
   setFavori: vi.fn(async () => {}),
   updateAliment: vi.fn(async () => {}),
   deleteAliment: vi.fn(async () => {}),
@@ -24,7 +25,7 @@ vi.mock('../../src/data/nutrition', () => ({
 }));
 
 import Aliments from '../../src/screens/Aliments.svelte';
-import { setFavori, updateAliment, deleteAliment, retirerDeMesAliments, searchAliments } from '../../src/data/nutrition';
+import { setFavori, updateAliment, deleteAliment, retirerDeMesAliments, searchAliments, listParCategorie } from '../../src/data/nutrition';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -72,12 +73,20 @@ it('supprimer mon aliment perso, retirer un produit scanné par un autre', async
   expect(retirerDeMesAliments).toHaveBeenCalledWith('o2');
 });
 
-it('Tous : chercher dans la bibliothèque et mettre en favori', async () => {
+it('Base : chercher dans la bibliothèque et mettre en favori', async () => {
   render(Aliments);
-  await fireEvent.click(await screen.findByRole('button', { name: 'Tous' }));
+  await fireEvent.click(await screen.findByRole('button', { name: 'Base' }));
   await fireEvent.input(screen.getByLabelText('Chercher un aliment'), { target: { value: 'pomme' } });
   await waitFor(() => expect(searchAliments).toHaveBeenCalledWith('pomme'));
   await screen.findByText('Pomme, pulpe et peau, crue');
   await fireEvent.click(screen.getByRole('button', { name: 'Ajouter aux favoris' }));
   expect(setFavori).toHaveBeenCalledWith('c1', true);
+});
+
+it('Base : parcourir par catégorie', async () => {
+  render(Aliments);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Base' }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Fruits' }));
+  expect(listParCategorie).toHaveBeenCalledWith('Fruits');
+  expect(await screen.findByText('Banane, pulpe, crue')).toBeInTheDocument();
 });

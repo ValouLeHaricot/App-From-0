@@ -5,3 +5,6 @@ export function trierAliments<T extends { id: string; nom: string }>(rows: T[], 
     .map((r) => ({ ...r, favori: mes.get(r.id) === true }))
     .sort((a, b) => rang(b.id) - rang(a.id) || a.nom.length - b.nom.length || a.nom.localeCompare(b.nom));
 }
+
+/** Catégories de la base (dans l'ordre d'affichage). */
+export const CATEGORIES = ['Fruits', 'Légumes', 'Féculents', 'Pains et céréales', 'Viandes', 'Charcuterie', 'Poissons et fruits de mer', 'Œufs', 'Produits laitiers', 'Boissons végétales et soja', 'Matières grasses', 'Fruits à coque et graines', 'Sucré', 'Sauces et condiments', 'Boissons', 'Plats'] as const;

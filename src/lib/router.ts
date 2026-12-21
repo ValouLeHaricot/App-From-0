@@ -17,6 +17,7 @@ const TABLE: [string, string][] = [
   ['activites', 'activites'],
   ['activite/:cle', 'activite'],
   ['alimentation', 'alimentation'],
+  ['objectif', 'objectif-nutrition'],
   ['alimentation/objectif', 'objectif-nutrition'],
   ['alimentation/ajout/:moment/:jour', 'ajout-aliment'],
   ['alimentation/:jour', 'alimentation'],

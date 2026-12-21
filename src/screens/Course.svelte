@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   // Saisie manuelle d'une activité : course, natation, randonnée, équitation, ski.
   import DateField from '../components/DateField.svelte';
   import { getExerciseBySource } from '../data/exercises';
@@ -60,11 +61,11 @@
 
   async function partager(oui: boolean) {
     if (oui && faite) await setShared(faite.id, true);
-    location.hash = '#/';
+    location.replace('#/');
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>{faite ? sport.nom : 'Activité'}</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>{faite ? sport.nom : 'Activité'}</h1></div>
 
 {#if faite}
   <div class="card center"><p><strong>{course ? 'Course enregistrée.' : 'Activité enregistrée.'}</strong></p>

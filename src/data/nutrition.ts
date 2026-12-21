@@ -18,9 +18,19 @@ export async function searchAliments(q: string): Promise<MonAliment[]> {
   const t = q.trim().replace(/[%,()]/g, ' ');
   if (!t) return [];
   const rows = (must(await supabase.from('aliments').select(ALI).ilike('nom', `%${t}%`).limit(60)) as Aliment[]).map(nombres);
+  return (await avecMes(rows)).slice(0, 30);
+}
+
+async function avecMes(rows: Aliment[]): Promise<MonAliment[]> {
   const ids = rows.map((r) => r.id);
   const mes = ids.length ? must(await supabase.from('mes_aliments').select('aliment_id, favori').in('aliment_id', ids)) as { aliment_id: string; favori: boolean }[] : [];
-  return trierAliments(rows, new Map(mes.map((m) => [m.aliment_id, m.favori]))).slice(0, 30);
+  return trierAliments(rows, new Map(mes.map((m) => [m.aliment_id, m.favori])));
+}
+
+/** Les aliments de la base rangés dans une catégorie. */
+export async function listParCategorie(categorie: string): Promise<MonAliment[]> {
+  const rows = (must(await supabase.from('aliments').select(ALI).eq('categorie', categorie).order('nom').limit(200)) as Aliment[]).map(nombres);
+  return avecMes(rows);
 }
 
 /** Mes aliments, les plus récents d'abord. */

@@ -35,3 +35,12 @@ it('changer d’objectif recalcule ; une valeur tapée à la main est gardée', 
     objectif_nutrition: 'maintenir', kcal_obj: null, proteines_obj: 180, glucides_obj: null, lipides_obj: null, taille_cm: 180, date_naissance: '1996-01-01',
   })));
 });
+
+it('les objectifs de poids se règlent aussi ici', async () => {
+  render(ObjectifNutrition);
+  await screen.findByLabelText('Kcal par jour');
+  expect(screen.getByLabelText('Poids de départ (kg)')).toHaveValue('80');
+  await fireEvent.input(screen.getByLabelText('Poids objectif (kg)'), { target: { value: '74,5' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+  await waitFor(() => expect(saveProfile).toHaveBeenCalledWith(expect.objectContaining({ poids_depart: 80, poids_objectif: 74.5 })));
+});

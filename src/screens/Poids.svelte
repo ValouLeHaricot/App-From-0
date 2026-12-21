@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import DateField from '../components/DateField.svelte';
   import { me } from '../data/profiles';
   import { listWeighings, addWeighing, deleteWeighing } from '../data/body';
@@ -31,7 +32,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Poids</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Poids</h1></div>
 <div class="card">
   <div class="grid2">
     <div><span class="muted small">Départ</span><br /><strong>{r.depart != null ? fmtNum(r.depart) + ' kg' : '—'}</strong></div>

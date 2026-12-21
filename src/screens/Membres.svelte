@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { listMembers, myFollows, follow, unfollow, type Author } from '../data/social';
   import { frMessage } from '../lib/errors';
   import Avatar from '../components/Avatar.svelte';
@@ -24,7 +25,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Membres</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Membres</h1></div>
 <input placeholder="Rechercher un prénom" bind:value={q} />
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <div class="card" style="margin-top:12px">
