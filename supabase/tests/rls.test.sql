@@ -77,7 +77,7 @@ select throws_ok($$ insert into public.series_faites (seance_id, exercice_id, nu
   '42501', null, 'A ne peut pas ajouter une série à la séance de B');
 select throws_ok($$ insert into public.abonnements (suiveur, suivi) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b') $$,
   '42501', null, 'A ne peut pas abonner C à sa place');
-select is((select count(*)::int from public.invitations), 0, 'A ne lit pas les codes d''invitation');
+select throws_ok($$ select count(*) from public.invitations $$, '42501', null, 'A ne lit pas les codes d''invitation');
 reset role;
 insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0000-0000-00000000000a/profil.jpg'), ('photos', '00000000-0000-0000-0000-00000000000b/profil.jpg');
 set local role authenticated;
