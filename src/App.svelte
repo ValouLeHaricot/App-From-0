@@ -37,6 +37,7 @@
   import ObjectifNutrition from './screens/ObjectifNutrition.svelte';
   import AjoutAliment from './screens/AjoutAliment.svelte';
   import Recettes from './screens/Recettes.svelte';
+  import Aliments from './screens/Aliments.svelte';
   import Recette from './screens/Recette.svelte';
   import EditionRecette from './screens/EditionRecette.svelte';
 
@@ -85,6 +86,8 @@
 {:else}
   {#if $route.name === 'alimentation'}
     {#key $route.params.jour}<Alimentation jour={$route.params.jour ?? ''} />{/key}
+  {:else if $route.name === 'aliments'}
+    <Aliments />
   {:else if $route.name === 'recettes'}
     <Recettes />
   {:else if $route.name === 'nouvelle-recette'}

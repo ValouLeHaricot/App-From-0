@@ -6,10 +6,15 @@ vi.mock('../../src/data/nutrition', () => ({
   addRepas: vi.fn(async () => ({})),
   alimentParCode: vi.fn(async (c: string) => (c === '3017620422003' ? { id: 'o1', nom: 'Pâte à tartiner', marque: 'Nutella', code: c, source: 'off', kcal: 539, proteines: 6.3, glucides: 57.5, lipides: 30.9, createur: null } : null)),
   createAliment: vi.fn(async (a: Record<string, unknown>) => ({ id: 'n1', code: null, source: 'perso', createur: 'u1', ...a })),
+  listMesAliments: vi.fn(async () => [
+    { id: 'f1', nom: 'Skyr nature', marque: 'Siggi', code: null, source: 'off', kcal: 60, proteines: 11, glucides: 4, lipides: 0, createur: 'u1', favori: true },
+    { id: 'm1', nom: 'Barre maison', marque: null, code: null, source: 'perso', kcal: 400, proteines: 20, glucides: 50, lipides: 12, createur: 'u1', favori: false },
+  ]),
+  setFavori: vi.fn(async () => {}),
 }));
 
 import AjoutAliment from '../../src/screens/AjoutAliment.svelte';
-import { searchAliments, addRepas, createAliment, alimentParCode } from '../../src/data/nutrition';
+import { searchAliments, addRepas, createAliment, alimentParCode, setFavori } from '../../src/data/nutrition';
 
 beforeEach(() => { vi.clearAllMocks(); location.hash = ''; });
 
@@ -58,4 +63,22 @@ it('produit inconnu : fiche à compléter, enregistrée avec son code', async ()
   await fireEvent.input(screen.getByLabelText('Kcal pour 100 g'), { target: { value: '420' } });
   await fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
   expect(createAliment).toHaveBeenCalledWith(expect.objectContaining({ nom: 'Gâteau du coin', kcal: 420, code: '12345678' }));
+});
+
+it('avant de chercher : mes favoris puis mes aliments récents', async () => {
+  render(AjoutAliment, { moment: 'dejeuner', jour: '2026-12-21' });
+  expect(await screen.findByRole('heading', { name: 'Favoris' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Skyr nature/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Barre maison/ })).toBeInTheDocument();
+  await fireEvent.input(screen.getByLabelText('Chercher un aliment'), { target: { value: 'riz' } });
+  await screen.findByRole('button', { name: /Riz basmati/ });
+  expect(screen.queryByRole('heading', { name: 'Favoris' })).not.toBeInTheDocument();
+});
+
+it('mettre en favori l’aliment choisi', async () => {
+  render(AjoutAliment, { moment: 'dejeuner', jour: '2026-12-21' });
+  await fireEvent.click(await screen.findByRole('button', { name: /Barre maison/ }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter aux favoris' }));
+  expect(setFavori).toHaveBeenCalledWith('m1', true);
+  expect(screen.getByRole('button', { name: 'Retirer des favoris' })).toBeInTheDocument();
 });
