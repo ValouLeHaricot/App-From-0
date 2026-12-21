@@ -1,3 +1,4 @@
+import { recadrer } from '../../src/lib/recadrer';
 import { it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { writable } from 'svelte/store';
@@ -19,6 +20,8 @@ vi.mock('../../src/data/medias', () => ({
   deleteMediaNow: vi.fn(), saveNoteNow: vi.fn(), setMediasShared: vi.fn(),
 }));
 vi.mock('../../src/lib/media', () => ({ prepareFile: vi.fn(async (f: File) => ({ blob: f, type: 'image' })) }));
+// On recadre chaque photo avant de l'ajouter.
+vi.mock('../../src/lib/recadrer', () => ({ recadrer: vi.fn(async (f: File) => f) }));
 vi.mock('../../src/data/social', () => ({
   memberPoints: vi.fn(async () => new Map([['u1', 1200]])),
   listMessages: vi.fn(async () => [{ id: 'c1', seance_id: 's1', texte: 'Costaud !', cree_le: '2026-12-20T12:00:00Z', auteur: { id: 'u3', prenom: 'Inès', photo_url: null } }]),
@@ -55,6 +58,7 @@ it('ma séance : ajouter une photo après coup et partager les médias', async (
   const input = await screen.findByLabelText('Ajouter une photo ou une vidéo à Développé couché');
   const f = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
   await fireEvent.change(input, { target: { files: [f] } });
+  expect(recadrer).toHaveBeenCalledWith(f);
   await waitFor(() => expect(uploadMediaNow).toHaveBeenCalledWith('s1', 'e1', f, 'image'));
   await fireEvent.click(screen.getByRole('button', { name: 'Partager aussi mes photos et commentaires' }));
   expect(setMediasShared).toHaveBeenCalledWith('s1', true);

@@ -115,8 +115,8 @@
 
 {#snippet boutons(petit: boolean)}
   <span class="icones">
-    <a href="#/notifications" class={petit ? 'rond-btn' : 'btn ghost'} aria-label={notifs ? `Notifications (${notifs} non lues)` : 'Notifications'}>🔔{#if notifs}<span class="pastille">{notifs > 9 ? '9+' : notifs}</span>{/if}</a>
-    <a href="#/membres" class={petit ? 'rond-btn' : 'btn ghost'} aria-label="Membres">👥</a>
+    <a href="#/notifications" class={petit ? 'rond-btn' : 'btn ghost'} aria-label={notifs ? `Notifications (${notifs} non lues)` : 'Notifications'}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>{#if notifs}<span class="pastille">{notifs > 9 ? '9+' : notifs}</span>{/if}</a>
+    <a href="#/membres" class={petit ? 'rond-btn' : 'btn ghost'} aria-label="Chercher des membres"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></a>
   </span>
 {/snippet}
 
@@ -178,7 +178,8 @@
   .salut { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .salut h1 { margin-bottom: 0; }
   .icones { display: flex; gap: 8px; align-items: center; }
-  .icones a { position: relative; text-decoration: none; }
+  .icones a { position: relative; text-decoration: none; color: var(--text); }
+  .ico { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .rond-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
     background: color-mix(in srgb, var(--text) 10%, transparent); }
   .pastille { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;

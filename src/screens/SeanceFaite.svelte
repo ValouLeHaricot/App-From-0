@@ -5,6 +5,7 @@
   import { formatDuree } from '../domain/pace';
   import { frMessage } from '../lib/errors';
   import { prepareFile } from '../lib/media';
+  import { recadrer } from '../lib/recadrer';
   import { sessionExtras, uploadMediaNow, deleteMediaNow, saveNoteNow, setMediasShared, type MediaRow } from '../data/medias';
   import { memberPoints, listMessages, addMessage, deleteMessage, type Message } from '../data/social';
   import Avatar from '../components/Avatar.svelte';
@@ -66,7 +67,9 @@
     input.value = '';
     erreur = '';
     ajoutEnCours = exId;
-    for (const f of fichiers) {
+    for (const brut of fichiers) {
+      const f = await recadrer(brut);
+      if (!f) continue;
       const r = await prepareFile(f);
       if ('erreur' in r) { erreur = r.erreur; continue; }
       try { medias = [...medias, await uploadMediaNow(id, exId, r.blob, r.type)]; }

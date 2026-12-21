@@ -1,3 +1,4 @@
+import { recadrer } from '../../src/lib/recadrer';
 import { it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
@@ -19,6 +20,8 @@ vi.mock('../../src/offline/active', () => ({
   setNote: vi.fn(async () => undefined),
 }));
 vi.mock('../../src/lib/media', () => ({ prepareFile: vi.fn(async (f: File) => ({ blob: f, type: 'image' })) }));
+// On recadre chaque photo avant de l'ajouter.
+vi.mock('../../src/lib/recadrer', () => ({ recadrer: vi.fn(async (f: File) => f) }));
 vi.mock('../../src/data/medias', () => ({ mediaUrl: vi.fn(async () => 'https://x/m1.jpg') }));
 vi.mock('../../src/offline/cache', () => ({
   history: vi.fn(async () => [{ exercice_id: 'e1', numero: 1, reps: 10, poids: 60, duree_s: null, distance_m: null, note: null, date: '2026-12-13', seance_id: 'old' }]),
@@ -28,12 +31,12 @@ vi.mock('../../src/offline/cache', () => ({
 import ExoEnCours from '../../src/screens/ExoEnCours.svelte';
 import { validateSet, addMedia, removeMedia, setNote } from '../../src/offline/active';
 
-it("montre l'objectif et la dernière perf, valide S1 en une touche et lance le repos", async () => {
+it("montre la dernière perf (sans le pavé « Objectif »), valide S1 en une touche et lance le repos", async () => {
   render(ExoEnCours, { exoId: 'e1' });
-  expect(await screen.findByText('Objectif : 4 × 10 à 60 kg')).toBeInTheDocument();
   expect(await screen.findByTestId('prec-4')).toHaveTextContent('Préc. 8 × 60 kg');
   expect(screen.getByTestId('prec-1')).toHaveTextContent('Préc. 10 × 60 kg');
   expect(screen.queryByText(/Dernière fois/)).toBeNull();
+  expect(screen.queryByText(/Objectif :/)).toBeNull();
   await fireEvent.click(screen.getByRole('button', { name: 'Valider S1' }));
   expect(validateSet).toHaveBeenCalledWith({ exercice_id: 'e1', numero: 1, reps: 10, poids: 60, duree_s: null, distance_m: null, note: null });
   await waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent('1:30'));
@@ -81,6 +84,7 @@ it('commentaire et photo sur l’exercice', async () => {
   expect(setNote).toHaveBeenCalledWith('e1', 'Genou OK');
   const f = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
   await fireEvent.change(screen.getByLabelText('Ajouter une photo ou une vidéo'), { target: { files: [f] } });
+  expect(recadrer).toHaveBeenCalledWith(f);
   await waitFor(() => expect(addMedia).toHaveBeenCalledWith('e1', f, 'image'));
   await fireEvent.click(await screen.findByRole('button', { name: 'Retirer le média 1' }));
   expect(removeMedia).toHaveBeenCalledWith('m1');

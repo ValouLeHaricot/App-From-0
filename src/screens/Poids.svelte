@@ -1,6 +1,6 @@
 <script lang="ts">
   import DateField from '../components/DateField.svelte';
-  import { me, saveProfile } from '../data/profiles';
+  import { me } from '../data/profiles';
   import { listWeighings, addWeighing, deleteWeighing } from '../data/body';
   import { weightSummary } from '../domain/weight';
   import { isoDay, frDate } from '../domain/week';
@@ -12,13 +12,10 @@
   let pesees = $state<Weighing[]>([]);
   let date = $state(isoDay(new Date()));
   let kg = $state('');
-  let objectif = $state('');
-  let depart = $state('');
   let erreur = $state('');
 
   const charger = () => listWeighings().then((p) => (pesees = p)).catch((e) => (erreur = frMessage(e)));
   $effect(() => { charger(); });
-  $effect(() => { objectif = fmtNum($me?.poids_objectif); depart = fmtNum($me?.poids_depart); });
 
   let r = $derived(weightSummary($me, pesees));
 
@@ -32,9 +29,6 @@
     if (!confirm('Supprimer cette pesée ?')) return;
     try { await deleteWeighing(id); await charger(); } catch (e) { erreur = frMessage(e); }
   }
-  async function objectifs() {
-    try { await saveProfile({ poids_objectif: parseNum(objectif), poids_depart: parseNum(depart) }); } catch (e) { erreur = frMessage(e); }
-  }
 </script>
 
 <div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Poids</h1></div>
@@ -46,6 +40,7 @@
     <div><span class="muted small">Reste</span><br /><strong>{r.reste != null ? fmtNum(r.reste) + ' kg' : '—'}</strong></div>
   </div>
 </div>
+<p class="muted small" style="margin:-4px 0 12px">Départ et objectif se règlent dans <a href="#/reglages">Réglages › Données perso</a>.</p>
 <div class="card"><LineChart points={pesees.map((p) => ({ x: p.date, y: p.kg }))} goal={r.objectif} unit="kg" /></div>
 
 <h2>Ajouter une pesée</h2>
@@ -57,13 +52,6 @@
   </div>
 </div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
-
-<h2>Objectifs</h2>
-<div class="card row">
-  <div class="field"><label for="po-dep">Départ (kg)</label><input id="po-dep" inputmode="decimal" bind:value={depart} /></div>
-  <div class="field"><label for="po-obj">Objectif (kg)</label><input id="po-obj" inputmode="decimal" bind:value={objectif} /></div>
-  <button class="ghost" onclick={objectifs}>OK</button>
-</div>
 
 <h2>Historique</h2>
 <div class="card">

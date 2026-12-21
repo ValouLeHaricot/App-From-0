@@ -6,7 +6,7 @@
   import ExoInfo from '../components/ExoInfo.svelte';
   import PrPopup from '../components/PrPopup.svelte';
   import ExoExtras from '../components/ExoExtras.svelte';
-  import { formatTarget, formatSet } from '../domain/format';
+  import { formatSet } from '../domain/format';
   import { frMessage } from '../lib/errors';
   import SetFields from '../components/SetFields.svelte';
   import RestTimer from '../components/RestTimer.svelte';
@@ -99,11 +99,7 @@
   {:else}<h1>Exercice</h1>{/if}</div>
 
 {#if ex}
-  <div class="card">
-    <p style="margin:0 0 4px"><strong>Objectif : {formatTarget(ex.exercice!.type, ex.series)}</strong></p>
-    {#if !derniere.length}<p class="muted" style="margin:0">Première fois sur cet exercice</p>{/if}
-  </div>
-
+  {#if !derniere.length}<p class="muted small" style="margin:0 0 8px">Première fois sur cet exercice</p>{/if}
   <div class="card">
     {#each valeurs as v, k}
       <div class="row serie">
