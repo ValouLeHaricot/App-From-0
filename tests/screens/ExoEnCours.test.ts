@@ -64,4 +64,5 @@ it('toucher le nom ouvre la description de l’exercice', async () => {
   const d = await screen.findByRole('dialog');
   expect(d).toHaveTextContent('Allongé sur le banc, descendre la barre.');
   expect(d).toHaveTextContent('Pectoraux');
+  expect(d.querySelector('[data-muscles~="Pectoraux"]')?.getAttribute('data-niveau')).toBe('3');
 });

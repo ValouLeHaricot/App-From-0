@@ -1,6 +1,8 @@
 <script lang="ts">
   import { getActive, finishSession, discardSession, type ActiveSession } from '../offline/active';
-  import { history } from '../offline/cache';
+  import { history, loadProgram } from '../offline/cache';
+  import { listMySessions } from '../data/sessions';
+  import { points, gradeOf, type Grade } from '../domain/grades';
   import { records, countBeaten } from '../domain/records';
   import { formatDuree } from '../domain/pace';
   import { isoDay } from '../domain/week';
@@ -10,6 +12,8 @@
   let battus = $state(0);
   let envoi = $state(false);
   let erreur = $state('');
+  let gagnes = $state<number | null>(null);
+  let nouveauGrade = $state<Grade | null>(null);
 
   let nbExos = $derived(new Set((act?.series ?? []).map((s) => s.exercice_id)).size);
   let duree = $derived(act ? (Date.now() - new Date(act.debut).getTime()) / 1000 : 0);
@@ -27,6 +31,15 @@
         n += countBeaten(records(e.exercice.type, passe), records(e.exercice.type, [...passe, ...miennes.map((s) => ({ ...s, date: today }))]));
       }
       battus = n;
+      try {
+        const [passees, prog] = await Promise.all([listMySessions(), loadProgram()]);
+        const now = new Date();
+        const avant = points(passees, prog, now);
+        const apres = points([...passees, { debut: a.debut, records_battus: n }], prog, now);
+        gagnes = apres - avant;
+        const g1 = gradeOf(avant).grade, g2 = gradeOf(apres).grade;
+        if (g2.min > g1.min) nouveauGrade = g2;
+      } catch { gagnes = null; } // hors ligne : on ne calcule pas
     });
   });
 
@@ -48,6 +61,10 @@
       <div><span class="muted small">Records battus</span><br /><strong>{battus}</strong></div>
     </div>
   </div>
+  {#if act.series.length && gagnes != null}
+    <div class="card gain"><strong>+{gagnes} pts</strong>
+      {#if nouveauGrade}<span class="ng">{nouveauGrade.icone} Nouveau grade : {nouveauGrade.nom} !</span>{/if}</div>
+  {/if}
   {#if act.series.length}
     <h2>Partager sur mon fil ?</h2>
     <p class="muted small">Les personnes qui te suivent verront cette séance.</p>
@@ -65,3 +82,9 @@
   {/if}
   {#if erreur}<p class="error">{erreur}</p>{/if}
 {/if}
+
+<style>
+  .gain { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .gain strong { font-size: 30px !important; color: var(--accent2); font-style: italic; }
+  .ng { font-weight: 700; font-size: 18px; }
+</style>
