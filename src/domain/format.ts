@@ -40,3 +40,14 @@ export function formatTarget(type: ExerciseType, sets: S[]): string {
   if (type === 'reps_poids' && f.reps != null && f.poids != null) return `${sets.length} × ${f.reps} à ${fmtNum(f.poids)} kg`;
   return `${sets.length} × ${formatSet(type, f)}`;
 }
+
+/** Poids total soulevé (reps × kg) sur les séries avec charge. */
+export function volumeKg(sets: Pick<SetTarget, 'reps' | 'poids'>[]): number {
+  return sets.reduce((t, s) => t + ((s.reps ?? 0) > 0 && (s.poids ?? 0) > 0 ? s.reps! * s.poids! : 0), 0);
+}
+
+/** « 1 100 kg », puis en tonnes au-delà de 10 t. */
+export function formatKg(kg: number): string {
+  if (kg >= 10_000) return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(kg / 1000)} t`;
+  return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(kg)} kg`;
+}

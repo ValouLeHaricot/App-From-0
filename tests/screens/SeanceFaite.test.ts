@@ -1,25 +1,61 @@
-import { it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { writable } from 'svelte/store';
 
-vi.mock('../../src/data/profiles', () => ({ me: writable({ id: 'u2' }) }));
+const moi = { v: 'u2' };
+vi.mock('../../src/data/profiles', () => ({ me: { subscribe: (f: (v: unknown) => void) => writable({ id: moi.v }).subscribe(f) } }));
 vi.mock('../../src/data/sessions', () => ({
   setShared: vi.fn(),
   getSession: vi.fn(async () => ({
-    session: { id: 's1', user_id: 'u1', template_id: null, nom: 'Pecs', debut: '2026-12-20T10:00:00Z', fin: '2026-12-20T11:00:00Z', partagee: true,
+    session: { id: 's1', user_id: 'u1', template_id: null, nom: 'Pecs', debut: '2026-12-20T10:00:00Z', fin: '2026-12-20T11:00:00Z', partagee: true, medias_partages: false, records_battus: 1,
       series: [{ exercice_id: 'e1', numero: 1, reps: 10, poids: 60, duree_s: null, distance_m: null, note: null }] },
     auteur: { id: 'u1', prenom: 'Lucas', photo_url: null },
-    exercices: { e1: { nom: 'Développé couché', type: 'reps_poids' } },
+    exercices: { e1: { nom: 'Développé couché', type: 'reps_poids', image_url: null } },
   })),
 }));
 vi.mock('../../src/data/medias', () => ({
   sessionExtras: vi.fn(async () => ({ notes: { e1: 'Charge facile' }, medias: [{ id: 'm1', exercice_id: 'e1', type: 'image', chemin: 'x', url: 'https://x/m1.jpg' }] })),
+  uploadMediaNow: vi.fn(async () => ({ id: 'm2', exercice_id: 'e1', type: 'image', chemin: 'y', url: 'blob:y' })),
+  deleteMediaNow: vi.fn(), saveNoteNow: vi.fn(), setMediasShared: vi.fn(),
+}));
+vi.mock('../../src/lib/media', () => ({ prepareFile: vi.fn(async (f: File) => ({ blob: f, type: 'image' })) }));
+vi.mock('../../src/data/social', () => ({
+  memberPoints: vi.fn(async () => new Map([['u1', 1200]])),
+  listMessages: vi.fn(async () => [{ id: 'c1', seance_id: 's1', texte: 'Costaud !', cree_le: '2026-12-20T12:00:00Z', auteur: { id: 'u3', prenom: 'Inès', photo_url: null } }]),
+  addMessage: vi.fn(), deleteMessage: vi.fn(),
 }));
 
 import SeanceFaite from '../../src/screens/SeanceFaite.svelte';
+import { addMessage, listMessages } from '../../src/data/social';
+import { uploadMediaNow, setMediasShared } from '../../src/data/medias';
 
-it('montre le commentaire et les photos de chaque exercice', async () => {
+beforeEach(() => { moi.v = 'u2'; vi.clearAllMocks(); });
+
+it("l'activité de quelqu'un : grade, stats, commentaire et photos de chaque exercice", async () => {
   render(SeanceFaite, { id: 's1' });
   expect(await screen.findByText(/Charge facile/)).toBeInTheDocument();
   expect(screen.getByAltText('Photo Développé couché 1')).toHaveAttribute('src', 'https://x/m1.jpg');
+  expect(await screen.findByText('Or')).toBeInTheDocument();
+  expect(screen.getByText('600 kg')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Ajouter une photo ou une vidéo à Développé couché')).toBeNull();
+});
+
+it('écrire un message sur une activité', async () => {
+  render(SeanceFaite, { id: 's1' });
+  expect(await screen.findByText('Costaud !')).toBeInTheDocument();
+  await fireEvent.input(screen.getByLabelText('Écrire un message'), { target: { value: 'Bien joué' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+  expect(addMessage).toHaveBeenCalledWith('s1', 'Bien joué');
+  await waitFor(() => expect(listMessages).toHaveBeenCalledTimes(2));
+});
+
+it('ma séance : ajouter une photo après coup et partager les médias', async () => {
+  moi.v = 'u1';
+  render(SeanceFaite, { id: 's1' });
+  const input = await screen.findByLabelText('Ajouter une photo ou une vidéo à Développé couché');
+  const f = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
+  await fireEvent.change(input, { target: { files: [f] } });
+  await waitFor(() => expect(uploadMediaNow).toHaveBeenCalledWith('s1', 'e1', f, 'image'));
+  await fireEvent.click(screen.getByRole('button', { name: 'Partager aussi mes photos et commentaires' }));
+  expect(setMediasShared).toHaveBeenCalledWith('s1', true);
 });

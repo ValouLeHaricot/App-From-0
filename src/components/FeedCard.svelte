@@ -1,7 +1,9 @@
 <script lang="ts">
   import Avatar from './Avatar.svelte';
+  import GradeBadge from './GradeBadge.svelte';
   import type { FeedItem } from '../data/social';
   import { formatDuree, formatDistance, formatPace, paceSecPerKm } from '../domain/pace';
+  import { formatKg } from '../domain/format';
   import { frDate } from '../domain/week';
 
   let { item, moi, suivi, ontoggle }: { item: FeedItem; moi: boolean; suivi: boolean; ontoggle?: () => void } = $props();
@@ -13,24 +15,58 @@
     return frDate(iso);
   }
   let course = $derived(item.session.series.length === 1 && item.session.series[0].distance_m ? item.session.series[0] : null);
+  let lien = $derived(`#/historique/${item.session.id}`);
 </script>
 
-<div class="card">
+<article class="card">
   <div class="row between">
     <span class="row"><Avatar prenom={item.auteur.prenom} photo={item.auteur.photo_url} />
-      <span><strong>{moi ? 'Moi' : item.auteur.prenom}</strong><br /><span class="muted small">{ilYa(item.session.fin ?? item.session.debut)}</span></span></span>
+      <span><span class="qui"><strong>{moi ? 'Moi' : item.auteur.prenom}</strong> <GradeBadge pts={item.auteur.points} /></span>
+        <span class="muted small">{ilYa(item.session.fin ?? item.session.debut)}</span></span></span>
     {#if !moi && ontoggle}<button class={suivi ? 'ghost' : ''} onclick={ontoggle}>{suivi ? 'Suivi' : 'Suivre'}</button>{/if}
   </div>
-  <a class="corps" href={`#/historique/${item.session.id}`}>
-    <strong>{item.session.nom}</strong>
-    <span class="muted small">
+  <a class="corps" href={lien}>
+    <strong class="titre">{item.session.nom}</strong>
+    <span class="stats">
       {#if course}
-        {formatDistance(course.distance_m!)} · {course.duree_s ? formatDuree(course.duree_s) : ''}{#if course.duree_s}{' · '}{formatPace(paceSecPerKm(course.distance_m!, course.duree_s)!)}{/if}
+        <span><b>{formatDistance(course.distance_m!)}</b><i>Distance</i></span>
+        {#if course.duree_s}<span><b>{formatDuree(course.duree_s)}</b><i>Durée</i></span>
+          <span><b>{formatPace(paceSecPerKm(course.distance_m!, course.duree_s)!)}</b><i>Allure</i></span>{/if}
       {:else}
-        {item.nbExos} exo{item.nbExos > 1 ? 's' : ''} · {formatDuree(item.dureeS)}{#if item.recordsBattus}{' · '}🏆 {item.recordsBattus} record{item.recordsBattus > 1 ? 's' : ''}{/if}
+        <span><b>{formatDuree(item.dureeS)}</b><i>Durée</i></span>
+        <span><b>{item.nbExos}</b><i>Exercice{item.nbExos > 1 ? 's' : ''}</i></span>
+        {#if item.volume > 0}<span><b>{formatKg(item.volume)}</b><i>Soulevés</i></span>{/if}
       {/if}
     </span>
+    {#if item.recordsBattus}<span class="pr">🏆 <span>{item.recordsBattus} nouveau{item.recordsBattus > 1 ? 'x' : ''} PR</span></span>{/if}
   </a>
-</div>
+  {#if item.medias.length}
+    <a class="medias" href={lien} data-n={item.medias.length}>
+      {#each item.medias as m, i (m.id)}
+        {#if m.type === 'image'}<img src={m.url} alt={i === 0 ? `Photo de la séance ${item.session.nom}` : ''} loading="lazy" />
+        {:else}<span class="vid"><video src={m.url} muted playsinline preload="metadata"></video><span aria-hidden="true">▶</span></span>{/if}
+      {/each}
+    </a>
+  {/if}
+  <a class="msg" href={lien}>💬 {item.nbMessages ? `${item.nbMessages} message${item.nbMessages > 1 ? 's' : ''}` : 'Écrire un message'}</a>
+</article>
 
-<style>.corps { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; color: var(--text); text-decoration: none; }</style>
+<style>
+  .qui { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .qui + .muted { display: block; }
+  .corps { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; color: var(--text); text-decoration: none; }
+  .titre { font-size: 24px !important; text-transform: uppercase; }
+  .stats { display: flex; gap: 22px; }
+  .stats span { display: flex; flex-direction: column; }
+  .stats b { font-size: 17px; }
+  .stats i { font-style: normal; font-size: 12px; color: var(--muted); }
+  .pr { align-self: flex-start; padding: 4px 10px; border-radius: 99px; font-weight: 700; font-size: 13px;
+    background: color-mix(in srgb, var(--accent2) 22%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent2) 55%, transparent); }
+  .medias { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 4px; margin-top: 12px; border-radius: 14px; overflow: hidden; }
+  .medias[data-n='1'] { --n: 1; } .medias[data-n='2'] { --n: 2; }
+  .medias img, .medias video { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--surface-2); }
+  .medias[data-n='1'] img, .medias[data-n='1'] video { aspect-ratio: 16 / 10; }
+  .vid { position: relative; display: block; }
+  .vid span { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 24px; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+  .msg { display: block; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); text-decoration: none; font-size: 14px; }
+</style>

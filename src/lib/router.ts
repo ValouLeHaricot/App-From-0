@@ -21,6 +21,7 @@ const TABLE: [string, string][] = [
   ['regles', 'regles'],
   ['historique/:id', 'seance-faite'],
   ['membres', 'membres'],
+  ['notifications', 'notifications'],
   ['reglages', 'reglages'],
   ['import', 'import'],
   ['connexion', 'connexion'],
