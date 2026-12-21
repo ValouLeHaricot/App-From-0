@@ -12,6 +12,18 @@
   import type { Template } from '../lib/types';
   import { activiteDuPlan } from '../domain/plan';
   import type { Sport } from '../domain/sports';
+  import { chargerObjectifs } from '../lib/objectifsJour';
+  import { listRepas } from '../data/nutrition';
+  import { totaux } from '../domain/nutrition';
+  import { ent } from '../lib/fmt';
+
+  let kcalObj = $state<number | null>(null);
+  let kcalMange = $state(0);
+  $effect(() => {
+    const p = $me;
+    chargerObjectifs(p).then((o) => (kcalObj = o.obj?.kcal ?? null)).catch(() => undefined);
+    listRepas(isoDay(new Date())).then((r) => (kcalMange = totaux(r).kcal)).catch(() => undefined);
+  });
 
   let duJour = $state<Template | null>(null);
   let sportDuJour = $state<Sport | null>(null);
@@ -141,7 +153,11 @@
 {/if}
 
 <div class="grid2 jour">
-  <div class="card tile off"><span class="muted small">Kcal</span><strong>—</strong><span class="muted small">Bientôt</span></div>
+  <a class="card tile kcal" href="#/alimentation">
+    <span class="muted small">Kcal</span>
+    {#if kcalObj}<strong>{ent(Math.max(0, kcalObj - kcalMange))}</strong><span class="muted small">{ent(kcalMange)} / {ent(kcalObj)}</span>
+    {:else}<strong>—</strong><span class="muted small">Régler l'objectif</span>{/if}
+  </a>
   <button class="card tile" onclick={lancer}>
     <span class="muted small">{act ? 'En cours' : 'Séance du jour'}</span>
     {#if act}<strong>{act.nom}</strong><span class="muted small">Reprendre ▶</span>
@@ -172,7 +188,7 @@
 <style>
   .tile { display: flex; flex-direction: column; gap: 4px; text-align: left; color: var(--text); font-weight: normal; margin: 0; min-height: 96px; }
   .tile strong { font-size: 17px; }
-  .off { opacity: .6; }
+  a.tile { text-decoration: none; }
   .barre { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; max-width: 496px; margin: 0 auto; z-index: 12;
     display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 22px; animation: entre .2s ease-out; }
   .haut { all: unset; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; height: 38px; }

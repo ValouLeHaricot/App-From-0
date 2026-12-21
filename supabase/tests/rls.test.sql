@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(72);
+select plan(81);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -175,6 +175,22 @@ select lives_ok($$ delete from public.programme_dates where serie = '50000000-00
 
 -- Hyrox (0017)
 select is((select archive from public.exercices where source_id = 'fr-hyrox'), true, 'Hyrox existe, hors liste d''exercices');
+
+-- Alimentation (0018, 0019)
+select ok((select count(*) from public.aliments where source = 'ciqual') > 1000, 'bibliothèque Ciqual chargée');
+select lives_ok($$ update public.profils set objectif_nutrition = 'perdre', taille_cm = 180, date_naissance = '1995-06-01', kcal_obj = 2400 where id = auth.uid() $$, 'A règle son objectif');
+select throws_ok($$ update public.profils set objectif_nutrition = 'grossir' where id = auth.uid() $$, '23514', null, 'objectif inconnu refusé');
+select lives_ok($$ insert into public.aliments (id, nom, kcal, proteines, glucides, lipides) values ('60000000-0000-0000-0000-000000000001', 'Barre maison', 400, 20, 50, 12) $$, 'A crée un aliment perso');
+select throws_ok($$ insert into public.aliments (nom, source, kcal) values ('Faux Ciqual', 'ciqual', 100) $$, '42501', null, 'A ne peut pas ajouter à la base Ciqual');
+update public.aliments set kcal = 1 where source = 'ciqual';
+select is((select count(*)::int from public.aliments where kcal = 1), 0, 'A ne modifie pas la base Ciqual');
+select lives_ok($$ insert into public.repas (jour, moment, aliment_id, nom, grammes, kcal, proteines, glucides, lipides) values ('2026-12-21', 'dejeuner', '60000000-0000-0000-0000-000000000001', 'Barre maison', 50, 200, 10, 25, 6) $$, 'A note un aliment au déjeuner');
+select throws_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-21', 'brunch', 'X', 10, 1) $$, '23514', null, 'moment inconnu refusé');
+reset role;
+insert into public.repas (user_id, jour, moment, nom, grammes, kcal) values ('00000000-0000-0000-0000-00000000000b', '2026-12-21', 'diner', 'Pâtes', 100, 150);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.repas), 1, 'A ne voit que ses propres repas');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

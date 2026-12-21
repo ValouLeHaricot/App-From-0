@@ -19,6 +19,9 @@ vi.mock('../../src/data/social', () => ({
   nonLues: vi.fn((n: unknown[]) => n.length),
 }));
 
+vi.mock('../../src/lib/objectifsJour', () => ({ chargerObjectifs: vi.fn(async () => ({ profil: null, obj: { kcal: 2000, proteines: 120, glucides: 230, lipides: 70, auto: true } })) }));
+vi.mock('../../src/data/nutrition', () => ({ listRepas: vi.fn(async () => [{ id: 'r', kcal: 520.4, proteines: 0, glucides: 0, lipides: 0 }]) }));
+
 import Accueil from '../../src/screens/Accueil.svelte';
 import { feed } from '../../src/data/social';
 
@@ -113,4 +116,12 @@ it("activité prévue aujourd'hui : la tuile l'affiche et l'ouvre", async () => 
   await fireEvent.click(screen.getByText('🏊 Natation · À faire'));
   expect(location.hash).toBe('#/activite/natation');
   vi.useRealTimers();
+});
+
+it('la tuile Kcal montre ce qu’il reste à manger aujourd’hui', async () => {
+  render(Accueil);
+  const t = await screen.findByRole('link', { name: /Kcal/ });
+  expect(t).toHaveAttribute('href', '#/alimentation');
+  await waitFor(() => expect(t).toHaveTextContent('1 480'));
+  expect(t).toHaveTextContent('520 / 2 000');
 });

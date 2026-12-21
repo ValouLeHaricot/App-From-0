@@ -8,7 +8,6 @@
   import { startAutoFlush } from './offline/queue';
   import { cacheForOffline } from './offline/cache';
   import BottomNav from './components/BottomNav.svelte';
-  import Bientot from './screens/Bientot.svelte';
   import Connexion from './screens/Connexion.svelte';
   import Inscription from './screens/Inscription.svelte';
   import ProfilInitial from './screens/ProfilInitial.svelte';
@@ -34,6 +33,9 @@
   import Regles from './screens/Regles.svelte';
   import Reglages from './screens/Reglages.svelte';
   import Import from './screens/Import.svelte';
+  import Alimentation from './screens/Alimentation.svelte';
+  import ObjectifNutrition from './screens/ObjectifNutrition.svelte';
+  import AjoutAliment from './screens/AjoutAliment.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -79,7 +81,11 @@
   <ProfilInitial />
 {:else}
   {#if $route.name === 'alimentation'}
-    <Bientot titre="Alimentation" />
+    {#key $route.params.jour}<Alimentation jour={$route.params.jour ?? ''} />{/key}
+  {:else if $route.name === 'objectif-nutrition'}
+    <ObjectifNutrition />
+  {:else if $route.name === 'ajout-aliment'}
+    {#key `${$route.params.moment}/${$route.params.jour}`}<AjoutAliment moment={$route.params.moment} jour={$route.params.jour} />{/key}
   {:else if $route.name === 'seances'}
     <Seances />
   {:else if $route.name === 'seance'}

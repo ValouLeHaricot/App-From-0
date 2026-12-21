@@ -18,6 +18,13 @@ function cleanProfile(p: Record<string, unknown>): Profile {
     photo_url: (p.photo_url as string) ?? null,
     poids_depart: p.poids_depart == null ? null : Number(p.poids_depart),
     poids_objectif: p.poids_objectif == null ? null : Number(p.poids_objectif),
+    date_naissance: (p.date_naissance as string) ?? null,
+    taille_cm: p.taille_cm == null ? null : Number(p.taille_cm),
+    objectif_nutrition: (p.objectif_nutrition as Profile['objectif_nutrition']) ?? 'maintenir',
+    kcal_obj: p.kcal_obj == null ? null : Number(p.kcal_obj),
+    proteines_obj: p.proteines_obj == null ? null : Number(p.proteines_obj),
+    glucides_obj: p.glucides_obj == null ? null : Number(p.glucides_obj),
+    lipides_obj: p.lipides_obj == null ? null : Number(p.lipides_obj),
   };
 }
 
