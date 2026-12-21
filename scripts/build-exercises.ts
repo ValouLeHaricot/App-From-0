@@ -48,22 +48,22 @@ export function toRow(src: FreeExercise, fr: FrEntry | undefined): ExerciseRow {
   };
 }
 
-// Pas de « ; » ni de retour à la ligne dans les valeurs : l'éditeur SQL de Supabase découpe la requête
-// sur chaque « ; », même entre guillemets.
 const clean = (s: string) => s.replace(/;/g, ',').replace(/\s+/g, ' ').trim();
 const q = (s: string | null) => (s == null ? 'null' : `'${clean(s).replace(/'/g, "''")}'`);
+// Les textes libres (noms, descriptions en anglais) sont encodés en base64 : l'éditeur SQL de Supabase
+// cherche des noms de tables dans tout le texte, guillemets compris (« … from the floor » donnait
+// l'erreur relation "the" does not exist).
+const t64 = (s: string) => `convert_from(decode('${Buffer.from(clean(s), 'utf8').toString('base64')}', 'base64'), 'UTF8')`;
 const arr = (a: string[]) => `array[${a.map(q).join(', ')}]::text[]`;
 
 export function toSql(rows: ExerciseRow[]): string {
   const values = rows.map((r) =>
-    `(${q(r.source_id)}, ${q(r.nom)}, ${q(r.nom_en)}, ${q(r.description)}, ${q(r.type)}, ${arr(r.muscles)}, ${q(r.materiel)}, ${q(r.image_url)})`);
+    `(${q(r.source_id)}, ${t64(r.nom)}, ${t64(r.nom_en)}, ${t64(r.description)}, ${q(r.type)}, ${arr(r.muscles)}, ${q(r.materiel)}, ${q(r.image_url)})`);
   return `-- Généré par scripts/build-exercises.ts — ne pas modifier à la main.
 -- Source : free-exercise-db (https://github.com/yuhonas/free-exercise-db), domaine public (Unlicense).
 insert into public.exercices (source_id, nom, nom_en, description, type, muscles, materiel, image_url) values
 ${values.join(',\n')}
-on conflict (source_id) do update set
-  nom = excluded.nom, nom_en = excluded.nom_en, description = excluded.description, type = excluded.type,
-  muscles = excluded.muscles, materiel = excluded.materiel, image_url = excluded.image_url;
+on conflict (source_id) do nothing;
 `;
 }
 
