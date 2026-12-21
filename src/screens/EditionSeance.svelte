@@ -2,7 +2,7 @@
   import { getTemplate, saveTemplate, deleteTemplate } from '../data/templates';
   import { frMessage } from '../lib/errors';
   import { parseNum } from '../lib/num';
-  import { TYPES_LABEL } from '../lib/labels';
+  import { TYPES_LABEL, EMOJIS } from '../lib/labels';
   import ChoixExercice from './ChoixExercice.svelte';
   import SetFields from '../components/SetFields.svelte';
   import type { Exercise, SetTarget, TemplateExercise } from '../lib/types';
@@ -11,6 +11,7 @@
   const vide = (): SetTarget => ({ reps: null, poids: null, duree_s: null, distance_m: null });
 
   let nom = $state('');
+  let emoji = $state<string | null>(null);
   let tid = $state('');
   let exos = $state<(TemplateExercise & { exercice: Exercise; memes: boolean })[]>([]);
   let choix = $state(false);
@@ -20,7 +21,7 @@
   $effect(() => {
     if (id && id !== 'nouvelle') {
       getTemplate(id).then((t) => {
-        tid = t.id; nom = t.nom;
+        tid = t.id; nom = t.nom; emoji = t.emoji ?? null;
         exos = t.exercices.map((e) => ({ ...e, exercice: e.exercice!, memes: false }));
       }).catch((e) => (erreur = frMessage(e)));
     }
@@ -31,10 +32,13 @@
     choix = false;
   }
 
-  function nbSeries(i: number, v: string) {
-    const n = Math.max(1, Math.min(20, parseNum(v) ?? 1));
+  function ajouterSerie(i: number) {
     const s = exos[i].series;
-    exos[i].series = n > s.length ? [...s, ...Array.from({ length: n - s.length }, () => ({ ...(s.at(-1) ?? vide()) }))] : s.slice(0, n);
+    exos[i].series = [...s, { ...(s.at(-1) ?? vide()) }];
+  }
+
+  function retirerSerie(i: number, k: number) {
+    if (exos[i].series.length > 1) exos[i].series = exos[i].series.filter((_, j) => j !== k);
   }
 
   function setSerie(i: number, k: number, v: SetTarget) {
@@ -53,7 +57,7 @@
     if (!nom.trim()) { erreur = 'Donne un nom à la séance.'; return; }
     envoi = true;
     try {
-      await saveTemplate({ id: tid, nom: nom.trim(),
+      await saveTemplate({ id: tid, nom: nom.trim(), emoji,
         exercices: exos.map((e, i) => ({ exercice_id: e.exercice_id, ordre: i, repos_s: e.repos_s, series: e.series.map((s) => ({ ...s })) })) });
       location.hash = '#/seances';
     } catch (e) { erreur = frMessage(e); }
@@ -73,6 +77,13 @@
     <h1>{tid ? 'Modifier la séance' : 'Nouvelle séance'}</h1></div>
   <div class="field"><label for="es-nom">Nom de la séance</label>
     <input id="es-nom" placeholder="Ex. Séance 1 : Pecs-Épaules" bind:value={nom} /></div>
+  <div class="field"><span class="lbl">Emoji (dans le calendrier)</span>
+    <div class="emojis">
+      {#each EMOJIS as em}
+        <button class={{ em: true, on: emoji === em }} aria-label={`Emoji ${em}`} aria-pressed={emoji === em}
+          onclick={() => (emoji = emoji === em ? null : em)}>{em}</button>
+      {/each}
+    </div></div>
 
   {#each exos as e, i (e.exercice_id + '-' + i)}
     <div class="card">
@@ -85,17 +96,17 @@
         </span>
       </div>
       <p class="muted small">{TYPES_LABEL[e.exercice.type]}</p>
-      <div class="row">
-        <div class="field"><label for={`es-n-${i}`}>Séries</label>
-          <input id={`es-n-${i}`} inputmode="numeric" value={e.series.length} oninput={(ev) => nbSeries(i, ev.currentTarget.value)} /></div>
-        <div class="field"><label for={`es-r-${i}`}>Repos (s)</label>
-          <input id={`es-r-${i}`} inputmode="numeric" value={e.repos_s} oninput={(ev) => (e.repos_s = parseNum(ev.currentTarget.value) ?? 0)} /></div>
-      </div>
+      <div class="field repos"><label for={`es-r-${i}`}>Repos (s)</label>
+        <input id={`es-r-${i}`} inputmode="numeric" value={e.repos_s} oninput={(ev) => (e.repos_s = parseNum(ev.currentTarget.value) ?? 0)} /></div>
       <label class="check"><input type="checkbox" bind:checked={e.memes} /> Même valeur pour toutes les séries</label>
       {#each e.series as s, k}
         <div class="row serie"><span class="muted">S{k + 1}</span>
-          <SetFields type={e.exercice.type} value={s} n={k + 1} onchange={(v) => setSerie(i, k, v)} /></div>
+          <SetFields type={e.exercice.type} value={s} n={k + 1} onchange={(v) => setSerie(i, k, v)} />
+          {#if e.series.length > 1}
+            <button class="icon moins" onclick={() => retirerSerie(i, k)} aria-label={`Supprimer S${k + 1}`}>−</button>
+          {:else}<span class="moins"></span>{/if}</div>
       {/each}
+      <button class="ghost plus" onclick={() => ajouterSerie(i)} aria-label="Ajouter une série">＋ Série</button>
     </div>
   {/each}
 
@@ -111,5 +122,12 @@
   .check { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 4px 0 8px; }
   .check input { width: auto; }
   .serie { margin-top: 6px; }
-  .serie > span { width: 28px; }
+  .serie > span:first-child { width: 28px; }
+  .moins { width: 36px; flex: none; }
+  .plus { margin-top: 8px; width: 100%; }
+  .repos { max-width: 140px; }
+  .lbl { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+  .em { width: 40px; height: 40px; padding: 0; font-size: 20px; background: var(--surface-2); color: var(--text); border-radius: 12px; border: 2px solid transparent; }
+  .em.on { border-color: var(--accent); background: var(--accent-soft); }
 </style>

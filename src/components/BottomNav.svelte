@@ -1,14 +1,22 @@
 <script lang="ts">
   let { current }: { current: string } = $props();
+  // Icônes dessinées en SVG (traits), pour un rendu identique sur iPhone, Android et ordinateur.
+  const ICONS: Record<string, string> = {
+    accueil: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',
+    seances: '<path d="M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11"/>',
+    demarrer: '<path d="M8.5 6.5v11l9-5.5z" fill="currentColor"/>',
+    alimentation: '<path d="M7 4v7a2 2 0 0 0 2 2v7M11 4v7a2 2 0 0 1-2 2M9 4v5M16.5 20V4c-2 1.5-3 4-3 7h3"/>',
+    suivi: '<path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L19 8"/>',
+  };
   const tabs = [
-    { href: '#/', name: 'accueil', label: 'Accueil', icon: '⌂' },
-    { href: '#/seances', name: 'seances', label: 'Séances', icon: '☰' },
-    { href: '#/demarrer', name: 'demarrer', label: 'Démarrer', icon: '▶', main: true },
-    { href: '#/alimentation', name: 'alimentation', label: 'Alimentation', icon: '🍽' },
-    { href: '#/suivi', name: 'suivi', label: 'Mon suivi', icon: '◉' },
+    { href: '#/', name: 'accueil', label: 'Accueil' },
+    { href: '#/seances', name: 'seances', label: 'Séances' },
+    { href: '#/demarrer', name: 'demarrer', label: 'Démarrer', main: true },
+    { href: '#/alimentation', name: 'alimentation', label: 'Alimentation' },
+    { href: '#/suivi', name: 'suivi', label: 'Mon suivi' },
   ];
   const groups: Record<string, string> = {
-    seance: 'seances', programme: 'seances', exercice: 'seances',
+    seance: 'seances', programme: 'seances', exercice: 'seances', exercices: 'seances',
     'seance-en-cours': 'demarrer', 'exo-en-cours': 'demarrer', 'fin-seance': 'demarrer', course: 'demarrer',
     poids: 'suivi', mensurations: 'suivi', regles: 'suivi', reglages: 'suivi', import: 'suivi', 'seance-faite': 'suivi',
     membres: 'accueil',
@@ -19,16 +27,25 @@
 <nav aria-label="Menu principal">
   {#each tabs as t}
     <a href={t.href} class={{ on: active === t.name, main: t.main }} aria-current={active === t.name ? 'page' : undefined}>
-      <span class="ic">{t.icon}</span><span class="lb">{t.label}</span>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{@html ICONS[t.name]}</svg>
+      <span class="lb">{t.label}</span>
     </a>
   {/each}
 </nav>
 
 <style>
-  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: center;
-    background: var(--surface); border-top: 1px solid var(--border); padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); z-index: 10; }
-  a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: var(--muted); font-size: 11px; }
+  /* Bulle flottante semi-transparente, floutée derrière (effet « verre »). */
+  nav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); max-width: 496px; margin: 0 auto;
+    display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 10;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 28px;
+    box-shadow: 0 8px 30px rgba(16, 24, 40, .16); }
+  a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--muted);
+    font-size: 10.5px; padding: 4px 0; border-radius: 18px; }
   a.on { color: var(--accent); }
-  .ic { font-size: 20px; line-height: 1; }
-  a.main .ic { background: var(--accent); color: var(--accent-text); width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 20px; margin-top: -18px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  a.on:not(.main) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  a.main .ic { background: var(--accent); color: var(--accent-text); width: 46px; height: 46px; padding: 11px; border-radius: 50%;
+    margin-top: -22px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
 </style>

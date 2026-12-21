@@ -10,3 +10,11 @@ it('marque les jours de séance et de règles', () => {
   expect(dots).toEqual(['2026-12-12']);
   expect(container.querySelectorAll('[data-day]')).toHaveLength(31);
 });
+
+it("affiche l'emoji de la séance à la place du point", () => {
+  const { container } = render(MonthCalendar, { year: 2026, month0: 11,
+    seances: new Set(['2026-12-12', '2026-12-14']), regles: new Set<string>(), emojis: new Map([['2026-12-12', '🦵']]) });
+  expect(container.querySelector('[data-day="2026-12-12"]')?.textContent).toContain('🦵');
+  expect(container.querySelector('[data-day="2026-12-12"] .dot')).toBeNull();
+  expect(container.querySelector('[data-day="2026-12-14"] .dot')).not.toBeNull();
+});

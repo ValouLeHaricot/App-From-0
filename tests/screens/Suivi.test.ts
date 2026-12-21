@@ -9,6 +9,7 @@ vi.mock('../../src/data/body', () => ({
   listMeasurements: vi.fn(async () => []),
   listPeriods: vi.fn(async () => [{ id: 'r1', debut: '2026-12-03', fin: '2026-12-07' }]),
 }));
+vi.mock('../../src/data/templates', () => ({ listTemplates: vi.fn(async () => []) }));
 vi.mock('../../src/data/sessions', () => ({
   listMySessions: vi.fn(async () => [{ id: 's1', nom: 'Pecs', debut: new Date(2026, 11, 12, 10).toISOString(), fin: new Date(2026, 11, 12, 11).toISOString(), series: [], partagee: false, user_id: 'u1', template_id: null }]),
 }));

@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(32);
+select plan(37);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -38,6 +38,7 @@ insert into public.series_faites (seance_id, exercice_id, numero, reps, poids) v
   ('30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001', 1, 10, 60),
   ('30000000-0000-0000-0000-0000000000b2', '20000000-0000-0000-0000-000000000001', 1, 10, 60);
 insert into public.abonnements (suiveur, suivi) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b');
+insert into public.favoris (user_id, exercice_id) values ('00000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-000000000001');
 
 -- On devient A
 set local role authenticated;
@@ -77,6 +78,13 @@ select throws_ok($$ insert into public.series_faites (seance_id, exercice_id, nu
   '42501', null, 'A ne peut pas ajouter une série à la séance de B');
 select throws_ok($$ insert into public.abonnements (suiveur, suivi) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b') $$,
   '42501', null, 'A ne peut pas abonner C à sa place');
+-- Favoris et emoji (0005)
+select lives_ok($$ insert into public.favoris (exercice_id) values ('20000000-0000-0000-0000-000000000001') $$, 'A ajoute un favori');
+select is((select count(*)::int from public.favoris), 1, 'A ne voit que ses favoris');
+select throws_ok($$ insert into public.favoris (user_id, exercice_id) values ('00000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000a') $$,
+  '42501', null, 'A ne peut pas ajouter un favori pour B');
+select lives_ok($$ insert into public.modeles (user_id, nom, emoji) values ('00000000-0000-0000-0000-00000000000a', 'Jambes A', '🦵') $$, 'A crée une séance avec emoji');
+select lives_ok($$ update public.profils set coach_demande = true where id = '00000000-0000-0000-0000-00000000000a' $$, 'A peut demander le statut coach après coup');
 select throws_ok($$ select count(*) from public.invitations $$, '42501', null, 'A ne lit pas les codes d''invitation');
 reset role;
 insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0000-0000-00000000000a/profil.jpg'), ('photos', '00000000-0000-0000-0000-00000000000b/profil.jpg');

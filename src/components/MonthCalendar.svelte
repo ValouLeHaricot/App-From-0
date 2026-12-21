@@ -2,8 +2,9 @@
   import { monthGrid } from '../domain/calendar';
   import { isoDay } from '../domain/week';
 
-  let { year, month0, seances, regles, onpick, selected = null }: {
-    year: number; month0: number; seances: Set<string>; regles: Set<string>; onpick?: (day: string) => void; selected?: string | null;
+  let { year, month0, seances, regles, emojis = new Map(), onpick, selected = null }: {
+    year: number; month0: number; seances: Set<string>; regles: Set<string>; emojis?: Map<string, string>;
+    onpick?: (day: string) => void; selected?: string | null;
   } = $props();
 
   const today = isoDay(new Date());
@@ -18,7 +19,7 @@
         <button class={{ jour: true, regles: regles.has(d), auj: d === today, sel: d === selected }} data-day={d}
           data-regles={regles.has(d) ? '' : undefined} data-seance={seances.has(d) ? '' : undefined} onclick={() => onpick?.(d)}>
           {Number(d.slice(8))}
-          {#if seances.has(d)}<span class="dot"></span>{/if}
+          {#if emojis.get(d)}<span class="emo">{emojis.get(d)}</span>{:else if seances.has(d)}<span class="dot"></span>{/if}
         </button>
       {:else}<span></span>{/if}
     {/each}
@@ -33,4 +34,5 @@
   .jour.auj { outline: 2px solid var(--accent); }
   .jour.sel { background: var(--accent-soft); }
   .dot { position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+  .emo { position: absolute; left: 0; right: 0; bottom: -1px; font-size: 11px; line-height: 1; }
 </style>
