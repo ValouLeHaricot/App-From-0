@@ -4,6 +4,18 @@ export type Sexe = 'femme' | 'homme' | 'autre';
 export interface Profile {
   id: string; prenom: string; sexe: Sexe; est_coach: boolean; coach_demande?: boolean; theme: Theme;
   photo_url: string | null; poids_depart: number | null; poids_objectif: number | null;
+  date_naissance?: string | null; taille_cm?: number | null; objectif_nutrition?: 'perdre' | 'maintenir' | 'prendre';
+  kcal_obj?: number | null; proteines_obj?: number | null; glucides_obj?: number | null; lipides_obj?: number | null;
+}
+/** Aliment de la bibliothèque, valeurs pour 100 g. */
+export interface Aliment {
+  id: string; nom: string; marque: string | null; code: string | null; source: 'ciqual' | 'perso' | 'off';
+  kcal: number; proteines: number; glucides: number; lipides: number; createur: string | null;
+}
+/** Une ligne du journal : un aliment mangé à un repas (valeurs déjà calculées pour la quantité). */
+export interface EntreeRepas {
+  id: string; jour: string; moment: 'petit_dejeuner' | 'dejeuner' | 'collation' | 'diner';
+  aliment_id: string | null; nom: string; grammes: number; kcal: number; proteines: number; glucides: number; lipides: number;
 }
 export interface Exercise {
   id: string; nom: string; description: string; type: ExerciseType;

@@ -60,3 +60,8 @@ it('mannequin de la semaine : les pecs travaillés, le reste à faire', async ()
   expect(container.querySelector('[data-muscles~="Mollets"]')?.getAttribute('data-niveau')).toBe('0');
   vi.useRealTimers();
 });
+
+it("la carte Objectif alimentation mène au réglage", async () => {
+  render(Suivi);
+  expect(await screen.findByRole('link', { name: /Objectif alimentation/ })).toHaveAttribute('href', '#/alimentation/objectif');
+});

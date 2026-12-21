@@ -1,0 +1,37 @@
+import { it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+
+vi.mock('../../src/data/nutrition', () => ({
+  searchAliments: vi.fn(async () => [{ id: 'a1', nom: 'Riz basmati, cuit', marque: null, code: 'ciqual-1', source: 'ciqual', kcal: 150, proteines: 3, glucides: 32, lipides: 0.5, createur: null }]),
+  addRepas: vi.fn(async () => ({})),
+  createAliment: vi.fn(async (a: Record<string, unknown>) => ({ id: 'n1', code: null, source: 'perso', createur: 'u1', ...a })),
+}));
+
+import AjoutAliment from '../../src/screens/AjoutAliment.svelte';
+import { searchAliments, addRepas, createAliment } from '../../src/data/nutrition';
+
+beforeEach(() => { vi.clearAllMocks(); location.hash = ''; });
+
+it('chercher un aliment, choisir les grammes et l’ajouter au repas', async () => {
+  render(AjoutAliment, { moment: 'dejeuner', jour: '2026-12-21' });
+  expect(screen.getByRole('heading', { name: /Déjeuner/ })).toBeInTheDocument();
+  await fireEvent.input(screen.getByLabelText('Chercher un aliment'), { target: { value: 'riz' } });
+  await waitFor(() => expect(searchAliments).toHaveBeenCalledWith('riz'));
+  await fireEvent.click(await screen.findByRole('button', { name: /Riz basmati, cuit/ }));
+  await fireEvent.input(screen.getByLabelText('Quantité (g)'), { target: { value: '200' } });
+  expect(screen.getByTestId('apercu')).toHaveTextContent('300 kcal');
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+  expect(addRepas).toHaveBeenCalledWith({ jour: '2026-12-21', moment: 'dejeuner', aliment_id: 'a1', nom: 'Riz basmati, cuit', grammes: 200, kcal: 300, proteines: 6, glucides: 64, lipides: 1 });
+  await waitFor(() => expect(location.hash).toBe('#/alimentation/2026-12-21'));
+});
+
+it('créer un aliment perso puis l’ajouter', async () => {
+  render(AjoutAliment, { moment: 'collation', jour: '2026-12-21' });
+  await fireEvent.click(screen.getByRole('button', { name: 'Créer un aliment' }));
+  await fireEvent.input(screen.getByLabelText('Nom'), { target: { value: 'Barre protéinée' } });
+  await fireEvent.input(screen.getByLabelText('Kcal pour 100 g'), { target: { value: '380' } });
+  await fireEvent.input(screen.getByLabelText('Protéines pour 100 g'), { target: { value: '30' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
+  expect(createAliment).toHaveBeenCalledWith({ nom: 'Barre protéinée', marque: null, kcal: 380, proteines: 30, glucides: 0, lipides: 0 });
+  expect(await screen.findByLabelText('Quantité (g)')).toHaveValue('100');
+});

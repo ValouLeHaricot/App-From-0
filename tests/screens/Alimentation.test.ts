@@ -1,0 +1,56 @@
+import { it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { writable } from 'svelte/store';
+
+const profil = vi.hoisted(() => ({ id: 'u1', prenom: 'Léo', sexe: 'homme', date_naissance: '1996-01-01', taille_cm: 180, objectif_nutrition: 'perdre', poids_depart: 80, poids_objectif: null } as Record<string, unknown>));
+vi.mock('../../src/data/profiles', () => ({ me: writable(profil) }));
+vi.mock('../../src/data/body', () => ({ listWeighings: vi.fn(async () => [{ id: 'p', date: '2026-12-20', kg: 80 }]) }));
+vi.mock('../../src/offline/cache', () => ({ loadProgram: vi.fn(async () => ['a', null, 'b', null, 'c', null, null]) }));
+vi.mock('../../src/data/nutrition', () => ({
+  listRepas: vi.fn(async () => [
+    { id: 'r1', jour: '2026-12-21', moment: 'petit_dejeuner', aliment_id: 'a1', nom: "Flocon d'avoine", grammes: 80, kcal: 293.6, proteines: 10.6, glucides: 46.3, lipides: 5.2 },
+    { id: 'r2', jour: '2026-12-21', moment: 'dejeuner', aliment_id: 'a2', nom: 'Riz basmati, cuit', grammes: 200, kcal: 300, proteines: 6, glucides: 64, lipides: 1 },
+  ]),
+  deleteRepas: vi.fn(async () => undefined),
+  updateRepas: vi.fn(async () => undefined),
+}));
+
+import Alimentation from '../../src/screens/Alimentation.svelte';
+import { deleteRepas, updateRepas } from '../../src/data/nutrition';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 21, 12));
+});
+
+it('affiche le reste de kcal, les macros et les repas de la journée', async () => {
+  render(Alimentation);
+  // objectif 2350 (cf. domaine), mangé 593,6 → reste 1756
+  expect(await screen.findByText('1 756')).toBeInTheDocument();
+  expect(screen.getByText(/594 \/ 2 350 kcal/)).toBeInTheDocument();
+  expect(screen.getByTestId('anneau-proteines')).toHaveTextContent('17 / 160 g');
+  for (const m of ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner']) expect(screen.getByRole('heading', { name: new RegExp(m) })).toBeInTheDocument();
+  expect(screen.getByText("Flocon d'avoine")).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Ajouter à Collation' })).toHaveAttribute('href', '#/alimentation/ajout/collation/2026-12-21');
+});
+
+it('changer la quantité recalcule la ligne, et on peut la supprimer', async () => {
+  render(Alimentation);
+  await fireEvent.click(await screen.findByRole('button', { name: /Riz basmati/ }));
+  const g = screen.getByLabelText('Quantité (g)');
+  await fireEvent.input(g, { target: { value: '100' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+  expect(updateRepas).toHaveBeenCalledWith(expect.objectContaining({ id: 'r2', grammes: 100, kcal: 150, glucides: 32 }));
+  await fireEvent.click(await screen.findByRole('button', { name: /Riz basmati/ }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+  expect(deleteRepas).toHaveBeenCalledWith('r2');
+});
+
+it("sans âge ni taille : invite à régler l'objectif", async () => {
+  const { me } = await import('../../src/data/profiles');
+  (me as ReturnType<typeof writable>).set({ ...profil, taille_cm: null });
+  render(Alimentation);
+  expect(await screen.findByRole('link', { name: /Calculer mon objectif/ })).toHaveAttribute('href', '#/alimentation/objectif');
+  (me as ReturnType<typeof writable>).set(profil);
+});

@@ -19,6 +19,12 @@
   import { weeklyMuscleSets } from '../domain/muscles';
   import { exerciseMuscles } from '../data/exercises';
   import Mannequin from '../components/Mannequin.svelte';
+  import { chargerObjectifs } from '../lib/objectifsJour';
+  import { OBJECTIFS } from '../domain/nutrition';
+  import { ent } from '../lib/fmt';
+
+  let kcalObj = $state<number | null>(null);
+  $effect(() => { const p = $me; chargerObjectifs(p).then((o) => (kcalObj = o.obj?.kcal ?? null)).catch(() => undefined); });
 
   const now = new Date();
   let year = $state(now.getFullYear());
@@ -100,6 +106,10 @@
     <LineChart points={ptsMesure} mini />
   </a>
 </div>
+<a class="card tuile nutri" href="#/alimentation/objectif">
+  <span class="muted small">Objectif alimentation</span>
+  <strong>{kcalObj ? `${OBJECTIFS.find((o) => o.cle === ($me?.objectif_nutrition ?? 'maintenir'))?.nom} · ${ent(kcalObj)} kcal` : 'À régler'}</strong>
+</a>
 {#if femme}<a class="btn ghost block" href="#/regles">Règles</a>{/if}
 
 <h2>Séances passées</h2>

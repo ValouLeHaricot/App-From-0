@@ -62,3 +62,16 @@ export function totaux(l: Macros[]): Macros {
     { kcal: 0, proteines: 0, glucides: 0, lipides: 0 });
   return { kcal: r1(t.kcal), proteines: r1(t.proteines), glucides: r1(t.glucides), lipides: r1(t.lipides) };
 }
+
+export interface ChampsNutrition {
+  sexe: Sexe; date_naissance?: string | null; taille_cm?: number | null; objectif_nutrition?: ObjectifNutrition | null;
+}
+
+/** Profil pour le calcul, ou null tant que la date de naissance ou la taille manque. Sans pesée : 70 kg. */
+export function profilDepuis(p: ChampsNutrition, poids: number | null, semaine: (string | null)[], maintenant = new Date()): ProfilNutrition | null {
+  if (!p.date_naissance || !p.taille_cm) return null;
+  return {
+    sexe: p.sexe, poids: poids ?? 70, taille: p.taille_cm, age: age(p.date_naissance, maintenant),
+    seances: semaine.filter((v) => v != null).length, objectif: p.objectif_nutrition ?? 'maintenir',
+  };
+}

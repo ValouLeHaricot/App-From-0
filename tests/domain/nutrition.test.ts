@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { age, facteurActivite, besoins, objectifs, pourGrammes, totaux } from '../../src/domain/nutrition';
+import { age, facteurActivite, besoins, objectifs, pourGrammes, totaux, profilDepuis } from '../../src/domain/nutrition';
 
 describe('nutrition', () => {
   it("l'âge en années révolues", () => {
@@ -41,5 +41,20 @@ describe('nutrition', () => {
   it('totaux d’une liste', () => {
     expect(totaux([{ kcal: 100, proteines: 1, glucides: 2, lipides: 3 }, { kcal: 50.4, proteines: 1, glucides: 0, lipides: 0.5 }]))
       .toEqual({ kcal: 150.4, proteines: 2, glucides: 2, lipides: 3.5 });
+  });
+});
+
+describe('profil nutrition depuis le profil', () => {
+  const base = { sexe: 'homme' as const, date_naissance: '1996-01-01', taille_cm: 180, objectif_nutrition: 'perdre' as const };
+  it('compte les séances de la semaine type et prend le poids donné', () => {
+    expect(profilDepuis(base, 80, ['m1', null, 'act:natation', null, 'm2', null, null], new Date('2026-12-21')))
+      .toEqual({ sexe: 'homme', poids: 80, taille: 180, age: 30, seances: 3, objectif: 'perdre' });
+  });
+  it("rend null tant que l'âge ou la taille manque", () => {
+    expect(profilDepuis({ ...base, taille_cm: null }, 80, [], new Date())).toBeNull();
+    expect(profilDepuis({ ...base, date_naissance: null }, 80, [], new Date())).toBeNull();
+  });
+  it('sans pesée : 70 kg', () => {
+    expect(profilDepuis(base, null, [], new Date('2026-12-21'))?.poids).toBe(70);
   });
 });
