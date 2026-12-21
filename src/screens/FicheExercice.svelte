@@ -6,6 +6,7 @@
   import { frMessage } from '../lib/errors';
   import { TYPES_LABEL } from '../lib/labels';
   import RecordsView from '../components/RecordsView.svelte';
+  import Mannequin from '../components/Mannequin.svelte';
   import { listFavoriteIds, setFavorite } from '../data/favorites';
   import type { Exercise } from '../lib/types';
   import type { DatedSet } from '../domain/records';
@@ -44,6 +45,7 @@
   <div class="card">
     {#if ex.image_url}<img class="photo" src={ex.image_url} alt="" loading="lazy" />{/if}
     <div class="chips"><span class="chip">{TYPES_LABEL[ex.type]}</span>{#each ex.muscles as m}<span class="chip">{m}</span>{/each}</div>
+    {#if ex.muscles.length}<div class="mq"><Mannequin cibles={ex.muscles} /></div>{/if}
     {#if ex.description}<p>{ex.description}</p>{/if}
   </div>
   <h2>Records</h2>
@@ -57,6 +59,7 @@
 {/if}
 
 <style>
+  .mq { max-width: 260px; margin: 10px auto 0; }
   .photo { width: 100%; border-radius: 12px; margin-bottom: 8px; }
   .star { background: none; color: var(--muted); font-size: 26px; padding: 4px 8px; } .star.on { color: #F5B301; }
 </style>

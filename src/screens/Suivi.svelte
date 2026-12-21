@@ -13,6 +13,12 @@
   import Avatar from '../components/Avatar.svelte';
   import MonthCalendar from '../components/MonthCalendar.svelte';
   import LineChart from '../components/LineChart.svelte';
+  import GradeCard from '../components/GradeCard.svelte';
+  import { loadProgram } from '../offline/cache';
+  import { points } from '../domain/grades';
+  import { weeklyMuscleSets } from '../domain/muscles';
+  import { exerciseMuscles } from '../data/exercises';
+  import Mannequin from '../components/Mannequin.svelte';
 
   const now = new Date();
   let year = $state(now.getFullYear());
@@ -24,14 +30,21 @@
   let emojiModele = $state(new Map<string, string>());
   let jour = $state<string | null>(null);
   let erreur = $state('');
+  let prog = $state<(string | null)[]>([]);
+  let musclesExo = $state(new Map<string, string[]>());
 
   let femme = $derived($me?.sexe === 'femme');
 
   $effect(() => {
     const f = femme;
     Promise.all([listWeighings(), listMeasurements(), f ? listPeriods() : Promise.resolve([]), listMySessions()])
-      .then(([p, m, r, s]) => { pesees = p; mesures = m; periodes = r; seances = s; })
+      .then(([p, m, r, s]) => {
+        pesees = p; mesures = m; periodes = r; seances = s;
+        const recentes = s.filter((x) => Date.now() - new Date(x.debut).getTime() < 8 * 86_400_000);
+        exerciseMuscles(recentes.flatMap((x) => x.series.map((y) => y.exercice_id))).then((mm) => (musclesExo = mm)).catch(() => undefined);
+      })
       .catch((e) => (erreur = frMessage(e)));
+    loadProgram().then((p) => (prog = p)).catch(() => undefined);
     listTemplates().then((ts) => { emojiModele = new Map(ts.filter((t) => t.emoji).map((t) => [t.id, t.emoji!])); })
       .catch(() => undefined);
   });
@@ -43,6 +56,8 @@
   let resume = $derived(weightSummary($me, pesees));
   let zoneTuile = $derived(ZONES.find((z) => mesures.filter((m) => m.valeurs[z.key] != null).length >= 2)?.key ?? 'taille');
   let ptsMesure = $derived(mesures.filter((m) => m.valeurs[zoneTuile] != null).map((m) => ({ x: m.date, y: m.valeurs[zoneTuile]! })));
+  let semaine = $derived(weeklyMuscleSets(seances, musclesExo, new Date()));
+  let pts = $derived(points(seances, prog, new Date()));
   let duJour = $derived(jour ? seances.filter((s) => isoDay(new Date(s.debut)) === jour) : []);
 
   function mois(d: number) {
@@ -57,7 +72,12 @@
 </div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
-<div class="card" style="margin-top:12px">
+<div style="margin-top:12px"><GradeCard {pts} /></div>
+
+<h2>Muscles de la semaine</h2>
+<div class="card"><Mannequin series={semaine} /></div>
+
+<div class="card">
   <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
     <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
   <MonthCalendar {year} {month0} seances={joursSeance} regles={joursRegles} emojis={emojisJour} selected={jour} onpick={(d) => (jour = jour === d ? null : d)} />

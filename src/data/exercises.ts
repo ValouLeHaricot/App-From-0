@@ -48,3 +48,11 @@ export async function exercisesBySource(ids: string[]): Promise<Map<string, Exer
   const rows = must(await supabase.from('exercices').select(COLS + ', source_id').in('source_id', ids)) as unknown as (Exercise & { source_id: string })[];
   return new Map(rows.map(({ source_id, ...e }) => [source_id, e]));
 }
+
+/** Muscles de chaque exercice (pour le mannequin de la semaine). */
+export async function exerciseMuscles(ids: string[]): Promise<Map<string, string[]>> {
+  const uniques = [...new Set(ids)];
+  if (!uniques.length) return new Map();
+  const rows = must(await supabase.from('exercices').select('id, muscles').in('id', uniques)) as { id: string; muscles: string[] }[];
+  return new Map(rows.map((r) => [r.id, r.muscles ?? []]));
+}
