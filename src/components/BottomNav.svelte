@@ -24,7 +24,7 @@
   let active = $derived(groups[current] ?? current);
 </script>
 
-<nav aria-label="Menu principal">
+<nav class="glass" aria-label="Menu principal">
   {#each tabs as t}
     <a href={t.href} class={{ on: active === t.name, main: t.main }} aria-current={active === t.name ? 'page' : undefined}>
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{@html ICONS[t.name]}</svg>
@@ -36,14 +36,10 @@
 <style>
   /* Bulle flottante semi-transparente, floutée derrière (effet « verre »). */
   nav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); max-width: 496px; margin: 0 auto;
-    display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 10;
-    background: color-mix(in srgb, var(--surface) 72%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
-    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 28px;
-    box-shadow: 0 8px 30px rgba(16, 24, 40, .16); }
-  a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--muted);
+    display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 10; border-radius: 28px; }
+  a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--text); opacity: .78;
     font-size: 10.5px; padding: 4px 0; border-radius: 18px; }
-  a.on { color: var(--accent); }
+  a.on { color: var(--accent); opacity: 1; font-weight: 600; }
   a.on:not(.main) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   a.main .ic { background: var(--accent2); color: var(--accent2-text); width: 46px; height: 46px; padding: 11px; border-radius: 50%;

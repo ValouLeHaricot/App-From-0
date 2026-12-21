@@ -1,6 +1,10 @@
 <script lang="ts">
   import { getActive, validateSet, addSet, setCurrent, setRest, type ActiveSession } from '../offline/active';
-  import { lastPerf } from '../offline/cache';
+  import { lastPerf, history } from '../offline/cache';
+  import { records } from '../domain/records';
+  import { compareSet, beatenLabels, type Verdict } from '../domain/compare';
+  import ExoInfo from '../components/ExoInfo.svelte';
+  import PrPopup from '../components/PrPopup.svelte';
   import { formatTarget, formatSet } from '../domain/format';
   import { frMessage } from '../lib/errors';
   import SetFields from '../components/SetFields.svelte';
@@ -15,9 +19,23 @@
   let valeurs = $state<SetTarget[]>([]);
   let finRepos = $state<number | null>(null);
   let erreur = $state('');
+  let passe = $state<DatedSet[]>([]);
+  let info = $state(false);
+  let pr = $state<string[]>([]);
 
   let ex = $derived(act?.template.exercices.find((e) => e.exercice_id === exoId));
-  let faites = $derived(new Set((act?.series ?? []).filter((s) => s.exercice_id === exoId).map((s) => s.numero)));
+  let miennes = $derived((act?.series ?? []).filter((s) => s.exercice_id === exoId));
+  let faites = $derived(new Set(miennes.map((s) => s.numero)));
+  /** Couleur de chaque série validée, comparée à ce qui était prévu dans la séance. */
+  let verdicts = $derived.by(() => {
+    const m = new Map<number, Verdict>();
+    if (!ex?.exercice) return m;
+    for (const d of miennes) {
+      const cible = ex.series[d.numero - 1] ?? ex.series.at(-1) ?? { reps: null, poids: null, duree_s: null, distance_m: null };
+      m.set(d.numero, compareSet(ex.exercice.type, cible, d));
+    }
+    return m;
+  });
 
   function init(a: ActiveSession) {
     act = a;
@@ -36,6 +54,7 @@
       if (a.finRepos && a.finRepos > Date.now()) finRepos = a.finRepos;
       setCurrent(id);
       lastPerf(id, a.id).then((d) => (derniere = d)).catch(() => (derniere = []));
+      history(id).then((h) => (passe = h.filter((x) => x.seance_id !== a.id))).catch(() => (passe = []));
     });
   });
 
@@ -47,8 +66,14 @@
     }
     erreur = '';
     const s: DoneSet = { exercice_id: exoId, numero: k + 1, reps: v.reps, poids: v.poids, duree_s: v.duree_s, distance_m: v.distance_m, note: null };
+    const type = ex.exercice!.type;
+    const today = new Date().toISOString().slice(0, 10);
+    const autres = miennes.filter((d) => d.numero !== s.numero).map((d) => ({ ...d, date: today }));
+    const avant = records(type, [...passe, ...autres]);
     try {
       const a = await validateSet(s);
+      const battus = beatenLabels(avant, records(type, [...passe, ...autres, { ...s, date: today }]));
+      if (battus.length) pr = battus;
       act = a;
       if (ex.repos_s > 0) repos(Date.now() + ex.repos_s * 1000);
     } catch (e) { erreur = frMessage(e); }
@@ -69,7 +94,8 @@
 </script>
 
 <div class="topbar"><button class="icon" onclick={versListe} aria-label="Retour à la liste">←</button>
-  <h1>{ex?.exercice?.nom ?? 'Exercice'}</h1></div>
+  {#if ex?.exercice}<button class="nom" onclick={() => (info = true)}><h1>{ex.exercice.nom} <span class="i" aria-hidden="true">ⓘ</span></h1></button>
+  {:else}<h1>Exercice</h1>{/if}</div>
 
 {#if ex}
   <div class="card">
@@ -85,7 +111,7 @@
           <SetFields type={ex.exercice!.type} value={v} n={k + 1} onchange={(nv) => (valeurs[k] = nv)} />
           {#if prec(k)}<span class="prec" data-testid={`prec-${k + 1}`}>Préc. {formatSet(ex.exercice!.type, prec(k)!)}</span>{/if}
         </span>
-        <button class={{ valider: true, fait: faites.has(k + 1) }} onclick={() => valider(k)} aria-label={`Valider S${k + 1}`}>✓</button>
+        <button class={{ valider: true, fait: faites.has(k + 1) }} data-verdict={verdicts.get(k + 1)} onclick={() => valider(k)} aria-label={`Valider S${k + 1}`}>✓</button>
       </div>
     {/each}
     <div class="row" style="margin-top:10px">
@@ -99,8 +125,13 @@
     <RestTimer endAt={finRepos} onchange={repos} />
   {/if}
 
+  <p class="legende muted small"><span class="pt pile"></span>prévu <span class="pt mieux"></span>mieux <span class="pt moins"></span>moins <span class="pt zero"></span>0</p>
+
   <button class="block" onclick={versListe}>{faites.size >= valeurs.length ? 'Exercice suivant' : 'Passer / autre exercice'}</button>
 {/if}
+
+{#if info && ex?.exercice}<ExoInfo ex={ex.exercice} onclose={() => (info = false)} />{/if}
+{#if pr.length}<PrPopup labels={pr} onclose={() => (pr = [])} />{/if}
 
 <style>
   .serie { padding: 6px 0; }
@@ -109,4 +140,13 @@
   .prec { font-size: 12px; color: var(--muted); padding-left: 4px; }
   .valider { width: 48px; height: 44px; padding: 0; background: var(--surface-2); color: var(--muted); font-size: 20px; }
   .valider.fait { background: var(--ok); color: #fff; }
+  .valider[data-verdict='mieux'] { background: var(--mieux); color: #1E2025; }
+  .valider[data-verdict='moins'] { background: var(--moins); color: #fff; }
+  .valider[data-verdict='zero'] { background: var(--zero); color: #fff; }
+  .nom { all: unset; cursor: pointer; flex: 1; min-width: 0; }
+  .nom h1 { margin: 0; }
+  .i { font-size: .6em; color: var(--muted); vertical-align: middle; }
+  .legende { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 4px 2px 12px; }
+  .pt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 6px; }
+  .pt.pile { background: var(--ok); } .pt.mieux { background: var(--mieux); } .pt.moins { background: var(--moins); } .pt.zero { background: var(--zero); }
 </style>

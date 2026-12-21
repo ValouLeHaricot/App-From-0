@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from '../components/DateField.svelte';
   import { listMeasurements, addMeasurement, deleteMeasurement } from '../data/body';
   import { isoDay, frDate } from '../domain/week';
   import { parseNum, fmtNum } from '../lib/num';
@@ -37,7 +38,7 @@
 
 <h2>Nouvelles mesures (cm)</h2>
 <div class="card">
-  <div class="field"><label for="me-date">Date</label><input id="me-date" type="date" bind:value={date} /></div>
+  <div class="field"><label for="me-date">Date</label><DateField id="me-date" label="Date" bind:value={date} /></div>
   <div class="grid2">
     {#each ZONES as z}
       <div class="field"><label for={`me-${z.key}`}>{z.label}</label>

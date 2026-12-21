@@ -82,3 +82,10 @@ it("enregistre l'emoji choisi pour la séance", async () => {
   await waitFor(() => expect(saveTemplate).toHaveBeenCalled());
   expect(vi.mocked(saveTemplate).mock.calls[0][0].emoji).toBe('🦵');
 });
+
+it("toucher le nom d'un exercice ouvre sa description", async () => {
+  render(EditionSeance, { id: 'nouvelle' });
+  await ajouter('Développé couché');
+  await fireEvent.click(await screen.findByRole('button', { name: 'Description de Développé couché' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Pas encore de description');
+});
