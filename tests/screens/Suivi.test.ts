@@ -61,7 +61,7 @@ it('mannequin de la semaine : les pecs travaillés, le reste à faire', async ()
   vi.useRealTimers();
 });
 
-it("la carte Objectif alimentation mène au réglage", async () => {
+it("la carte Objectif mène au réglage du poids et de l'alimentation", async () => {
   render(Suivi);
-  expect(await screen.findByRole('link', { name: /Objectif alimentation/ })).toHaveAttribute('href', '#/alimentation/objectif');
+  expect(await screen.findByRole('link', { name: /Objectif/ })).toHaveAttribute('href', '#/objectif');
 });

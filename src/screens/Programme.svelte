@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { listTemplates } from '../data/templates';
   import { getProgram, setProgramDay } from '../data/program';
   import { frMessage } from '../lib/errors';
@@ -21,7 +22,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Programme de la semaine</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Programme de la semaine</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <div class="card">
   {#each JOURS as j, i}

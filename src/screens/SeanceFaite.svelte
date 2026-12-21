@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { getSession, setShared } from '../data/sessions';
   import { me } from '../data/profiles';
   import { formatSet, volumeKg, formatKg } from '../domain/format';
@@ -105,7 +106,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1 class="petit">Activité</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1 class="petit">Activité</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 {#if data}

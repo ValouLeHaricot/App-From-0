@@ -2,6 +2,7 @@
   // Choisir un aliment (recherche, scan ou création) et sa quantité.
   import { searchAliments, createAliment, alimentParCode, listMesAliments, setFavori } from '../data/nutrition';
   import Etoile from './Etoile.svelte';
+  import BaseAliments from './BaseAliments.svelte';
   import Scanner from './Scanner.svelte';
   import { pourGrammes, type Macros } from '../domain/nutrition';
   import { parseNum } from '../lib/num';
@@ -16,9 +17,12 @@
   let mes = $state<MonAliment[]>([]);
   let favoris = $state(new Set<string>());
   $effect(() => {
-    listMesAliments().then((m) => { mes = m; favoris = new Set(m.filter((x) => x.favori).map((x) => x.id)); }).catch(() => {});
+    listMesAliments().then((m) => {
+      mes = m; favoris = new Set(m.filter((x) => x.favori).map((x) => x.id));
+      if (!favoris.size && source === 'favoris') source = m.length ? 'mes' : 'base';
+    }).catch(() => {});
   });
-  let recents = $derived(mes.filter((x) => !favoris.has(x.id)).slice(0, 8));
+  let source = $state<'favoris' | 'mes' | 'base'>('favoris');
   let mesFavoris = $derived(mes.filter((x) => favoris.has(x.id)));
 
   async function basculer(a: Aliment) {
@@ -130,10 +134,18 @@
   </div>
   {#if recherche}<p class="muted center">Recherche du produit…</p>{/if}
   {#if q.trim().length < 2}
-    {#if mesFavoris.length}<h2 class="sous">Favoris</h2>{/if}
-    {#each mesFavoris as a (a.id)}{@render ligne(a)}{/each}
-    {#if recents.length}<h2 class="sous">Mes aliments</h2>{/if}
-    {#each recents as a (a.id)}{@render ligne(a)}{/each}
+    <div class="chips sources">
+      <button class={{ on: source === 'favoris' }} aria-pressed={source === 'favoris'} onclick={() => (source = 'favoris')}>Favoris</button>
+      <button class={{ on: source === 'mes' }} aria-pressed={source === 'mes'} onclick={() => (source = 'mes')}>Mes aliments</button>
+      <button class={{ on: source === 'base' }} aria-pressed={source === 'base'} onclick={() => (source = 'base')}>Base</button>
+    </div>
+    {#if source === 'favoris'}
+      {#each mesFavoris as a (a.id)}{@render ligne(a)}{:else}<p class="muted center small">Aucun favori.</p>{/each}
+    {:else if source === 'mes'}
+      {#each mes as a (a.id)}{@render ligne(a)}{:else}<p class="muted center small">Aucun aliment.</p>{/each}
+    {:else}
+      <BaseAliments {ligne} />
+    {/if}
   {:else}
     {#each resultats as a (a.id)}{@render ligne(a)}{/each}
   {/if}
@@ -163,7 +175,8 @@
   .nom { min-width: 0; }
   .res .small { white-space: nowrap; }
   .creer { margin-top: 6px; }
-  .sous { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 8px; }
+  .sources { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sources button { flex: 1; white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: 13px; }
   .fav { color: var(--accent); }
   .titre { align-items: flex-start; gap: 8px; }
 </style>

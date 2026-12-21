@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { apresPublication } from '../lib/nav';
   // Hyrox en direct : on choisit sa catégorie (poids officiels), puis les 16 étapes s'enchaînent.
   // Chaque étape décrit ce qu'il faut faire ; on corrige distance, reps ou poids si on a fait plus ou moins.
   import { get, set, del } from 'idb-keyval';
@@ -77,7 +78,7 @@
       const id = crypto.randomUUID();
       await saveSession({ id, user_id: await myId(), template_id: null, nom: 'Hyrox', debut: x.debut, fin: x.fins[15], partagee, series });
       await del(KEY); await effacerActivite();
-      location.hash = `#/historique/${id}`;
+      apresPublication(`#/historique/${id}`);
     } catch (e) { erreur = frMessage(e); }
     finally { envoi = false; }
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   // Suivi des règles façon Clue : où j'en suis dans mon cycle, la journée notée en un tap
   // (flux, douleur, symptômes), un calendrier avec la prévision, et l'historique des périodes.
   import DateField from '../components/DateField.svelte';
@@ -80,7 +81,7 @@
   const changerMois = (n: number) => { const d = enDate(`${mois}-01`); d.setMonth(d.getMonth() + n); mois = isoDay(d).slice(0, 7); };
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Règles</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Règles</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 {#if charge}

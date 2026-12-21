@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   // Autres activités que la muscu : on choisit, puis on démarre le chrono.
   import { SPORTS } from '../domain/sports';
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Autres activités</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Autres activités</h1></div>
 <div class="grille">
   {#each SPORTS as s (s.cle)}
     <a class="card tuile" href={`#/activite/${s.cle}`}><span class="em" aria-hidden="true">{s.emoji}</span><strong>{s.nom}</strong></a>

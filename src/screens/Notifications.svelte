@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { listNotifications, notifsVues, marquerNotifsVues, type Notif } from '../data/social';
   import { frDate } from '../domain/week';
   import { frMessage } from '../lib/errors';
@@ -24,7 +25,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Notifications</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Notifications</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 {#each liste as n (n.id)}

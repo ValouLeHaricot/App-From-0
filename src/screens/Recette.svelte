@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { me } from '../data/profiles';
   import { getRecette, deleteRecette, setRecettePartagee, ajouterAuLivre, retirerDuLivre } from '../data/recettes';
   import { addRepas } from '../data/nutrition';
@@ -54,7 +55,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1 class="petit">Recette</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1 class="petit">Recette</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 {#if r && p}

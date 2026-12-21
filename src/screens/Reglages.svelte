@@ -1,20 +1,17 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { me, saveProfile, uploadPhoto, signOut } from '../data/profiles';
   import { supabase, myId } from '../lib/supabase';
   import { unsentCount, clearLocalData } from '../offline/local';
   import { applyTheme, THEMES } from '../ui/theme';
   import { frMessage } from '../lib/errors';
   import Avatar from '../components/Avatar.svelte';
-  import { parseNum, fmtNum } from '../lib/num';
   import type { Sexe, Theme } from '../lib/types';
 
   let prenom = $state($me?.prenom ?? '');
   let erreur = $state('');
   let ok = $state('');
-  let depart = $state(fmtNum($me?.poids_depart));
-  let objectif = $state(fmtNum($me?.poids_objectif));
   // Le profil peut arriver après l'ouverture de l'écran.
-  $effect(() => { depart = fmtNum($me?.poids_depart); objectif = fmtNum($me?.poids_objectif); });
 
   async function maj(patch: Parameters<typeof saveProfile>[0]) {
     erreur = ''; ok = '';
@@ -49,7 +46,7 @@
   const sexes: [Sexe, string][] = [['femme', 'Femme'], ['homme', 'Homme'], ['autre', 'Autre']];
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Réglages</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Réglages</h1></div>
 
 <h2>Profil</h2>
 <div class="card">
@@ -65,15 +62,6 @@
     <button class={{ on: !($me?.est_coach || $me?.coach_demande) }} aria-label="Coach : non" onclick={() => maj({ coach_demande: false })}>Non</button>
   </div>
   {#if $me?.coach_demande && !$me?.est_coach}<p class="muted small">Demande enregistrée : l'espace coach arrive à une prochaine étape.</p>{/if}
-</div>
-
-<h2>Données perso</h2>
-<div class="card">
-  <div class="row">
-    <div class="field"><label for="rg-dep">Poids de départ (kg)</label><input id="rg-dep" inputmode="decimal" placeholder="—" bind:value={depart} /></div>
-    <div class="field"><label for="rg-obj">Poids objectif (kg)</label><input id="rg-obj" inputmode="decimal" placeholder="—" bind:value={objectif} /></div>
-  </div>
-  <button class="ghost block" onclick={() => maj({ poids_depart: parseNum(depart), poids_objectif: parseNum(objectif) })}>Enregistrer les objectifs</button>
 </div>
 
 <h2>Thème</h2>

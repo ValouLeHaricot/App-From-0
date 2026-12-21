@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(94);
+select plan(95);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -178,6 +178,7 @@ select is((select archive from public.exercices where source_id = 'fr-hyrox'), t
 
 -- Alimentation (0018, 0019)
 select ok((select count(*) from public.aliments where source = 'ciqual') between 300 and 400, 'bibliothèque Ciqual resserrée (0022)');
+select is((select count(*)::int from public.aliments where categorie = 'Fruits'), 28, 'les aliments sont rangés par catégorie (0023)');
 select lives_ok($$ update public.profils set objectif_nutrition = 'perdre', taille_cm = 180, date_naissance = '1995-06-01', kcal_obj = 2400 where id = auth.uid() $$, 'A règle son objectif');
 select throws_ok($$ update public.profils set objectif_nutrition = 'grossir' where id = auth.uid() $$, '23514', null, 'objectif inconnu refusé');
 select lives_ok($$ insert into public.aliments (id, nom, kcal, proteines, glucides, lipides) values ('60000000-0000-0000-0000-000000000001', 'Barre maison', 400, 20, 50, 12) $$, 'A crée un aliment perso');

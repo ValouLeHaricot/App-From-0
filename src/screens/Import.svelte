@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { prepareLegacyImport, runLegacyImport } from '../data/legacyImport';
   import { me } from '../data/profiles';
   import { frMessage } from '../lib/errors';
@@ -28,7 +29,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Importer mon ancienne app</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Importer mon ancienne app</h1></div>
 
 {#if fini && plan}
   <div class="card"><p><strong>Import terminé.</strong></p>

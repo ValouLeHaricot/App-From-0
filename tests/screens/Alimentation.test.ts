@@ -30,9 +30,11 @@ it('affiche le reste de kcal, les macros et les repas de la journée', async () 
   expect(await screen.findByText('1 756')).toBeInTheDocument();
   expect(screen.getByText(/594 \/ 2 350 kcal/)).toBeInTheDocument();
   expect(screen.getByTestId('anneau-proteines')).toHaveTextContent('17 / 160 g');
-  for (const m of ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner']) expect(screen.getByRole('heading', { name: new RegExp(m) })).toBeInTheDocument();
+  for (const m of ['Petit-déjeuner', 'Déjeuner']) expect(screen.getByRole('heading', { name: new RegExp(m) })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: /Collation|Dîner/ })).not.toBeInTheDocument();
   expect(screen.getByText("Flocon d'avoine")).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Ajouter à Collation' })).toHaveAttribute('href', '#/alimentation/ajout/collation/2026-12-21');
+  expect(screen.getByRole('link', { name: 'Ajouter à Déjeuner' })).toHaveAttribute('href', '#/alimentation/ajout/dejeuner/2026-12-21');
+  expect(screen.getByRole('link', { name: 'Ajouter un repas' })).toHaveAttribute('href', '#/alimentation/ajout/auto/2026-12-21');
 });
 
 it('changer la quantité recalcule la ligne, et on peut la supprimer', async () => {
@@ -51,6 +53,15 @@ it("sans âge ni taille : invite à régler l'objectif", async () => {
   const { me } = await import('../../src/data/profiles');
   (me as ReturnType<typeof writable>).set({ ...profil, taille_cm: null });
   render(Alimentation);
-  expect(await screen.findByRole('link', { name: /Calculer mon objectif/ })).toHaveAttribute('href', '#/alimentation/objectif');
+  expect(await screen.findByRole('link', { name: /Calculer mon objectif/ })).toHaveAttribute('href', '#/objectif');
   (me as ReturnType<typeof writable>).set(profil);
+});
+
+it('un switch mène au journal, aux aliments et aux recettes', async () => {
+  render(Alimentation);
+  const nav = screen.getByRole('navigation', { name: 'Alimentation' });
+  expect(within(nav).getByRole('link', { name: 'Journalier' })).toHaveAttribute('aria-current', 'page');
+  expect(within(nav).getByRole('link', { name: 'Aliments' })).toHaveAttribute('href', '#/aliments');
+  expect(within(nav).getByRole('link', { name: 'Recettes' })).toHaveAttribute('href', '#/recettes');
+  expect(screen.queryByRole('link', { name: 'Objectif' })).not.toBeInTheDocument();
 });

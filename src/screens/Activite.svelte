@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour, apresPublication } from '../lib/nav';
   // Une activité en direct : Démarrer → chrono → Terminer → on corrige les heures et les infos → Publier.
   import { getExerciseBySource } from '../data/exercises';
   import { saveSession } from '../data/sessions';
@@ -73,14 +74,14 @@
       await saveSession({ id, user_id: await myId(), template_id: null, nom: sport.nom, debut: new Date(debut).toISOString(),
         fin: new Date(fin).toISOString(), partagee, series: [serie] });
       await effacerActivite();
-      location.hash = `#/historique/${id}`;
+      apresPublication(`#/historique/${id}`);
     } catch (e) { erreur = frMessage(e); }
     finally { envoi = false; }
   }
   const libDistance = $derived(sport?.distance === 'm' ? 'Distance (m)' : sport?.distance === 'km' ? 'Distance (km)' : 'Distance (km, facultatif)');
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>{sport?.nom ?? 'Activité'}</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>{sport?.nom ?? 'Activité'}</h1></div>
 
 {#if !sport}
   <p class="muted">Activité inconnue.</p>

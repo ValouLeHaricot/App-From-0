@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlimOnglets from '../components/AlimOnglets.svelte';
   import { listMesRecettes, listLivre } from '../data/recettes';
   import { parPortion } from '../domain/nutrition';
   import { ent } from '../lib/fmt';
@@ -19,7 +20,7 @@
   let liste = $derived(onglet === 'mes' ? mes : livre);
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Recettes</h1></div>
+<AlimOnglets actif="recettes" />
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 <div class="chips">

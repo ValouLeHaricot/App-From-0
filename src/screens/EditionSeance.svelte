@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retour } from '../lib/nav';
   import { getTemplate, saveTemplate, deleteTemplate } from '../data/templates';
   import { frMessage } from '../lib/errors';
   import { parseNum } from '../lib/num';
@@ -83,7 +84,7 @@
 {#if choix}
   <ChoixExercice onpick={ajouter} onclose={() => (choix = false)} />
 {:else}
-  <div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button>
+  <div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button>
     <h1>{tid ? 'Modifier la séance' : 'Nouvelle séance'}</h1></div>
   <div class="field"><label for="es-nom">Nom de la séance</label>
     <input id="es-nom" placeholder="Ex. Séance 1 : Pecs-Épaules" bind:value={nom} /></div>

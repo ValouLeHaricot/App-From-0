@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlimOnglets from '../components/AlimOnglets.svelte';
   // Ma bibliothèque : favoris, aliments créés ou scannés, et toute la base.
   import { listMesAliments, searchAliments, setFavori, updateAliment, deleteAliment, retirerDeMesAliments } from '../data/nutrition';
   import { myId } from '../lib/supabase';
@@ -6,12 +7,14 @@
   import { ent } from '../lib/fmt';
   import { frMessage } from '../lib/errors';
   import Etoile from '../components/Etoile.svelte';
+  import BaseAliments from '../components/BaseAliments.svelte';
   import type { MonAliment } from '../lib/types';
 
-  type Onglet = 'favoris' | 'mes' | 'tous';
+  type Onglet = 'favoris' | 'mes' | 'base';
   let onglet = $state<Onglet>('favoris');
   let mes = $state<MonAliment[]>([]);
   let resultats = $state<MonAliment[]>([]);
+  let favoris = $state(new Set<string>());
   let moi = $state('');
   let charge = $state(false);
   let erreur = $state('');
@@ -22,11 +25,11 @@
 
   $effect(() => {
     Promise.all([listMesAliments(), myId()])
-      .then(([m, id]) => { mes = m; moi = id; charge = true; })
+      .then(([m, id]) => { mes = m; moi = id; favoris = new Set(m.filter((x) => x.favori).map((x) => x.id)); charge = true; })
       .catch((e) => { erreur = frMessage(e); charge = true; });
   });
 
-  let liste = $derived(onglet === 'favoris' ? mes.filter((a) => a.favori) : onglet === 'mes' ? mes : resultats);
+  let liste = $derived(onglet === 'favoris' ? mes.filter((a) => favoris.has(a.id)) : onglet === 'mes' ? mes : resultats);
   const mien = (a: MonAliment) => a.createur === moi && a.source !== 'ciqual';
   const dansMes = (a: MonAliment) => mes.some((x) => x.id === a.id);
 
@@ -40,10 +43,9 @@
   }
 
   async function basculer(a: MonAliment) {
-    const favori = !a.favori;
-    const maj = (l: MonAliment[]) => l.map((x) => (x.id === a.id ? { ...x, favori } : x));
-    mes = dansMes(a) ? maj(mes) : [{ ...a, favori }, ...mes];
-    resultats = maj(resultats);
+    const favori = !favoris.has(a.id);
+    const n = new Set(favoris); if (favori) n.add(a.id); else n.delete(a.id); favoris = n;
+    if (!dansMes(a)) mes = [{ ...a, favori }, ...mes];
     try { await setFavori(a.id, favori); } catch (e) { erreur = frMessage(e); }
   }
 
@@ -73,38 +75,44 @@
       if (mien(a) && a.source === 'perso') await deleteAliment(a.id);
       else await retirerDeMesAliments(a.id);
       mes = mes.filter((x) => x.id !== a.id);
-      resultats = resultats.map((x) => (x.id === a.id ? { ...x, favori: false } : x));
+      const f = new Set(favoris); f.delete(a.id); favoris = f;
       ouvert = null;
     } catch (e) { erreur = frMessage(e); }
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Aliments</h1></div>
+<AlimOnglets actif="aliments" />
 
 <div class="chips">
   <button class={{ chip: true, on: onglet === 'favoris' }} aria-pressed={onglet === 'favoris'} onclick={() => { onglet = 'favoris'; ouvert = null; }}>Favoris</button>
   <button class={{ chip: true, on: onglet === 'mes' }} aria-pressed={onglet === 'mes'} onclick={() => { onglet = 'mes'; ouvert = null; }}>Mes aliments</button>
-  <button class={{ chip: true, on: onglet === 'tous' }} aria-pressed={onglet === 'tous'} onclick={() => { onglet = 'tous'; ouvert = null; }}>Tous</button>
+  <button class={{ chip: true, on: onglet === 'base' }} aria-pressed={onglet === 'base'} onclick={() => { onglet = 'base'; ouvert = null; }}>Base</button>
 </div>
 
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
-{#if onglet === 'tous'}
+{#if onglet === 'base'}
   <input type="search" class="recherche" placeholder="Riz, poulet, yaourt…" aria-label="Chercher un aliment" bind:value={q} oninput={chercher} />
 {/if}
 
-{#if charge && !liste.length && onglet !== 'tous'}
+{#if charge && !liste.length && onglet !== 'base'}
   <p class="muted center vide">{onglet === 'favoris' ? 'Aucun favori.' : 'Aucun aliment.'}</p>
 {/if}
 
-{#each liste as a (a.id)}
+{#if onglet === 'base' && q.trim().length < 2}
+  <BaseAliments ligne={rangee} />
+{:else}
+  {#each liste as a (a.id)}{@render rangee(a)}{/each}
+{/if}
+
+{#snippet rangee(a: MonAliment)}
   <div class="card ligne">
     <div class="row haut">
       <button class="res" onclick={() => ouvrir(a)}>
         <span class="nom">{a.nom}{#if a.marque}<span class="muted">&nbsp;· {a.marque}</span>{/if}</span>
         <span class="muted small">{ent(a.kcal)} kcal · P {ent(a.proteines)} · G {ent(a.glucides)} · L {ent(a.lipides)}{#if a.source === 'off'}&nbsp;· scanné{/if}</span>
       </button>
-      <Etoile actif={a.favori} onbascule={() => basculer(a)} />
+      <Etoile actif={favoris.has(a.id)} onbascule={() => basculer(a)} />
     </div>
     {#if ouvert === a.id}
       {#if mien(a)}
@@ -131,9 +139,9 @@
       {/if}
     {/if}
   </div>
-{/each}
+{/snippet}
 
-{#if onglet === 'tous'}<p class="muted small center">Données Ciqual (Anses) et Open Food Facts</p>{/if}
+{#if onglet === 'base'}<p class="muted small center">Données Ciqual (Anses) et Open Food Facts</p>{/if}
 
 <style>
   .chips { display: flex; gap: 8px; margin-bottom: 12px; }

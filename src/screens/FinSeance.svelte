@@ -48,7 +48,7 @@
   async function terminer(partager: boolean, medias = false) {
     if (partager && extras && !questionMedias) { questionMedias = true; return; }
     envoi = true;
-    try { await finishSession(battus, partager, medias); location.hash = '#/'; }
+    try { await finishSession(battus, partager, medias); location.replace('#/'); }
     catch (e) { erreur = frMessage(e); envoi = false; }
   }
   async function abandonner() { await discardSession(); location.hash = '#/'; }
