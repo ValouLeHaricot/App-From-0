@@ -9,8 +9,10 @@ export interface Exercise {
   id: string; nom: string; description: string; type: ExerciseType;
   muscles: string[]; materiel: string | null; image_url: string | null; createur: string | null;
 }
-export interface SetTarget { reps: number | null; poids: number | null; duree_s: number | null; distance_m: number | null; }
-export interface TemplateExercise { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; exercice?: Exercise; }
+/** Objectif d'une série. `reps_max` : haut d'une fourchette de reps (« 8-12 »). */
+export interface SetTarget { reps: number | null; reps_max?: number | null; poids: number | null; duree_s: number | null; distance_m: number | null; }
+/** `lie` : en superset avec l'exercice suivant. */
+export interface TemplateExercise { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean; exercice?: Exercise; }
 export interface Template { id: string; nom: string; emoji?: string | null; exercices: TemplateExercise[]; }
 /** 7 cases, index 0 = lundi, valeur = id de séance modèle ou null (Repos) */
 export type WeekProgram = (string | null)[];

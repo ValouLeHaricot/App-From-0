@@ -7,6 +7,8 @@
   import PrPopup from '../components/PrPopup.svelte';
   import ExoExtras from '../components/ExoExtras.svelte';
   import { formatSet } from '../domain/format';
+  import { apresSerie, groupeDe } from '../domain/superset';
+  import { fmtReps } from '../lib/num';
   import { frMessage } from '../lib/errors';
   import SetFields from '../components/SetFields.svelte';
   import RestTimer from '../components/RestTimer.svelte';
@@ -25,6 +27,10 @@
   let pr = $state<string[]>([]);
 
   let ex = $derived(act?.template.exercices.find((e) => e.exercice_id === exoId));
+  let idx = $derived(act?.template.exercices.findIndex((e) => e.exercice_id === exoId) ?? -1);
+  /** Les exercices du superset de celui-ci (un seul s'il n'est pas en superset). */
+  let groupe = $derived(act && idx >= 0 ? groupeDe(act.template.exercices, idx).map((i) => act!.template.exercices[i]) : []);
+  let allerA = $state<string | null>(null);
   let miennes = $derived((act?.series ?? []).filter((s) => s.exercice_id === exoId));
   let faites = $derived(new Set(miennes.map((s) => s.numero)));
   /** Couleur de chaque série validée, comparée à ce qui était prévu dans la séance. */
@@ -76,7 +82,14 @@
       const battus = beatenLabels(avant, records(type, [...passe, ...autres, { ...s, date: today }]));
       if (battus.length) pr = battus;
       act = a;
-      if (ex.repos_s > 0) repos(Date.now() + ex.repos_s * 1000);
+      const exos = a.template.exercices;
+      const suite = apresSerie(exos, idx, exos.map((e) => a.series.filter((x) => x.exercice_id === e.exercice_id).length), exos.map((e) => e.series.length));
+      if (suite.repos && ex.repos_s > 0) repos(Date.now() + ex.repos_s * 1000);
+      // Superset : on enchaîne sur l'exercice suivant (après le pop-up PR s'il y en a un).
+      if (suite.suivant != null && suite.suivant !== idx) {
+        allerA = exos[suite.suivant].exercice_id;
+        if (!battus.length) suivre();
+      }
     } catch (e) { erreur = frMessage(e); }
   }
 
@@ -90,6 +103,14 @@
     init(a);
   }
 
+  function suivre() {
+    const id = allerA;
+    allerA = null;
+    if (!id) return;
+    void setCurrent(id);
+    location.hash = `#/en-cours/${id}`;
+  }
+
   const prec = (k: number) => derniere.find((d) => d.numero === k + 1);
   const versListe = () => { setCurrent(null); location.hash = '#/en-cours'; };
 </script>
@@ -99,6 +120,10 @@
   {:else}<h1>Exercice</h1>{/if}</div>
 
 {#if ex}
+  {#if groupe.length > 1}
+    <p class="superset"><span class="chip">Superset</span>
+      {#each groupe as g, j}{#if j > 0}<span class="muted fl">→</span>{/if}<span class={{ ici: g.exercice_id === exoId }}>{g.exercice?.nom}</span>{/each}</p>
+  {/if}
   {#if !derniere.length}<p class="muted small" style="margin:0 0 8px">Première fois sur cet exercice</p>{/if}
   <div class="card">
     {#each valeurs as v, k}
@@ -106,6 +131,7 @@
         <span class="n">S{k + 1}</span>
         <span class="col">
           <SetFields type={ex.exercice!.type} value={v} n={k + 1} onchange={(nv) => (valeurs[k] = nv)} />
+          {#if ex.series[k]?.reps_max}<span class="prec">Visé {fmtReps(ex.series[k])} reps</span>{/if}
           {#if prec(k)}<span class="prec" data-testid={`prec-${k + 1}`}>Préc. {formatSet(ex.exercice!.type, prec(k)!)}</span>{/if}
         </span>
         <button class={{ valider: true, fait: faites.has(k + 1) }} data-verdict={verdicts.get(k + 1)} onclick={() => valider(k)} aria-label={`Valider S${k + 1}`}>✓</button>
@@ -130,10 +156,14 @@
 {/if}
 
 {#if info && ex?.exercice}<ExoInfo ex={ex.exercice} onclose={() => (info = false)} />{/if}
-{#if pr.length}<PrPopup labels={pr} onclose={() => (pr = [])} />{/if}
+{#if pr.length}<PrPopup labels={pr} onclose={() => { pr = []; suivre(); }} />{/if}
 
 <style>
   .serie { padding: 6px 0; }
+  .superset { margin: 0 0 10px; font-size: 14px; line-height: 1.6; }
+  .superset .chip { background: var(--accent2); color: var(--accent2-text); margin-right: 6px; }
+  .superset .ici { font-weight: 700; color: var(--accent); }
+  .superset .fl { margin: 0 6px; }
   .n { width: 28px; color: var(--muted); }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .prec { font-size: 12px; color: var(--muted); padding-left: 4px; }
