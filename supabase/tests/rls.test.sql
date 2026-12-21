@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(39);
+select plan(40);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -18,6 +18,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000c', 'c@x.fr', '{"invitation":"TEST2027"}');
 
 select is((select count(*)::int from public.profils), 3, 'un profil créé par inscription');
+select is((select theme from public.profils where id = '00000000-0000-0000-0000-00000000000c'), 'volcan', 'Volcan est le thème par défaut');
 select ok(public.check_invitation('TEST2027'), 'check_invitation vrai pour un code actif');
 select ok(not public.check_invitation('VIEUX'), 'check_invitation faux pour un code inactif');
 

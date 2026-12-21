@@ -6,7 +6,7 @@ séances avec les personnes qui nous suivent.
 
 **Étape 1 (cette version)** : comptes sur invitation, base commune de ~900 exercices, séances et
 programme de la semaine, séance en direct avec minuteur de repos (marche sans réseau), course à pied,
-fil d'activité et abonnements, Mon suivi avec calendrier, thèmes Marine / Volcan / Bonbon / Safran / Agrumes (l'icône suit le thème), import de
+fil d'activité et abonnements, Mon suivi avec calendrier, thèmes Volcan (défaut) / Lilas / Bonbon / Safran / Agrumes (l'icône suit le thème), import de
 l'ancienne app « App-Sport-and-Nutri ».
 À venir : nutrition (étape 2), espace coach (étape 3).
 

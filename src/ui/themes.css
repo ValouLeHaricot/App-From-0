@@ -1,15 +1,15 @@
-/* Marine : marine + lilas + rose */
-:root, [data-theme='marine'] {
-  --bg: #192A4F; --surface: #1F3461; --surface-2: #394C73; --text: #F5F5F2; --muted: #A3ABBA;
-  --accent: #B9A3E0; --accent-text: #15181D; --accent2: #E88ABD; --accent2-text: #15181D; --accent-soft: rgba(232, 138, 189, 0.2);
-  --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --border: #354870; --shadow: none;
-  color-scheme: dark;
-}
-/* Volcan : rouge + noir + jaune */
-[data-theme='volcan'] {
+/* Volcan (défaut) : rouge + noir + jaune */
+:root, [data-theme='volcan'] {
   --bg: #161618; --surface: #1C1C1E; --surface-2: #373739; --text: #F5F5F2; --muted: #A2A2A1;
   --accent: #E0501E; --accent-text: #FFFFFF; --accent2: #F5DE1A; --accent2-text: #15181D; --accent-soft: rgba(245, 222, 26, 0.2);
   --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --border: #323234; --shadow: none;
+  color-scheme: dark;
+}
+/* Lilas (clé « marine ») : gris anthracite + lilas + rose */
+[data-theme='marine'] {
+  --bg: #24262C; --surface: #2E3138; --surface-2: #3A3D45; --text: #F3F4F6; --muted: #A0A5B0;
+  --accent: #B9A3E0; --accent-text: #15181D; --accent2: #E88ABD; --accent2-text: #15181D; --accent-soft: rgba(232, 138, 189, 0.2);
+  --danger: #FF7A6B; --ok: #3DDC97; --period: #8A2E52; --border: #393C44; --shadow: none;
   color-scheme: dark;
 }
 /* Bonbon (Girly Birthday) : rose vif + rose poudré */
