@@ -1,5 +1,5 @@
 import { it, expect, vi, beforeEach } from 'vitest';
-import { clear } from 'idb-keyval';
+import { clear, keys } from 'idb-keyval';
 import { net, fakeModule } from './fakeSupabase';
 import type { Template } from '../../src/lib/types';
 
@@ -103,4 +103,53 @@ it("effacer les données locales vide la séance, la file et le cache", async ()
   expect(await get('cache:modeles')).toBeUndefined();
   const q = await import('../../src/offline/queue');
   expect(await q.pending()).toBe(0);
+});
+
+it('photo et commentaire ajoutés hors ligne partent au retour : fichier, puis ligne, puis commentaire', async () => {
+  net.online = false;
+  const a = await import('../../src/offline/active');
+  const act = await a.startSession(tpl);
+  const m = await a.addMedia('e1', new Blob(['x'], { type: 'image/jpeg' }), 'image');
+  await a.setNote('e1', 'Bonne forme');
+  await a.setNote('e1', 'Bonne forme, genou OK');
+  expect((await a.getActive())?.medias?.map((x) => x.id)).toEqual([m.id]);
+  expect((await a.getActive())?.notes).toEqual({ e1: 'Bonne forme, genou OK' });
+  net.online = true;
+  const q = await import('../../src/offline/queue');
+  await q.flush();
+  const up = net.calls.find((c) => c.table === 'storage:medias')!;
+  expect(up.op).toBe('upload');
+  expect((up.payload as { path: string }).path).toBe(`u1/${act.id}/${m.id}.jpg`);
+  const ordre = net.calls.map((c) => c.table);
+  expect(ordre.indexOf('storage:medias')).toBeLessThan(ordre.indexOf('medias'));
+  expect(net.calls.filter((c) => c.table === 'exos_notes').map((c) => (c.payload as { commentaire: string }).commentaire)).toEqual(['Bonne forme, genou OK']);
+  expect((await keys()).some((k) => String(k).startsWith('media:'))).toBe(false);
+});
+
+it('un média retiré avant envoi ne part jamais', async () => {
+  net.online = false;
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  const m = await a.addMedia('e1', new Blob(['x'], { type: 'video/mp4' }), 'video');
+  await a.removeMedia(m.id);
+  expect((await a.getActive())?.medias).toEqual([]);
+  net.online = true;
+  const q = await import('../../src/offline/queue');
+  await q.flush();
+  expect(net.calls.some((c) => c.table.startsWith('storage') || c.table === 'medias')).toBe(false);
+});
+
+it('terminer : on note si les médias sont partagés, seulement quand il y en a', async () => {
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  await a.finishSession(0, true, true);
+  const q = await import('../../src/offline/queue');
+  await q.flush();
+  expect(net.calls.filter((c) => c.table === 'seances_faites').at(-1)!.payload).not.toHaveProperty('medias_partages');
+  net.calls = [];
+  await a.startSession(tpl);
+  await a.setNote('e1', 'RAS');
+  await a.finishSession(0, true, true);
+  await q.flush();
+  expect(net.calls.filter((c) => c.table === 'seances_faites').at(-1)!.payload).toMatchObject({ partagee: true, medias_partages: true });
 });

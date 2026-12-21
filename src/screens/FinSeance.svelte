@@ -14,6 +14,8 @@
   let erreur = $state('');
   let gagnes = $state<number | null>(null);
   let nouveauGrade = $state<Grade | null>(null);
+  let questionMedias = $state(false);
+  let extras = $derived(!!(act?.medias?.length || Object.values(act?.notes ?? {}).some((t) => t.trim())));
 
   let nbExos = $derived(new Set((act?.series ?? []).map((s) => s.exercice_id)).size);
   let duree = $derived(act ? (Date.now() - new Date(act.debut).getTime()) / 1000 : 0);
@@ -43,9 +45,10 @@
     });
   });
 
-  async function terminer(partager: boolean) {
+  async function terminer(partager: boolean, medias = false) {
+    if (partager && extras && !questionMedias) { questionMedias = true; return; }
     envoi = true;
-    try { await finishSession(battus, partager); location.hash = '#/'; }
+    try { await finishSession(battus, partager, medias); location.hash = '#/'; }
     catch (e) { erreur = frMessage(e); envoi = false; }
   }
   async function abandonner() { await discardSession(); location.hash = '#/'; }
@@ -68,11 +71,21 @@
   {#if act.series.length}
     <h2>Partager sur mon fil ?</h2>
     <p class="muted small">Les personnes qui te suivent verront cette séance.</p>
+    {#if questionMedias}
+      <div class="card">
+        <p style="margin-top:0"><strong>Partager aussi tes photos, vidéos et commentaires ?</strong></p>
+        <div class="stack">
+          <button class="block" disabled={envoi} onclick={() => terminer(true, true)}>Oui, avec les médias</button>
+          <button class="ghost block" disabled={envoi} onclick={() => terminer(true, false)}>Sans les médias</button>
+        </div>
+      </div>
+    {:else}
     <div class="stack">
       <button class="block" disabled={envoi} onclick={() => terminer(true)}>Oui, partager</button>
       <button class="ghost block" disabled={envoi} onclick={() => terminer(false)}>Non, garder pour moi</button>
       <a class="btn ghost block" href="#/en-cours">Revenir à la séance</a>
     </div>
+    {/if}
   {:else}
     <p>Aucune série validée.</p>
     <div class="stack">

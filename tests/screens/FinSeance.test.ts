@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
 const act = {
   id: 's9', user_id: 'u1', template_id: 't1', nom: 'Pecs', debut: new Date().toISOString(), fin: null, partagee: false, exerciceCourant: null,
@@ -18,9 +18,27 @@ vi.mock('../../src/offline/cache', () => ({
 vi.mock('../../src/data/sessions', () => ({ listMySessions: vi.fn(async () => passees) }));
 
 import FinSeance from '../../src/screens/FinSeance.svelte';
+import { getActive, finishSession } from '../../src/offline/active';
 
 it('annonce les points gagnés et le nouveau grade', async () => {
   render(FinSeance);
   expect(await screen.findByText('+45 pts')).toBeInTheDocument();
   expect(await screen.findByText(/Nouveau grade : Argent/)).toBeInTheDocument();
+});
+
+it('avec photos ou commentaires : demande si on les partage aussi', async () => {
+  vi.mocked(getActive).mockResolvedValueOnce({ ...structuredClone(act), notes: { e1: 'Top' }, medias: [{ id: 'm1', exercice_id: 'e1', type: 'image', chemin: 'x' }] } as never);
+  render(FinSeance);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Oui, partager' }));
+  expect(await screen.findByText('Partager aussi tes photos, vidéos et commentaires ?')).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole('button', { name: 'Sans les médias' }));
+  await waitFor(() => expect(finishSession).toHaveBeenCalledWith(expect.any(Number), true, false));
+});
+
+it('sans médias : partage direct', async () => {
+  vi.mocked(finishSession).mockClear();
+  render(FinSeance);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Oui, partager' }));
+  await waitFor(() => expect(finishSession).toHaveBeenCalledWith(expect.any(Number), true, false));
+  expect(screen.queryByText(/Partager aussi/)).toBeNull();
 });
