@@ -24,6 +24,10 @@
   let envoi = $state(false);
   let ajoutEnCours = $state<string | null>(null);
   let grand = $state<string | null>(null);
+  let ouverts = $state<Record<string, boolean>>({});
+
+  // Ma séance : on ne déplie le commentaire et les médias que s'il y a déjà quelque chose, ou sur le bouton +.
+  const deplie = (exId: string) => !!ouverts[exId] || !!notes[exId] || medias.some((m) => m.exercice_id === exId);
 
   let mienne = $derived(!!data && data.session.user_id === $me?.id);
 
@@ -125,11 +129,14 @@
       <div class="series">
         {#each sets as x}<span class="serie"><i>S{x.numero}</i>{formatSet((data.exercices[exId]?.type ?? 'reps_poids') as ExerciseType, x)}</span>{/each}
       </div>
-      {#if mienne}
+      {#if mienne && !deplie(exId)}
+        <button class="ghost plus" onclick={() => (ouverts = { ...ouverts, [exId]: true })}
+          aria-label={`Ajouter un commentaire ou un média à ${data.exercices[exId]?.nom ?? 'l’exercice'}`}>＋</button>
+      {:else if mienne}
         <textarea rows="2" maxlength="1000" placeholder="Ajouter un commentaire…" aria-label={`Commentaire sur ${data.exercices[exId]?.nom ?? 'l’exercice'}`}
           value={notes[exId] ?? ''} onblur={(e) => noter(exId, e.currentTarget.value)}></textarea>
       {:else if notes[exId]}<p class="note">{notes[exId]}</p>{/if}
-      {#if medias.filter((m) => m.exercice_id === exId).length || mienne}
+      {#if medias.filter((m) => m.exercice_id === exId).length || (mienne && deplie(exId))}
         <div class="vignettes">
           {#each medias.filter((m) => m.exercice_id === exId) as m, i (m.id)}
             <span class="v">
@@ -200,6 +207,7 @@
   .serie { padding: 5px 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; font-weight: 600; }
   .serie i { font-style: normal; color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 12px; }
   textarea { margin-top: 10px; resize: vertical; }
+  .plus { margin-top: 10px; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
   .note { margin: 10px 0 4px; font-size: 14px; line-height: 1.4; }
   .vignettes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .v { position: relative; width: 92px; height: 92px; border-radius: 12px; overflow: hidden; background: var(--surface-2); }

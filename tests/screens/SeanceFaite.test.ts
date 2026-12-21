@@ -63,3 +63,16 @@ it('ma séance : ajouter une photo après coup et partager les médias', async (
   await fireEvent.click(screen.getByRole('button', { name: 'Partager aussi mes photos et commentaires' }));
   expect(setMediasShared).toHaveBeenCalledWith('s1', true);
 });
+
+it("ma séance : un exercice sans commentaire ni média n'affiche qu'un bouton +", async () => {
+  moi.v = 'u1';
+  const { sessionExtras } = await import('../../src/data/medias');
+  vi.mocked(sessionExtras).mockResolvedValueOnce({ notes: {}, medias: [] });
+  render(SeanceFaite, { id: 's1' });
+  const plus = await screen.findByRole('button', { name: 'Ajouter un commentaire ou un média à Développé couché' });
+  expect(screen.queryByLabelText('Commentaire sur Développé couché')).toBeNull();
+  expect(screen.queryByLabelText('Ajouter une photo ou une vidéo à Développé couché')).toBeNull();
+  await fireEvent.click(plus);
+  expect(screen.getByLabelText('Commentaire sur Développé couché')).toBeInTheDocument();
+  expect(screen.getByLabelText('Ajouter une photo ou une vidéo à Développé couché')).toBeInTheDocument();
+});
