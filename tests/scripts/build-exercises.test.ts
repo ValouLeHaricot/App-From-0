@@ -42,3 +42,20 @@ it("aucun texte libre lisible dans le SQL (l'éditeur de Supabase y cherche des 
   expect(sql.split('\n').filter((l) => l.startsWith('('))).toHaveLength(1);
   expect(decode(sql)).toContain("'Lift the bar from the floor, step into the rack. Caution: be careful.'");
 });
+
+it('base simplifiée : seulement les exos traduits, plus nos exos maison (kickback triceps poulie)', async () => {
+  const { gardes, EXTRAS } = await import('../../scripts/build-exercises');
+  const src = [{ ...base, id: 'A' }, { ...base, id: 'B' }];
+  const rows = gardes(src, { A: { nom: 'Aa', description: 'd' } });
+  expect(rows.map((r) => r.source_id)).toEqual(['fr-course', ...EXTRAS.map((e) => e.source_id), 'A']);
+  expect(EXTRAS.some((e) => e.nom === 'Kickback triceps à la poulie')).toBe(true);
+});
+
+it('migration : met à jour les exos gardés et archive les autres exos communs', async () => {
+  const { toMigrationSql } = await import('../../scripts/build-exercises');
+  const sql = toMigrationSql([toRow({ ...base, id: 'A' }, { nom: 'Aa', description: 'd' })]);
+  expect(sql).toContain('on conflict (source_id) do update set nom = excluded.nom');
+  expect(sql).toContain("archive = (createur is null and source_id <> all (array['A']::text[]))");
+  const motsCles = [...sql.matchAll(/\b(from|into|join|update)\s+(\w+)/gi)].map((m) => m[0].toLowerCase());
+  expect(motsCles.every((m) => m === 'into public' || m === 'update public' || m === 'update set')).toBe(true);
+});

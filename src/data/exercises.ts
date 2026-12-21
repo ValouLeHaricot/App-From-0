@@ -8,7 +8,8 @@ const COLS = 'id, nom, description, type, muscles, materiel, image_url, createur
 
 /** Exercices communs + les miens. Les exercices traduits (nom ≠ nom anglais) passent en premier. */
 export async function searchExercises(q: string, muscle?: string): Promise<Exercise[]> {
-  let req = supabase.from('exercices').select(COLS + ', nom_en').limit(50);
+  // Les exercices archivés (base simplifiée) restent lisibles dans les séances, mais ne sont plus proposés.
+  let req = supabase.from('exercices').select(COLS + ', nom_en').eq('archive', false).limit(50);
   const t = q.trim().replace(/[%,()]/g, ' ');
   if (t) req = req.or(`nom.ilike.%${t}%,nom_en.ilike.%${t}%`);
   if (muscle) req = req.contains('muscles', [muscle]);

@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(59);
+select plan(60);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -54,7 +54,8 @@ select is((select count(*)::int from public.seances_faites where id = '30000000-
 select is((select count(*)::int from public.seances_faites where id = '30000000-0000-0000-0000-0000000000c1'), 0, 'A ne voit pas la séance partagée de C (non suivi)');
 select is((select count(*)::int from public.series_faites where seance_id = '30000000-0000-0000-0000-0000000000b1'), 1, 'A voit les séries de la séance partagée de B');
 select is((select count(*)::int from public.series_faites where seance_id = '30000000-0000-0000-0000-0000000000b2'), 0, 'A ne voit pas les séries de la séance privée de B');
-select is((select count(*)::int from public.exercices), 2, 'A voit les exercices communs et les siens seulement');
+select is((select count(*)::int from public.exercices where source_id is null), 2, 'A voit les exercices communs et les siens seulement');
+select is((select count(*)::int from public.exercices where source_id = 'fr-kickback-triceps-poulie' and not archive), 1, 'la base simplifiée contient le kickback triceps à la poulie');
 select is((select count(*)::int from public.profils), 3, 'A voit les profils de tous les membres');
 select lives_ok($$ select id, prenom, photo_url from public.profils $$, 'A lit prénom et photo des membres');
 select throws_ok($$ select poids_depart from public.profils where id = '00000000-0000-0000-0000-00000000000b' $$, '42501', null, 'A ne lit pas le poids de B');

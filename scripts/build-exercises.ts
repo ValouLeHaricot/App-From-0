@@ -72,6 +72,31 @@ export const COURSE: ExerciseRow = {
   type: 'distance_duree', muscles: ['Quadriceps', 'Ischios', 'Mollets'], materiel: null, image_url: null,
 };
 
+/** Nos exercices maison, absents de free-exercise-db. */
+export const EXTRAS: ExerciseRow[] = [
+  { source_id: 'fr-kickback-triceps-poulie', nom: 'Kickback triceps à la poulie', nom_en: 'Cable Triceps Kickback',
+    description: "Penché en avant, coude collé au corps, tends le bras vers l'arrière avec la poignée de la poulie basse, puis reviens lentement.",
+    type: 'reps_poids', muscles: ['Triceps'], materiel: 'Poulie', image_url: null },
+];
+
+/** Base simplifiée : la course, nos exos maison et les exercices classiques traduits en français. */
+export function gardes(src: FreeExercise[], fr: Record<string, FrEntry>): ExerciseRow[] {
+  return [COURSE, ...EXTRAS, ...src.filter((s) => fr[s.id]).map((s) => toRow(s, fr[s.id]))];
+}
+
+/** Migration : met à jour les exercices gardés (noms français) et archive les autres exercices communs. */
+export function toMigrationSql(rows: ExerciseRow[]): string {
+  const values = rows.map((r) =>
+    `(${q(r.source_id)}, ${t64(r.nom)}, ${t64(r.nom_en)}, ${t64(r.description)}, ${q(r.type)}, ${arr(r.muscles)}, ${q(r.materiel)}, ${q(r.image_url)})`);
+  const ids = `array[${rows.map((r) => q(r.source_id)).join(', ')}]::text[]`;
+  return `insert into public.exercices (source_id, nom, nom_en, description, type, muscles, materiel, image_url) values
+${values.join(',\n')}
+on conflict (source_id) do update set nom = excluded.nom, nom_en = excluded.nom_en, description = excluded.description,
+  type = excluded.type, muscles = excluded.muscles, materiel = excluded.materiel, image_url = excluded.image_url;
+update public.exercices set archive = (createur is null and source_id <> all (${ids}));
+`;
+}
+
 async function main() {
   const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
   const fr: Record<string, FrEntry> = JSON.parse(readFileSync(new URL('./exercices-fr.json', import.meta.url), 'utf8'));
@@ -80,10 +105,11 @@ async function main() {
   const src: FreeExercise[] = await res.json();
   const unknown = Object.keys(fr).filter((id) => !src.some((s) => s.id === id));
   if (unknown.length) throw new Error(`Traductions sans exercice source : ${unknown.join(', ')}`);
-  const rows = [COURSE, ...src.map((s) => toRow(s, fr[s.id]))];
+  const rows = gardes(src, fr);
   mkdirSync(new URL('../supabase/seed/', import.meta.url), { recursive: true });
   writeFileSync(new URL('../supabase/seed/exercices.sql', import.meta.url), toSql(rows));
-  console.log(`${rows.length} exercices écrits (${Object.keys(fr).length + 1} en français).`);
+  if (process.argv.includes('--migration')) writeFileSync(new URL('./exercices-migration.sql', import.meta.url), toMigrationSql(rows));
+  console.log(`${rows.length} exercices écrits.`);
 }
 
 if (process.argv[1]?.endsWith('build-exercises.ts')) main().catch((e) => { console.error(e); process.exit(1); });
