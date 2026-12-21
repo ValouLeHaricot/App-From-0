@@ -22,7 +22,7 @@
     {/each}
   </div>
 {:else}
-  <p class="muted">Pas encore de record : fais une séance avec cet exercice.</p>
+  <p class="muted">Pas encore de record.</p>
 {/if}
 
 <style>

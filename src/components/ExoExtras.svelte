@@ -14,9 +14,10 @@
   let urls = $state<Record<string, string>>({});
   let erreur = $state('');
   let envoi = $state(false);
+  let ouvert = $state(false);
 
   // Repart des valeurs de la séance quand on change d'exercice (pas à chaque rafraîchissement de l'écran).
-  $effect(() => { void exoId; untrack(() => { liste = [...medias]; texte = note; }); });
+  $effect(() => { void exoId; untrack(() => { liste = [...medias]; texte = note; ouvert = !!note || medias.length > 0; }); });
 
   // Aperçu : le fichier encore dans l'appareil, sinon un lien temporaire vers le stockage.
   $effect(() => {
@@ -55,8 +56,11 @@
   function enregistrer() { if (texte !== note) void setNote(exoId, texte); }
 </script>
 
+{#if !ouvert}
+  <button class="ghost plus" onclick={() => (ouvert = true)} aria-label="Ajouter un commentaire ou un média">＋</button>
+{:else}
 <div class="card">
-  <textarea aria-label="Commentaire" placeholder="Commentaire (sensations, réglages, douleur…)" rows="2" maxlength="1000"
+  <textarea aria-label="Commentaire" placeholder="Commentaire…" rows="2" maxlength="1000"
     bind:value={texte} onblur={enregistrer}></textarea>
   {#if liste.length}
     <div class="vignettes">
@@ -75,11 +79,12 @@
     {envoi ? 'Préparation…' : '📷 Photo / vidéo'}
     <input type="file" accept="image/*,video/*" multiple aria-label="Ajouter une photo ou une vidéo" onchange={choisir} />
   </label>
-  <p class="muted small" style="margin:6px 0 0">Vidéos : 15 s maximum. Tu choisiras de les partager ou non à la fin.</p>
   {#if erreur}<p class="error">{erreur}</p>{/if}
 </div>
+{/if}
 
 <style>
+  .plus { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
   textarea { resize: vertical; min-height: 56px; }
   .vignettes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .v { position: relative; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; background: var(--surface-2); }

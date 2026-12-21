@@ -81,7 +81,6 @@
 </script>
 
 <div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Règles</h1></div>
-<p class="muted small">Visible par toi seule.</p>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
 {#if charge}

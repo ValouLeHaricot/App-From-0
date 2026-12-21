@@ -22,7 +22,6 @@
 </script>
 
 <div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Programme de la semaine</h1></div>
-<p class="muted small">La séance du jour s'affiche sur l'accueil.</p>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <div class="card">
   {#each JOURS as j, i}

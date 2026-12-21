@@ -92,7 +92,6 @@
       <a class="btn block" href={`#/activite/${autre.cle}`}>Reprendre {autre.nom}</a></div>
   {:else if !active}
     <div class="card hero"><span class="em" aria-hidden="true">{sport.emoji}</span>
-      <p class="muted">Le chrono tourne même si tu fermes l'app. Tu pourras corriger les heures à la fin.</p>
       <button class="block go" onclick={demarrer}>Démarrer</button></div>
   {:else if !fini}
     <div class="card hero"><span class="em" aria-hidden="true">{sport.emoji}</span>

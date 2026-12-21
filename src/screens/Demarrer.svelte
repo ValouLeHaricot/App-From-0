@@ -57,7 +57,6 @@
   {#if charge}<p class="muted">Aucune séance. <a href="#/seances/nouvelle">Crée ta première séance</a>.</p>{/if}
 {/each}
 <a class="btn ghost block" href="#/activites">Autres activités</a>
-<p class="muted small center">Course, natation, randonnée, équitation, ski…</p>
 
 <style>
   .item { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; color: var(--text); font-weight: normal; }

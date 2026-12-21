@@ -128,7 +128,6 @@
   <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
     <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
   <MonthCalendar {year} {month0} seances={planMois.jours} regles={new Set()} emojis={planMois.emojis} selected={jourChoisi} onpick={ouvrir} />
-  <p class="muted small" style="margin:8px 0 0">Touche un jour pour choisir sa séance : c'est ton programme.</p>
 </div>
 <div class="row duo"><a class="btn" href="#/seances/nouvelle">＋ Nouvelle séance</a>
   <a class="btn ghost" href="#/exercices">Liste d'exercices</a></div>

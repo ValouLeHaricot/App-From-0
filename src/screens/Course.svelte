@@ -99,7 +99,6 @@
   </div>
   {#if erreur}<p class="error" role="alert">{erreur}</p>{/if}
   <button class="block" disabled={envoi} onclick={enregistrer}>{course ? 'Enregistrer la course' : "Enregistrer l'activité"}</button>
-  <p class="muted small center">Saisie à la main : le suivi GPS n'est pas possible dans une app web écran verrouillé.</p>
 {/if}
 
 <style>
