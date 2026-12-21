@@ -25,6 +25,7 @@
   let ajoutEnCours = $state<string | null>(null);
   let grand = $state<string | null>(null);
   let ouverts = $state<Record<string, boolean>>({});
+  let ecrire = $state(false);
 
   // Ma séance : on ne déplie le commentaire et les médias que s'il y a déjà quelque chose, ou sur le bouton +.
   const deplie = (exId: string) => !!ouverts[exId] || !!notes[exId] || medias.some((m) => m.exercice_id === exId);
@@ -168,22 +169,26 @@
     </div>
   {/if}
 
-  <h2>Messages</h2>
-  <section class="card">
-    {#each messages as m (m.id)}
-      <div class="message">
-        <Avatar prenom={m.auteur.prenom} photo={m.auteur.photo_url} />
-        <span class="bulle"><span class="row between"><strong>{m.auteur.id === $me?.id ? 'Moi' : m.auteur.prenom}</strong><span class="muted small">{court(m.cree_le)}</span></span>
-          <span>{m.texte}</span></span>
-        {#if mienne || m.auteur.id === $me?.id}<button class="icon x2" onclick={() => effacer(m)} aria-label="Effacer le message">✕</button>{/if}
+  {#if messages.length || ecrire}
+    <h2>Messages</h2>
+    <section class="card">
+      {#each messages as m (m.id)}
+        <div class="message">
+          <Avatar prenom={m.auteur.prenom} photo={m.auteur.photo_url} />
+          <span class="bulle"><span class="row between"><strong>{m.auteur.id === $me?.id ? 'Moi' : m.auteur.prenom}</strong><span class="muted small">{court(m.cree_le)}</span></span>
+            <span>{m.texte}</span></span>
+          {#if mienne || m.auteur.id === $me?.id}<button class="icon x2" onclick={() => effacer(m)} aria-label="Effacer le message">✕</button>{/if}
+        </div>
+      {/each}
+      <div class="row ecrire">
+        <input placeholder="Écrire un message…" aria-label="Écrire un message" maxlength="500" bind:value={nouveau}
+          onkeydown={(e) => e.key === 'Enter' && envoyer()} />
+        <button onclick={envoyer} disabled={envoi || !nouveau.trim()}>Envoyer</button>
       </div>
-    {:else}<p class="muted small" style="margin-top:0">Pas encore de message. Lance la conversation !</p>{/each}
-    <div class="row ecrire">
-      <input placeholder="Écrire un message…" aria-label="Écrire un message" maxlength="500" bind:value={nouveau}
-        onkeydown={(e) => e.key === 'Enter' && envoyer()} />
-      <button onclick={envoyer} disabled={envoi || !nouveau.trim()}>Envoyer</button>
-    </div>
-  </section>
+    </section>
+  {:else}
+    <button class="ghost ecrire-plus" onclick={() => (ecrire = true)} aria-label="Écrire un message">＋ Message</button>
+  {/if}
 
   {#if grand}
     <button class="plein" onclick={() => (grand = null)} aria-label="Fermer la photo"><img src={grand} alt="" /></button>
@@ -221,6 +226,7 @@
   .bulle strong { font-family: inherit; font-size: 14px !important; }
   .x2 { padding: 4px 8px; font-size: 12px; }
   .ecrire { margin-top: 4px; }
+  .ecrire-plus { margin-top: 14px; }
   .ecrire input { flex: 1; min-width: 0; }
   .plein { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .9); padding: 16px; border-radius: 0; display: grid; place-items: center; }
   .plein img { max-width: 100%; max-height: 100%; border-radius: 12px; }

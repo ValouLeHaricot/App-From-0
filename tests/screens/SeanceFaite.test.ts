@@ -76,3 +76,14 @@ it("ma séance : un exercice sans commentaire ni média n'affiche qu'un bouton +
   expect(screen.getByLabelText('Commentaire sur Développé couché')).toBeInTheDocument();
   expect(screen.getByLabelText('Ajouter une photo ou une vidéo à Développé couché')).toBeInTheDocument();
 });
+
+it('sans message : juste un bouton + pour écrire', async () => {
+  const { listMessages } = await import('../../src/data/social');
+  vi.mocked(listMessages).mockResolvedValueOnce([]);
+  render(SeanceFaite, { id: 's1' });
+  const plus = await screen.findByRole('button', { name: 'Écrire un message' });
+  expect(screen.queryByText(/Pas encore de message/)).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Écrire un message' })).toBeNull();
+  await fireEvent.click(plus);
+  expect(screen.getByRole('textbox', { name: 'Écrire un message' })).toBeInTheDocument();
+});
