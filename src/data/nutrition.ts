@@ -1,5 +1,6 @@
 import { supabase, must, myId } from '../lib/supabase';
 import type { Aliment, EntreeRepas } from '../lib/types';
+import { depuisOff } from '../domain/off';
 
 const ALI = 'id, nom, marque, code, source, kcal, proteines, glucides, lipides, createur';
 const REP = 'id, jour, moment, aliment_id, nom, grammes, kcal, proteines, glucides, lipides';
@@ -22,7 +23,7 @@ export async function searchAliments(q: string): Promise<Aliment[]> {
     .slice(0, 30);
 }
 
-export async function createAliment(a: Pick<Aliment, 'nom' | 'marque' | 'kcal' | 'proteines' | 'glucides' | 'lipides'>): Promise<Aliment> {
+export async function createAliment(a: Pick<Aliment, 'nom' | 'marque' | 'kcal' | 'proteines' | 'glucides' | 'lipides'> & { code?: string | null }): Promise<Aliment> {
   return nombres(must(await supabase.from('aliments').insert({ ...a, source: 'perso', createur: await myId() }).select(ALI).single()) as Aliment);
 }
 
@@ -41,4 +42,25 @@ export async function updateRepas(e: EntreeRepas): Promise<void> {
 
 export async function deleteRepas(id: string): Promise<void> {
   must(await supabase.from('repas').delete().eq('id', id));
+}
+
+async function parCode(code: string): Promise<Aliment | null> {
+  const r = must(await supabase.from('aliments').select(ALI).eq('code', code).maybeSingle()) as Aliment | null;
+  return r ? nombres(r) : null;
+}
+
+/**
+ * Produit scanné : d'abord la bibliothèque (déjà scanné par un membre), sinon Open Food Facts,
+ * qu'on enregistre dans la bibliothèque pour la prochaine fois. null si le produit est inconnu.
+ */
+export async function alimentParCode(code: string): Promise<Aliment | null> {
+  const deja = await parCode(code);
+  if (deja) return deja;
+  const rep = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_fr,brands,nutriments`);
+  if (!rep.ok) return null;
+  const off = depuisOff(await rep.json(), code);
+  if (!off) return null;
+  const ins = await supabase.from('aliments').insert({ ...off, source: 'off', createur: await myId() }).select(ALI).single();
+  if (ins.error?.code === '23505') return parCode(code); // un autre membre vient de l'ajouter
+  return nombres(must(ins) as Aliment);
 }
