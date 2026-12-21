@@ -89,8 +89,15 @@ it('ma séance : un commentaire existant se lit comme un texte, sans case vide e
   expect(screen.getByLabelText('Commentaire sur Développé couché')).toHaveValue('Charge facile');
 });
 
-it('sans message : juste un bouton + pour écrire', async () => {
-  const { listMessages } = await import('../../src/data/social');
+it("la séance de quelqu'un d'autre : le champ pour écrire est déjà là, même sans message", async () => {
+  vi.mocked(listMessages).mockResolvedValueOnce([]);
+  render(SeanceFaite, { id: 's1' });
+  expect(await screen.findByRole('textbox', { name: 'Écrire un message' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Écrire un message' })).toBeNull();
+});
+
+it('ma séance sans message : juste un bouton + pour écrire', async () => {
+  moi.v = 'u1';
   vi.mocked(listMessages).mockResolvedValueOnce([]);
   render(SeanceFaite, { id: 's1' });
   const plus = await screen.findByRole('button', { name: 'Écrire un message' });

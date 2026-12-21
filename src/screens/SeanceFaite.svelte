@@ -171,7 +171,7 @@
     </div>
   {/if}
 
-  {#if messages.length || ecrire}
+  {#if messages.length || ecrire || !mienne}
     <h2>Messages</h2>
     <section class="card">
       {#each messages as m (m.id)}
