@@ -105,3 +105,12 @@ it('séance du jour : une exception du calendrier remplace le programme', async 
   expect(await screen.findByText('Dos · À faire')).toBeInTheDocument();
   vi.useRealTimers();
 });
+
+it("activité prévue aujourd'hui : la tuile l'affiche et l'ouvre", async () => {
+  ctx.ex = new Map([['2026-12-20', 'act:natation']]);
+  render(Accueil);
+  expect(await screen.findByText('🏊 Natation · À faire')).toBeInTheDocument();
+  await fireEvent.click(screen.getByText('🏊 Natation · À faire'));
+  expect(location.hash).toBe('#/activite/natation');
+  vi.useRealTimers();
+});

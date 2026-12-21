@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(68);
+select plan(71);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -167,6 +167,11 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 
 -- Les activités ne sont plus proposées comme exercices (0015)
 select is((select count(*)::int from public.exercices where archive = false and source_id in ('fr-course', 'fr-natation', 'fr-randonnee', 'fr-equitation', 'fr-ski')), 0, 'les activités sont hors de la liste d''exercices');
+
+-- Planning : activités et récurrences (0016)
+select lives_ok($$ insert into public.programme_dates (date, activite, serie) values ('2027-01-05', 'natation', '50000000-0000-0000-0000-000000000001'), ('2027-01-12', 'natation', '50000000-0000-0000-0000-000000000001') $$, 'A planifie une récurrence de natation');
+select throws_ok($$ insert into public.programme_dates (date, activite) values ('2027-01-19', 'parapente') $$, '23514', null, 'activité inconnue refusée');
+select lives_ok($$ delete from public.programme_dates where serie = '50000000-0000-0000-0000-000000000001' $$, 'A supprime toute la récurrence');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

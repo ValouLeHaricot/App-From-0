@@ -3,6 +3,7 @@
   import { getActive, startSession, discardSession, type ActiveSession } from '../offline/active';
   import { getActivite } from '../offline/activite';
   import { sportDeCle, type Sport } from '../domain/sports';
+  import { activiteDuPlan } from '../domain/plan';
   import { plannedTemplateId } from '../domain/week';
   import { formatTarget } from '../domain/format';
   import { frMessage } from '../lib/errors';
@@ -12,6 +13,7 @@
   let duJour = $state<string | null>(null);
   let act = $state<ActiveSession | null>(null);
   let sportEnCours = $state<Sport | null>(null);
+  let sportDuJour = $derived(activiteDuPlan(duJour));
   let erreur = $state('');
   let charge = $state(false);
 
@@ -39,6 +41,9 @@
 {/if}
 {#if sportEnCours}
   <a class="btn block" href={`#/activite/${sportEnCours.cle}`}>▶ Reprendre {sportEnCours.emoji} {sportEnCours.nom}</a>
+{/if}
+{#if sportDuJour && !sportEnCours}
+  <a class="btn block" href={`#/activite/${sportDuJour.cle}`}>Aujourd'hui : {sportDuJour.emoji} {sportDuJour.nom} ▶</a>
 {/if}
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <h2>Mes séances</h2>

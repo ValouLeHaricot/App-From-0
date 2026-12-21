@@ -10,8 +10,11 @@
   import { frMessage } from '../lib/errors';
   import FeedCard from '../components/FeedCard.svelte';
   import type { Template } from '../lib/types';
+  import { activiteDuPlan } from '../domain/plan';
+  import type { Sport } from '../domain/sports';
 
   let duJour = $state<Template | null>(null);
+  let sportDuJour = $state<Sport | null>(null);
   let statut = $state<'À faire' | 'Terminée' | null>(null);
   let pret = $state(false);
   let act = $state<ActiveSession | null>(null);
@@ -32,10 +35,12 @@
       const [prog, tpls, ex] = await Promise.all([loadProgram(), loadTemplates(), loadProgramDates().catch(() => new Map<string, string | null>())]);
       const id = plannedTemplateId(prog, ex, new Date());
       duJour = tpls.find((t) => t.id === id) ?? null;
-      if (duJour) {
+      sportDuJour = activiteDuPlan(id);
+      if (duJour || sportDuJour) {
         const today = isoDay(new Date());
         const faites = await listMySessions().catch(() => []);
-        statut = faites.some((s) => s.template_id === duJour!.id && isoDay(new Date(s.debut)) === today) ? 'Terminée' : 'À faire';
+        const fait = (s: { template_id: string | null; nom?: string }) => (duJour ? s.template_id === duJour.id : s.nom === sportDuJour!.nom);
+        statut = faites.some((s) => fait(s) && isoDay(new Date(s.debut)) === today) ? 'Terminée' : 'À faire';
       }
     } catch { duJour = null; }
     pret = true;
@@ -67,6 +72,7 @@
 
   async function lancer() {
     if (act) { location.hash = '#/en-cours'; return; }
+    if (sportDuJour) { location.hash = `#/activite/${sportDuJour.cle}`; return; }
     if (!duJour) { location.hash = '#/demarrer'; return; }
     await startSession(duJour);
     location.hash = '#/en-cours';
@@ -140,7 +146,8 @@
     <span class="muted small">{act ? 'En cours' : 'Séance du jour'}</span>
     {#if act}<strong>{act.nom}</strong><span class="muted small">Reprendre ▶</span>
     {:else if pret}
-      {#if duJour}<strong>{duJour.nom} · {statut}</strong><span class="muted small">{statut === 'À faire' ? 'Démarrer ▶' : 'Bravo ✓'}</span>
+      {#if sportDuJour}<strong>{sportDuJour.emoji} {sportDuJour.nom} · {statut}</strong><span class="muted small">{statut === 'À faire' ? 'Démarrer ▶' : 'Bravo ✓'}</span>
+      {:else if duJour}<strong>{duJour.nom} · {statut}</strong><span class="muted small">{statut === 'À faire' ? 'Démarrer ▶' : 'Bravo ✓'}</span>
       {:else}<strong>Repos</strong><span class="muted small">Aucune séance prévue</span>{/if}
     {/if}
   </button>
