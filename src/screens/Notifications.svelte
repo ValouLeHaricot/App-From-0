@@ -1,0 +1,53 @@
+<script lang="ts">
+  import { listNotifications, notifsVues, marquerNotifsVues, type Notif } from '../data/social';
+  import { frDate } from '../domain/week';
+  import { frMessage } from '../lib/errors';
+  import Avatar from '../components/Avatar.svelte';
+
+  let liste = $state<Notif[]>([]);
+  let charge = $state(false);
+  let erreur = $state('');
+  const vues = notifsVues();
+
+  $effect(() => {
+    listNotifications()
+      .then((n) => { liste = n; marquerNotifsVues(); })
+      .catch((e) => (erreur = frMessage(e)))
+      .finally(() => (charge = true));
+  });
+
+  function quand(iso: string): string {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 60) return `il y a ${Math.max(1, m)} min`;
+    if (m < 24 * 60) return `il y a ${Math.round(m / 60)} h`;
+    return frDate(iso);
+  }
+</script>
+
+<div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button><h1>Notifications</h1></div>
+{#if erreur}<p class="error">{erreur}</p>{/if}
+
+{#each liste as n (n.id)}
+  <div class={{ card: true, notif: true }} data-nouveau={n.date > vues ? '' : undefined}>
+    <Avatar prenom={n.auteur.prenom} photo={n.auteur.photo_url} />
+    {#if n.kind === 'message'}
+      <a class="txt" href={`#/historique/${n.seance_id}`}>
+        <span><strong>{n.auteur.prenom}</strong> a écrit sur {n.seance_nom}</span>
+        <span class="cite">« {n.texte} »</span>
+        <span class="muted small">{quand(n.date)}</span>
+      </a>
+    {:else}
+      <span class="txt"><span><strong>{n.auteur.prenom}</strong> te suit maintenant</span><span class="muted small">{quand(n.date)}</span></span>
+    {/if}
+  </div>
+{:else}
+  {#if charge && !erreur}<div class="card center"><p class="muted">Rien de nouveau pour l'instant.</p></div>{/if}
+{/each}
+
+<style>
+  .notif { display: flex; gap: 12px; align-items: flex-start; }
+  .notif[data-nouveau] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; color: var(--text); text-decoration: none; }
+  .txt strong { font-family: inherit; font-size: inherit; }
+  .cite { color: var(--muted); overflow-wrap: anywhere; }
+</style>

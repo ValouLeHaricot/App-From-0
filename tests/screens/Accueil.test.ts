@@ -11,7 +11,12 @@ vi.mock('../../src/offline/cache', () => ({
 }));
 vi.mock('../../src/data/sessions', () => ({ listMySessions: vi.fn(async () => ctx.done) }));
 vi.mock('../../src/offline/active', () => ({ getActive: vi.fn(async () => null), startSession: vi.fn() }));
-vi.mock('../../src/data/social', () => ({ feed: vi.fn(async () => []), myFollows: vi.fn(async () => new Set()), follow: vi.fn(), unfollow: vi.fn() }));
+vi.mock('../../src/data/social', () => ({
+  feed: vi.fn(async () => []), myFollows: vi.fn(async () => new Set()), follow: vi.fn(), unfollow: vi.fn(),
+  memberPoints: vi.fn(async () => new Map([['u1', 450]])),
+  listNotifications: vi.fn(async () => [{ kind: 'abonne', id: 'a', date: '2026-12-20T08:00:00Z' }, { kind: 'abonne', id: 'b', date: '2026-12-20T07:00:00Z' }]),
+  nonLues: vi.fn((n: unknown[]) => n.length),
+}));
 
 import Accueil from '../../src/screens/Accueil.svelte';
 import { feed } from '../../src/data/social';
@@ -66,4 +71,24 @@ it('en scrollant, « Bonjour » devient une barre de verre qui remonte et actual
   expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   await waitFor(() => expect(vi.mocked(feed).mock.calls.length).toBe(appels + 1));
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+});
+
+it('grade sous « Bonjour » et cloche des notifications à côté des membres', async () => {
+  vi.useRealTimers();
+  render(Accueil);
+  expect(await screen.findByText('Argent')).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Notifications (2 non lues)' })).toHaveAttribute('href', '#/notifications');
+});
+
+it('tirer vers le bas en haut de page recharge le fil, sans symbole ↻', async () => {
+  vi.useRealTimers();
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  render(Accueil);
+  await screen.findByText('Bonjour Jade');
+  expect(screen.queryByText('↻')).toBeNull();
+  const avant = vi.mocked(feed).mock.calls.length;
+  await fireEvent.touchStart(window, { touches: [{ clientY: 100 }] });
+  await fireEvent.touchMove(window, { touches: [{ clientY: 260 }] });
+  await fireEvent.touchEnd(window, { changedTouches: [{ clientY: 260 }] });
+  await waitFor(() => expect(vi.mocked(feed).mock.calls.length).toBe(avant + 1));
 });

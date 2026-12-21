@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(47);
+select plan(54);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -119,6 +119,21 @@ select lives_ok($$ insert into public.medias (id, seance_id, exercice_id, chemin
   'A ajoute une vidéo à sa séance');
 select throws_ok($$ insert into storage.objects (bucket_id, name) values ('medias', '00000000-0000-0000-0000-00000000000b/pirate.jpg') $$,
   '42501', null, 'A ne peut pas déposer un fichier dans le dossier de B');
+
+-- Messages sur les activités et points des membres (0009)
+select lives_ok($$ insert into public.commentaires (seance_id, texte) values ('30000000-0000-0000-0000-0000000000b1', 'Bravo !') $$, 'A commente la séance partagée de B');
+select throws_ok($$ insert into public.commentaires (seance_id, texte) values ('30000000-0000-0000-0000-0000000000b2', 'Coucou') $$, '42501', null, 'A ne peut pas commenter une séance privée');
+select throws_ok($$ insert into public.commentaires (seance_id, texte) values ('30000000-0000-0000-0000-0000000000c1', 'Coucou') $$, '42501', null, 'A ne peut pas commenter la séance de quelqu''un qu''il ne suit pas');
+select throws_ok($$ insert into public.commentaires (seance_id, user_id, texte) values ('30000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', 'Faux') $$, '42501', null, 'A ne peut pas écrire au nom de B');
+reset role;
+update public.seances_faites set fin = now(), records_battus = 2 where id = '30000000-0000-0000-0000-0000000000b1';
+update public.seances_faites set fin = now() where id = '30000000-0000-0000-0000-0000000000b2';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.commentaires), 1, 'B voit le message de A sur sa séance');
+select lives_ok($$ delete from public.commentaires where seance_id = '30000000-0000-0000-0000-0000000000b1' $$, 'B peut effacer un message sur sa séance');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select points from public.points_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 70, 'points de B : 2 séances × 25 + 2 records × 10');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

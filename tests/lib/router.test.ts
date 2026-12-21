@@ -20,3 +20,8 @@ describe('parseRoute', () => {
     expect(parseRoute('#/exercices')).toEqual({ name: 'exercices', params: {} });
   });
 });
+
+it('route des notifications', async () => {
+  const { parseRoute } = await import('../../src/lib/router');
+  expect(parseRoute('#/notifications').name).toBe('notifications');
+});

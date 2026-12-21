@@ -3,7 +3,8 @@
   import { loadProgram, loadTemplates } from '../offline/cache';
   import { listMySessions } from '../data/sessions';
   import { getActive, startSession, type ActiveSession } from '../offline/active';
-  import { feed, myFollows, follow, unfollow, type FeedItem } from '../data/social';
+  import { feed, myFollows, follow, unfollow, memberPoints, listNotifications, nonLues, type FeedItem } from '../data/social';
+  import GradeBadge from '../components/GradeBadge.svelte';
   import { rejected, clearRejected } from '../offline/queue';
   import { todayTemplateId, isoDay } from '../domain/week';
   import { frMessage } from '../lib/errors';
@@ -22,6 +23,9 @@
   let refus = $state(0);
   let compacte = $state(false);
   let actualise = $state(false);
+  let mesPoints = $state<number | null>(null);
+  let notifs = $state(0);
+  let tirage = $state(0); // distance tirée vers le bas (px), pour l'actualisation
 
   async function chargerJour() {
     try {
@@ -52,7 +56,14 @@
     chargerFil();
     getActive().then((a) => (act = a));
     rejected().then((n) => (refus = n)).catch(() => undefined);
+    chargerSocial();
   });
+
+  function chargerSocial() {
+    const id = $me?.id;
+    if (id) memberPoints([id]).then((m) => (mesPoints = m.get(id) ?? 0)).catch(() => undefined);
+    listNotifications().then((n) => (notifs = nonLues(n))).catch(() => undefined);
+  }
 
   async function lancer() {
     if (act) { location.hash = '#/en-cours'; return; }
@@ -61,13 +72,29 @@
     location.hash = '#/en-cours';
   }
 
+  async function actualiser() {
+    if (actualise) return;
+    actualise = true;
+    erreur = '';
+    chargerSocial();
+    await Promise.all([chargerJour(), chargerFil()]);
+    actualise = false;
+  }
+
   /** Barre de verre : remonte en haut et recharge l'accueil. */
   async function remonter() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    actualise = true;
-    erreur = '';
-    await Promise.all([chargerJour(), chargerFil()]);
-    actualise = false;
+    await actualiser();
+  }
+
+  // Tirer vers le bas quand on est déjà en haut de page : recharge (comme dans les apps natives).
+  const SEUIL = 80;
+  let depart: number | null = null;
+  function debut(e: TouchEvent) { depart = window.scrollY <= 0 ? e.touches[0].clientY : null; tirage = 0; }
+  function bouge(e: TouchEvent) { if (depart != null) tirage = Math.max(0, Math.min(140, (e.touches[0].clientY - depart) * 0.6)); }
+  function fin() {
+    if (depart != null && tirage >= SEUIL * 0.6) void actualiser();
+    depart = null; tirage = 0;
   }
 
   async function basculer(id: string) {
@@ -79,16 +106,31 @@
   }
 </script>
 
-<svelte:window onscroll={() => (compacte = window.scrollY > 70)} />
+<svelte:window onscroll={() => (compacte = window.scrollY > 70)} ontouchstart={debut} ontouchmove={bouge} ontouchend={fin} />
 
-<div class="row between"><h1>Bonjour {$me?.prenom}</h1><a href="#/membres" class="btn ghost" aria-label="Membres">👥</a></div>
+{#if tirage > 0 || actualise}
+  <div class="tirage" style={`height:${actualise ? 44 : tirage}px`} aria-hidden="true"><span class={{ rond: true, tourne: actualise }}
+    style={`transform:rotate(${tirage * 3}deg)`}></span></div>
+{/if}
+
+{#snippet boutons(petit: boolean)}
+  <span class="icones">
+    <a href="#/notifications" class={petit ? 'rond-btn' : 'btn ghost'} aria-label={notifs ? `Notifications (${notifs} non lues)` : 'Notifications'}>🔔{#if notifs}<span class="pastille">{notifs > 9 ? '9+' : notifs}</span>{/if}</a>
+    <a href="#/membres" class={petit ? 'rond-btn' : 'btn ghost'} aria-label="Membres">👥</a>
+  </span>
+{/snippet}
+
+<div class="row between">
+  <span class="salut"><h1>Bonjour {$me?.prenom}</h1><GradeBadge pts={mesPoints} /></span>
+  {@render boutons(false)}
+</div>
 
 {#if compacte}
   <div class="barre glass">
     <button class="haut" onclick={remonter} aria-label="Remonter et actualiser">
-      <strong>Bonjour {$me?.prenom}</strong><span class={{ maj: true, tourne: actualise }} aria-hidden="true">↻</span>
+      <strong>Bonjour {$me?.prenom}</strong><GradeBadge pts={mesPoints} />
     </button>
-    <a href="#/membres" class="membres" aria-label="Membres">👥</a>
+    {@render boutons(true)}
   </div>
 {/if}
 
@@ -129,11 +171,18 @@
   .haut { all: unset; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; height: 38px; }
   .haut strong { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; font-weight: 800; text-transform: uppercase;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .maj { color: var(--muted); font-size: 18px; }
-  .maj.tourne { animation: tourne .8s linear infinite; display: inline-block; }
-  .membres { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; text-decoration: none;
+  .salut { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .salut h1 { margin-bottom: 0; }
+  .icones { display: flex; gap: 8px; align-items: center; }
+  .icones a { position: relative; text-decoration: none; }
+  .rond-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
     background: color-mix(in srgb, var(--text) 10%, transparent); }
+  .pastille { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+    background: var(--accent); color: var(--accent-text); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .tirage { display: grid; place-items: center; overflow: hidden; transition: height .15s; }
+  .rond { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--surface-2); border-top-color: var(--accent); }
+  .rond.tourne { animation: tourne .7s linear infinite; }
   @keyframes entre { from { opacity: 0; transform: translateY(-12px); } }
   @keyframes tourne { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .barre, .maj.tourne { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .barre, .rond.tourne { animation: none; } }
 </style>

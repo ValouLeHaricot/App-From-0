@@ -21,7 +21,7 @@ export interface DoneSet {
 export interface DoneSession {
   id: string; user_id: string; template_id: string | null; nom: string;
   debut: string; fin: string | null; partagee: boolean; series: DoneSet[];
-  records_battus?: number; importee?: boolean;
+  records_battus?: number; importee?: boolean; medias_partages?: boolean;
 }
 export interface Weighing { id: string; date: string; kg: number; }
 export type Zone = 'taille' | 'poitrine' | 'epaules' | 'fesses' | 'cuisse_g' | 'cuisse_d' | 'bras_g' | 'bras_d';
