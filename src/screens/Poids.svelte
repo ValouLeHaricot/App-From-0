@@ -40,7 +40,6 @@
     <div><span class="muted small">Reste</span><br /><strong>{r.reste != null ? fmtNum(r.reste) + ' kg' : '—'}</strong></div>
   </div>
 </div>
-<p class="muted small" style="margin:-4px 0 12px">Départ et objectif se règlent dans <a href="#/reglages">Réglages › Données perso</a>.</p>
 <div class="card"><LineChart points={pesees.map((p) => ({ x: p.date, y: p.kg }))} goal={r.objectif} unit="kg" /></div>
 
 <h2>Ajouter une pesée</h2>

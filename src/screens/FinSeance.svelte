@@ -70,7 +70,6 @@
   {/if}
   {#if act.series.length}
     <h2>Partager sur mon fil ?</h2>
-    <p class="muted small">Les personnes qui te suivent verront cette séance.</p>
     {#if questionMedias}
       <div class="card">
         <p style="margin-top:0"><strong>Partager aussi tes photos, vidéos et commentaires ?</strong></p>

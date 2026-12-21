@@ -84,7 +84,6 @@
     </button>
   {/each}
 </div>
-<p class="muted small">L'icône de l'app suit le thème. Sur iPhone, elle se met à jour si tu ajoutes à nouveau l'app sur l'écran d'accueil. Unités : kg et km.</p>
 
 {#if ok}<p class="muted small">{ok}</p>{/if}
 {#if erreur}<p class="error">{erreur}</p>{/if}

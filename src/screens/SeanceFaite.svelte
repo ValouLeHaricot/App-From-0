@@ -27,8 +27,8 @@
   let ouverts = $state<Record<string, boolean>>({});
   let ecrire = $state(false);
 
-  // Ma séance : on ne déplie le commentaire et les médias que s'il y a déjà quelque chose, ou sur le bouton +.
-  const deplie = (exId: string) => !!ouverts[exId] || !!notes[exId] || medias.some((m) => m.exercice_id === exId);
+  // Ma séance : le commentaire se lit comme un texte ; on ne l'édite (et on n'ajoute un média) qu'après le bouton +.
+  const deplie = (exId: string) => !!ouverts[exId];
 
   let mienne = $derived(!!data && data.session.user_id === $me?.id);
 
@@ -130,14 +130,12 @@
       <div class="series">
         {#each sets as x}<span class="serie"><i>{x.note ?? `S${x.numero}`}</i>{formatSet((data.exercices[exId]?.type ?? 'reps_poids') as ExerciseType, x)}</span>{/each}
       </div>
-      {#if mienne && !deplie(exId)}
-        <button class="ghost plus" onclick={() => (ouverts = { ...ouverts, [exId]: true })}
-          aria-label={`Ajouter un commentaire ou un média à ${data.exercices[exId]?.nom ?? 'l’exercice'}`}>＋</button>
-      {:else if mienne}
+      {#if notes[exId] && !(mienne && deplie(exId))}<p class="note">{notes[exId]}</p>{/if}
+      {#if mienne && deplie(exId)}
         <textarea rows="2" maxlength="1000" placeholder="Ajouter un commentaire…" aria-label={`Commentaire sur ${data.exercices[exId]?.nom ?? 'l’exercice'}`}
           value={notes[exId] ?? ''} onblur={(e) => noter(exId, e.currentTarget.value)}></textarea>
-      {:else if notes[exId]}<p class="note">{notes[exId]}</p>{/if}
-      {#if medias.filter((m) => m.exercice_id === exId).length || (mienne && deplie(exId))}
+      {/if}
+      {#if medias.some((m) => m.exercice_id === exId) || (mienne && deplie(exId))}
         <div class="vignettes">
           {#each medias.filter((m) => m.exercice_id === exId) as m, i (m.id)}
             <span class="v">
@@ -147,15 +145,19 @@
                 <!-- svelte-ignore a11y_media_has_caption -->
                 <video src={m.url} controls playsinline preload="metadata"></video>
               {/if}
-              {#if mienne}<button class="x" onclick={() => retirer(m)} aria-label={`Retirer le média ${i + 1} de ${data.exercices[exId]?.nom ?? ''}`}>✕</button>{/if}
+              {#if mienne && deplie(exId)}<button class="x" onclick={() => retirer(m)} aria-label={`Retirer le média ${i + 1} de ${data.exercices[exId]?.nom ?? ''}`}>✕</button>{/if}
             </span>
           {/each}
-          {#if mienne}
+          {#if mienne && deplie(exId)}
             <label class="v ajout">{ajoutEnCours === exId ? '…' : '＋'}
               <input type="file" accept="image/*,video/*" multiple aria-label={`Ajouter une photo ou une vidéo à ${data.exercices[exId]?.nom ?? 'l’exercice'}`} onchange={(e) => ajouter(exId, e)} />
             </label>
           {/if}
         </div>
+      {/if}
+      {#if mienne && !deplie(exId)}
+        <button class="ghost plus" onclick={() => (ouverts = { ...ouverts, [exId]: true })}
+          aria-label={`Ajouter un commentaire ou un média à ${data.exercices[exId]?.nom ?? 'l’exercice'}`}>＋</button>
       {/if}
     </section>
   {/each}
@@ -212,7 +214,7 @@
   .serie { padding: 5px 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; font-weight: 600; }
   .serie i { font-style: normal; color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 12px; }
   textarea { margin-top: 10px; resize: vertical; }
-  .plus { margin-top: 10px; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
+  .plus { margin-top: 8px; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
   .note { margin: 10px 0 4px; font-size: 14px; line-height: 1.4; }
   .vignettes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .v { position: relative; width: 92px; height: 92px; border-radius: 12px; overflow: hidden; background: var(--surface-2); }

@@ -78,7 +78,11 @@ it('toucher le nom ouvre la description de l’exercice', async () => {
 it('commentaire et photo sur l’exercice', async () => {
   URL.createObjectURL = vi.fn(() => 'blob:x');
   render(ExoEnCours, { exoId: 'e1' });
-  const zone = await screen.findByLabelText('Commentaire');
+  const plus = await screen.findByRole('button', { name: 'Ajouter un commentaire ou un média' });
+  expect(screen.queryByLabelText('Commentaire')).toBeNull();
+  expect(screen.queryByText(/15 s maximum/)).toBeNull();
+  await fireEvent.click(plus);
+  const zone = screen.getByLabelText('Commentaire');
   await fireEvent.input(zone, { target: { value: 'Genou OK' } });
   await fireEvent.blur(zone);
   expect(setNote).toHaveBeenCalledWith('e1', 'Genou OK');

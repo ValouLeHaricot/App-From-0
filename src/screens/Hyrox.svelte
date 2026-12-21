@@ -86,7 +86,6 @@
 {#if charge}
   {#if !h}
     <div class="card">
-      <p class="muted" style="margin-top:0">Choisis ta catégorie : les poids officiels s'appliquent à chaque station.</p>
       <div class="chips">
         {#each DIVISIONS as d (d.cle)}
           <button class={{ on: division === d.cle }} aria-pressed={division === d.cle} onclick={() => (division = d.cle)}>{d.nom}</button>

@@ -55,7 +55,8 @@ it('écrire un message sur une activité', async () => {
 it('ma séance : ajouter une photo après coup et partager les médias', async () => {
   moi.v = 'u1';
   render(SeanceFaite, { id: 's1' });
-  const input = await screen.findByLabelText('Ajouter une photo ou une vidéo à Développé couché');
+  await fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un commentaire ou un média à Développé couché' }));
+  const input = screen.getByLabelText('Ajouter une photo ou une vidéo à Développé couché');
   const f = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
   await fireEvent.change(input, { target: { files: [f] } });
   expect(recadrer).toHaveBeenCalledWith(f);
@@ -75,6 +76,17 @@ it("ma séance : un exercice sans commentaire ni média n'affiche qu'un bouton +
   await fireEvent.click(plus);
   expect(screen.getByLabelText('Commentaire sur Développé couché')).toBeInTheDocument();
   expect(screen.getByLabelText('Ajouter une photo ou une vidéo à Développé couché')).toBeInTheDocument();
+});
+
+it('ma séance : un commentaire existant se lit comme un texte, sans case vide en dessous', async () => {
+  moi.v = 'u1';
+  render(SeanceFaite, { id: 's1' });
+  expect(await screen.findByText('Charge facile')).toBeInTheDocument();
+  expect(screen.getByAltText('Photo Développé couché 1')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Commentaire sur Développé couché')).toBeNull();
+  expect(screen.queryByLabelText('Ajouter une photo ou une vidéo à Développé couché')).toBeNull();
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter un commentaire ou un média à Développé couché' }));
+  expect(screen.getByLabelText('Commentaire sur Développé couché')).toHaveValue('Charge facile');
 });
 
 it('sans message : juste un bouton + pour écrire', async () => {
