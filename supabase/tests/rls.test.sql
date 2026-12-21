@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(54);
+select plan(57);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -134,6 +134,15 @@ select is((select count(*)::int from public.commentaires), 1, 'B voit le message
 select lives_ok($$ delete from public.commentaires where seance_id = '30000000-0000-0000-0000-0000000000b1' $$, 'B peut effacer un message sur sa séance');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select points from public.points_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 70, 'points de B : 2 séances × 25 + 2 records × 10');
+
+-- Programme jour par jour (0010)
+reset role;
+insert into public.programme_dates (user_id, date, modele_id) values ('00000000-0000-0000-0000-00000000000b', '2026-12-24', '10000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select lives_ok($$ insert into public.programme_dates (date, modele_id) values ('2026-12-25', null) $$, 'A met un jour de repos exceptionnel');
+select is((select count(*)::int from public.programme_dates), 1, 'A ne voit que son propre programme');
+select throws_ok($$ insert into public.programme_dates (user_id, date) values ('00000000-0000-0000-0000-00000000000b', '2026-12-26') $$, '42501', null, 'A ne peut pas modifier le programme de B');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

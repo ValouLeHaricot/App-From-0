@@ -1,12 +1,12 @@
 <script lang="ts">
   import { me } from '../data/profiles';
-  import { loadProgram, loadTemplates } from '../offline/cache';
+  import { loadProgram, loadTemplates, loadProgramDates } from '../offline/cache';
   import { listMySessions } from '../data/sessions';
   import { getActive, startSession, type ActiveSession } from '../offline/active';
   import { feed, myFollows, follow, unfollow, memberPoints, listNotifications, nonLues, type FeedItem } from '../data/social';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { rejected, clearRejected } from '../offline/queue';
-  import { todayTemplateId, isoDay } from '../domain/week';
+  import { plannedTemplateId, isoDay } from '../domain/week';
   import { frMessage } from '../lib/errors';
   import FeedCard from '../components/FeedCard.svelte';
   import type { Template } from '../lib/types';
@@ -29,8 +29,8 @@
 
   async function chargerJour() {
     try {
-      const [prog, tpls] = await Promise.all([loadProgram(), loadTemplates()]);
-      const id = todayTemplateId(prog, new Date());
+      const [prog, tpls, ex] = await Promise.all([loadProgram(), loadTemplates(), loadProgramDates().catch(() => new Map<string, string | null>())]);
+      const id = plannedTemplateId(prog, ex, new Date());
       duJour = tpls.find((t) => t.id === id) ?? null;
       if (duJour) {
         const today = isoDay(new Date());
@@ -120,7 +120,7 @@
   </span>
 {/snippet}
 
-<div class="row between">
+<div class="row between entete">
   <span class="salut"><h1>Bonjour {$me?.prenom}</h1><GradeBadge pts={mesPoints} /></span>
   {@render boutons(false)}
 </div>
@@ -134,7 +134,7 @@
   </div>
 {/if}
 
-<div class="grid2">
+<div class="grid2 jour">
   <div class="card tile off"><span class="muted small">Kcal</span><strong>—</strong><span class="muted small">Bientôt</span></div>
   <button class="card tile" onclick={lancer}>
     <span class="muted small">{act ? 'En cours' : 'Séance du jour'}</span>
@@ -171,6 +171,8 @@
   .haut { all: unset; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; height: 38px; }
   .haut strong { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; font-weight: 800; text-transform: uppercase;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entete { margin-bottom: 22px; align-items: flex-start; }
+  .jour .tile { box-shadow: inset 0 0 0 1.5px var(--accent2); border-color: transparent; }
   .salut { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .salut h1 { margin-bottom: 0; }
   .icones { display: flex; gap: 8px; align-items: center; }

@@ -48,7 +48,7 @@
       {/each}
     </a>
   {/if}
-  <a class="msg" href={lien}>💬 {item.nbMessages ? `${item.nbMessages} message${item.nbMessages > 1 ? 's' : ''}` : 'Écrire un message'}</a>
+  <a class="msg" href={lien}>{item.nbMessages ? `${item.nbMessages} message${item.nbMessages > 1 ? 's' : ''}` : 'Écrire un message'}</a>
 </article>
 
 <style>

@@ -35,7 +35,7 @@
 
 <style>
   /* Bulle flottante semi-transparente, floutée derrière (effet « verre »). */
-  nav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); max-width: 496px; margin: 0 auto;
+  nav { position: fixed; left: 12px; right: 12px; bottom: max(6px, calc(env(safe-area-inset-bottom) - 14px)); max-width: 496px; margin: 0 auto;
     display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 10; border-radius: 28px; }
   a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--text); opacity: .78;
     font-size: 10.5px; padding: 4px 0; border-radius: 18px; }

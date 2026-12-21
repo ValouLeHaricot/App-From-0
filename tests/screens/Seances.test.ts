@@ -6,7 +6,7 @@ vi.mock('../../src/data/templates', () => ({
   duplicateTemplate: vi.fn(),
   deleteTemplate: vi.fn(async () => undefined),
 }));
-vi.mock('../../src/data/program', () => ({ getProgram: vi.fn(async () => Array(7).fill(null)) }));
+vi.mock('../../src/data/program', () => ({ getProgram: vi.fn(async () => Array(7).fill(null)), getProgramDates: vi.fn(async () => new Map()) }));
 
 import Seances from '../../src/screens/Seances.svelte';
 import { deleteTemplate } from '../../src/data/templates';

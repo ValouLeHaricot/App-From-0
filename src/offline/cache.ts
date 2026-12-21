@@ -1,6 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { listTemplates } from '../data/templates';
-import { getProgram } from '../data/program';
+import { getProgram, getProgramDates } from '../data/program';
 import { exerciseHistory } from '../data/exercises';
 import type { DatedSet } from '../domain/records';
 import type { Template, WeekProgram } from '../lib/types';
@@ -18,6 +18,9 @@ async function netOrCache<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 export const loadTemplates = () => netOrCache<Template[]>('modeles', listTemplates);
 export const loadProgram = () => netOrCache<WeekProgram>('programme', getProgram);
+/** Exceptions du programme (copie locale gardée sous forme de liste). */
+export const loadProgramDates = async (): Promise<Map<string, string | null>> =>
+  new Map(await netOrCache<[string, string | null][]>('programme-dates', async () => [...(await getProgramDates())]).catch(() => []));
 
 /** Historique de mes séries pour un exercice (réseau, sinon copie locale, sinon vide). */
 export async function history(exId: string): Promise<DatedSet[]> {

@@ -33,7 +33,7 @@ beforeEach(() => { moi.v = 'u2'; vi.clearAllMocks(); });
 
 it("l'activité de quelqu'un : grade, stats, commentaire et photos de chaque exercice", async () => {
   render(SeanceFaite, { id: 's1' });
-  expect(await screen.findByText(/Charge facile/)).toBeInTheDocument();
+  expect(await screen.findByText('Charge facile')).toBeInTheDocument();
   expect(screen.getByAltText('Photo Développé couché 1')).toHaveAttribute('src', 'https://x/m1.jpg');
   expect(await screen.findByText('Or')).toBeInTheDocument();
   expect(screen.getByText('600 kg')).toBeInTheDocument();
