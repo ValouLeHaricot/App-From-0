@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { loadTemplates, loadProgram } from '../offline/cache';
+  import { loadTemplates, loadProgram, loadProgramDates } from '../offline/cache';
   import { getActive, startSession, discardSession, type ActiveSession } from '../offline/active';
-  import { todayTemplateId } from '../domain/week';
+  import { plannedTemplateId } from '../domain/week';
   import { formatTarget } from '../domain/format';
   import { frMessage } from '../lib/errors';
   import type { Template } from '../lib/types';
@@ -14,8 +14,8 @@
 
   $effect(() => {
     getActive().then((a) => (act = a));
-    Promise.all([loadTemplates(), loadProgram()])
-      .then(([m, p]) => { duJour = todayTemplateId(p, new Date()); modeles = [...m].sort((a, b) => Number(b.id === duJour) - Number(a.id === duJour)); })
+    Promise.all([loadTemplates(), loadProgram(), loadProgramDates().catch(() => new Map<string, string | null>())])
+      .then(([m, p, ex]) => { duJour = plannedTemplateId(p, ex, new Date()); modeles = [...m].sort((a, b) => Number(b.id === duJour) - Number(a.id === duJour)); })
       .catch((e) => (erreur = frMessage(e)))
       .finally(() => (charge = true));
   });

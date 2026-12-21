@@ -2,12 +2,13 @@ import { it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { writable } from 'svelte/store';
 
-const ctx = { prog: [] as (string | null)[], done: [] as { template_id: string | null; debut: string }[] };
+const ctx = { prog: [] as (string | null)[], done: [] as { template_id: string | null; debut: string }[], ex: new Map<string, string | null>() };
 
 vi.mock('../../src/data/profiles', () => ({ me: writable({ id: 'u1', prenom: 'Jade', sexe: 'femme' }) }));
 vi.mock('../../src/offline/cache', () => ({
   loadProgram: vi.fn(async () => ctx.prog),
-  loadTemplates: vi.fn(async () => [{ id: 'pecs', nom: 'Pecs', exercices: [] }]),
+  loadTemplates: vi.fn(async () => [{ id: 'pecs', nom: 'Pecs', exercices: [] }, { id: 'dos', nom: 'Dos', exercices: [] }]),
+  loadProgramDates: vi.fn(async () => ctx.ex),
 }));
 vi.mock('../../src/data/sessions', () => ({ listMySessions: vi.fn(async () => ctx.done) }));
 vi.mock('../../src/offline/active', () => ({ getActive: vi.fn(async () => null), startSession: vi.fn() }));
@@ -26,6 +27,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 20, 9)); // dimanche
   ctx.prog = [null, null, null, null, null, null, 'pecs'];
   ctx.done = [];
+  ctx.ex = new Map();
 });
 
 it('séance du jour à faire', async () => {
@@ -91,4 +93,11 @@ it('tirer vers le bas en haut de page recharge le fil, sans symbole ↻', async 
   await fireEvent.touchMove(window, { touches: [{ clientY: 260 }] });
   await fireEvent.touchEnd(window, { changedTouches: [{ clientY: 260 }] });
   await waitFor(() => expect(vi.mocked(feed).mock.calls.length).toBe(avant + 1));
+});
+
+it('séance du jour : une exception du calendrier remplace le programme', async () => {
+  ctx.ex = new Map([['2026-12-20', 'dos']]);
+  render(Accueil);
+  expect(await screen.findByText('Dos · À faire')).toBeInTheDocument();
+  vi.useRealTimers();
 });

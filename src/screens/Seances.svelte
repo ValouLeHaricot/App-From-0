@@ -1,18 +1,28 @@
 <script lang="ts">
   import { listTemplates, duplicateTemplate, deleteTemplate } from '../data/templates';
-  import { getProgram } from '../data/program';
+  import { getProgram, getProgramDates, setProgramDay, setProgramDate, clearProgramDate } from '../data/program';
   import { frMessage } from '../lib/errors';
-  import { JOURS } from '../domain/week';
+  import { JOURS, isoDay, weekdayIndex, plannedTemplateId } from '../domain/week';
+  import { MOIS } from '../domain/calendar';
+  import MonthCalendar from '../components/MonthCalendar.svelte';
   import type { Template, WeekProgram } from '../lib/types';
 
   let modeles = $state<Template[]>([]);
   let prog = $state<WeekProgram>([]);
+  let exceptions = $state(new Map<string, string | null>());
+  const now = new Date();
+  let year = $state(now.getFullYear());
+  let month0 = $state(now.getMonth());
+  let jourChoisi = $state<string | null>(null);
+  let choix = $state<string | null>(null);
   let erreur = $state('');
   let charge = $state(false);
   let aSupprimer = $state<string | null>(null);
 
   async function charger() {
-    try { [modeles, prog] = await Promise.all([listTemplates(), getProgram()]); }
+    try {
+      [modeles, prog, exceptions] = await Promise.all([listTemplates(), getProgram(), getProgramDates().catch(() => new Map<string, string | null>())]);
+    }
     catch (e) { erreur = frMessage(e); }
     finally { charge = true; }
   }
@@ -24,14 +34,67 @@
   async function supprimer(id: string) {
     try { await deleteTemplate(id); aSupprimer = null; await charger(); } catch (e) { erreur = frMessage(e); }
   }
+  const date = (d: string) => { const [y, m, j] = d.split('-').map(Number); return new Date(y, m - 1, j); };
+  const prevue = (d: string) => plannedTemplateId(prog, exceptions, date(d));
+
+  // Séance prévue chaque jour du mois affiché (emoji de la séance, sinon un point).
+  let planMois = $derived.by(() => {
+    const emojis = new Map<string, string>(), jours = new Set<string>();
+    const n = new Date(year, month0 + 1, 0).getDate();
+    for (let j = 1; j <= n; j++) {
+      const d = isoDay(new Date(year, month0, j));
+      const id = prevue(d);
+      if (!id) continue;
+      jours.add(d);
+      const e = modeles.find((m) => m.id === id)?.emoji;
+      if (e) emojis.set(d, e);
+    }
+    return { emojis, jours };
+  });
+
+  function mois(k: number) { const t = new Date(year, month0 + k, 1); year = t.getFullYear(); month0 = t.getMonth(); }
+  function ouvrir(d: string) { jourChoisi = d; choix = prevue(d); }
+  const titreJour = (d: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date(d)); return t[0].toUpperCase() + t.slice(1); };
+
+  async function toutesLesSemaines() {
+    if (!jourChoisi) return;
+    const i = weekdayIndex(date(jourChoisi)), d = jourChoisi, avant = [...prog], avEx = new Map(exceptions);
+    prog[i] = choix;
+    if (exceptions.has(d)) { const m = new Map(exceptions); m.delete(d); exceptions = m; }
+    jourChoisi = null;
+    try { await setProgramDay(i, choix); if (avEx.has(d)) await clearProgramDate(d); }
+    catch (e) { prog = avant; exceptions = avEx; erreur = frMessage(e); }
+  }
+
+  async function ceJourSeulement() {
+    if (!jourChoisi) return;
+    const d = jourChoisi, avant = new Map(exceptions);
+    exceptions = new Map(exceptions).set(d, choix);
+    jourChoisi = null;
+    try { await setProgramDate(d, choix); } catch (e) { exceptions = avant; erreur = frMessage(e); }
+  }
+
+  async function revenir() {
+    if (!jourChoisi) return;
+    const d = jourChoisi, avant = new Map(exceptions);
+    const m = new Map(exceptions); m.delete(d); exceptions = m;
+    jourChoisi = null;
+    try { await clearProgramDate(d); } catch (e) { exceptions = avant; erreur = frMessage(e); }
+  }
+
   const jours = (id: string) => prog.map((p, i) => (p === id ? JOURS[i].slice(0, 3) : null)).filter(Boolean).join(', ');
 </script>
 
 <h1>Mes séances</h1>
 {#if erreur}<p class="error">{erreur}</p>{/if}
-<a class="btn block" href="#/seances/nouvelle">＋ Nouvelle séance</a>
-<div class="row duo"><a class="btn ghost" href="#/programme">Programme de la semaine</a>
-  <a class="btn ghost" href="#/exercices">Exercices ★</a></div>
+<div class="card">
+  <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
+    <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
+  <MonthCalendar {year} {month0} seances={planMois.jours} regles={new Set()} emojis={planMois.emojis} selected={jourChoisi} onpick={ouvrir} />
+  <p class="muted small" style="margin:8px 0 0">Touche un jour pour choisir sa séance : c'est ton programme.</p>
+</div>
+<div class="row duo"><a class="btn" href="#/seances/nouvelle">＋ Nouvelle séance</a>
+  <a class="btn ghost" href="#/exercices">Liste d'exercices</a></div>
 <h2>Séances</h2>
 {#each modeles as m (m.id)}
   <div class="card">
@@ -57,10 +120,37 @@
   {#if charge}<p class="muted center">Crée ta première séance pour commencer.</p>{/if}
 {/each}
 
+{#if jourChoisi}
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="voile" onclick={() => (jourChoisi = null)}></div>
+  <div class="feuille" role="dialog" aria-modal="true" aria-label={titreJour(jourChoisi)}>
+    <div class="row between"><h2 style="margin:0;color:var(--text)">{titreJour(jourChoisi)}</h2>
+      <button class="icon" onclick={() => (jourChoisi = null)} aria-label="Fermer">✕</button></div>
+    <div class="options">
+      {#each modeles as m (m.id)}
+        <button class={{ opt: true, on: choix === m.id }} aria-pressed={choix === m.id} onclick={() => (choix = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
+      {/each}
+      <button class={{ opt: true, on: choix === null }} aria-pressed={choix === null} onclick={() => (choix = null)}>😴 Repos</button>
+    </div>
+    <div class="row duo">
+      <button onclick={toutesLesSemaines}>Tous les {JOURS[weekdayIndex(date(jourChoisi))].toLowerCase()}s</button>
+      <button class="ghost" onclick={ceJourSeulement}>Ce jour seulement</button>
+    </div>
+    {#if exceptions.has(jourChoisi)}<button class="link block" onclick={revenir}>Revenir au programme de la semaine</button>{/if}
+  </div>
+{/if}
+
 <style>
+  .voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; }
+  .feuille { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; z-index: 31; max-height: 80vh; overflow-y: auto;
+    background: var(--surface); border-radius: 24px 24px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .opt { background: var(--surface-2); color: var(--text); padding: 10px 14px; font-weight: 600; }
+  .opt.on { background: var(--accent); color: var(--accent-text); }
   .titre { color: var(--text); text-decoration: none; flex: 1; } .chip { text-decoration: none; }
   .emoji { margin-right: 6px; }
-  .duo { margin-top: 8px; gap: 8px; } .duo > a { flex: 1; text-align: center; }
+  .duo { margin-top: 8px; gap: 8px; align-items: stretch; }
+  .duo > a, .duo > button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
   .actions { gap: 6px; }
   .danger-btn { background: var(--danger); color: #fff; padding: 8px 12px; font-size: 14px; }
 </style>

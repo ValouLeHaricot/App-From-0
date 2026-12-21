@@ -16,12 +16,12 @@ it('carte du fil : grade, poids total, nouveaux PR, médias et messages', () => 
   expect(screen.getByText(/^1.100 kg$/)).toBeInTheDocument();
   expect(screen.getByText('2 nouveaux PR')).toBeInTheDocument();
   expect(screen.getByAltText('Photo de la séance Push day')).toHaveAttribute('src', 'https://x/1.jpg');
-  expect(screen.getByRole('link', { name: '💬 3 messages' })).toHaveAttribute('href', '#/historique/s1');
+  expect(screen.getByRole('link', { name: '3 messages' })).toHaveAttribute('href', '#/historique/s1');
 });
 
 it('sans PR ni médias : rien de vide affiché', () => {
   render(FeedCard, { item: { ...item, recordsBattus: 0, medias: [], nbMessages: 0, auteur: { ...item.auteur, points: null } }, moi: false, suivi: true });
   expect(screen.queryByText(/nouveaux? PR/)).toBeNull();
   expect(screen.queryByText('Argent')).toBeNull();
-  expect(screen.getByRole('link', { name: '💬 Écrire un message' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Écrire un message' })).toBeInTheDocument();
 });

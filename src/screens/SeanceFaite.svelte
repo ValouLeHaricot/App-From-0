@@ -125,7 +125,7 @@
       {#if mienne}
         <textarea rows="2" maxlength="1000" placeholder="Ajouter un commentaire…" aria-label={`Commentaire sur ${data.exercices[exId]?.nom ?? 'l’exercice'}`}
           value={notes[exId] ?? ''} onblur={(e) => noter(exId, e.currentTarget.value)}></textarea>
-      {:else if notes[exId]}<p class="note">💬 {notes[exId]}</p>{/if}
+      {:else if notes[exId]}<p class="note">{notes[exId]}</p>{/if}
       {#if medias.filter((m) => m.exercice_id === exId).length || mienne}
         <div class="vignettes">
           {#each medias.filter((m) => m.exercice_id === exId) as m, i (m.id)}
