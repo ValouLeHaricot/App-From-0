@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(67);
+select plan(68);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -164,6 +164,9 @@ reset role;
 select throws_ok($$ update public.series_faites set denivele_m = -5 $$, '23514', null, 'dénivelé négatif refusé');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+
+-- Les activités ne sont plus proposées comme exercices (0015)
+select is((select count(*)::int from public.exercices where archive = false and source_id in ('fr-course', 'fr-natation', 'fr-randonnee', 'fr-equitation', 'fr-ski')), 0, 'les activités sont hors de la liste d''exercices');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

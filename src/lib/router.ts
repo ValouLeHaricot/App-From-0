@@ -14,6 +14,8 @@ const TABLE: [string, string][] = [
   ['en-cours/:exo', 'exo-en-cours'],
   ['fin-seance', 'fin-seance'],
   ['course', 'course'],
+  ['activites', 'activites'],
+  ['activite/:cle', 'activite'],
   ['alimentation', 'alimentation'],
   ['suivi', 'suivi'],
   ['poids', 'poids'],

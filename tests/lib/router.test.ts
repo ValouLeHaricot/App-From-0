@@ -25,3 +25,9 @@ it('route des notifications', async () => {
   const { parseRoute } = await import('../../src/lib/router');
   expect(parseRoute('#/notifications').name).toBe('notifications');
 });
+
+it('routes des autres activités', async () => {
+  const { parseRoute } = await import('../../src/lib/router');
+  expect(parseRoute('#/activites')).toEqual({ name: 'activites', params: {} });
+  expect(parseRoute('#/activite/natation')).toEqual({ name: 'activite', params: { cle: 'natation' } });
+});

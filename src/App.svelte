@@ -22,6 +22,8 @@
   import ExoEnCours from './screens/ExoEnCours.svelte';
   import FinSeance from './screens/FinSeance.svelte';
   import Course from './screens/Course.svelte';
+  import Activites from './screens/Activites.svelte';
+  import Activite from './screens/Activite.svelte';
   import Accueil from './screens/Accueil.svelte';
   import Membres from './screens/Membres.svelte';
   import Notifications from './screens/Notifications.svelte';
@@ -94,6 +96,10 @@
     <FinSeance />
   {:else if $route.name === 'course'}
     <Course />
+  {:else if $route.name === 'activites'}
+    <Activites />
+  {:else if $route.name === 'activite'}
+    {#key $route.params.cle}<Activite cle={$route.params.cle} />{/key}
   {:else if $route.name === 'exercices'}
     <Exercices />
   {:else if $route.name === 'exercice'}

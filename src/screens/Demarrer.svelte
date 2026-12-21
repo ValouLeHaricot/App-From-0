@@ -1,6 +1,8 @@
 <script lang="ts">
   import { loadTemplates, loadProgram, loadProgramDates } from '../offline/cache';
   import { getActive, startSession, discardSession, type ActiveSession } from '../offline/active';
+  import { getActivite } from '../offline/activite';
+  import { sportDeCle, type Sport } from '../domain/sports';
   import { plannedTemplateId } from '../domain/week';
   import { formatTarget } from '../domain/format';
   import { frMessage } from '../lib/errors';
@@ -9,11 +11,13 @@
   let modeles = $state<Template[]>([]);
   let duJour = $state<string | null>(null);
   let act = $state<ActiveSession | null>(null);
+  let sportEnCours = $state<Sport | null>(null);
   let erreur = $state('');
   let charge = $state(false);
 
   $effect(() => {
     getActive().then((a) => (act = a));
+    getActivite().then((a) => (sportEnCours = a ? sportDeCle(a.cle) : null)).catch(() => undefined);
     Promise.all([loadTemplates(), loadProgram(), loadProgramDates().catch(() => new Map<string, string | null>())])
       .then(([m, p, ex]) => { duJour = plannedTemplateId(p, ex, new Date()); modeles = [...m].sort((a, b) => Number(b.id === duJour) - Number(a.id === duJour)); })
       .catch((e) => (erreur = frMessage(e)))
@@ -33,6 +37,9 @@
 {#if act}
   <a class="btn block" href="#/en-cours">▶ Reprendre « {act.nom} »</a>
 {/if}
+{#if sportEnCours}
+  <a class="btn block" href={`#/activite/${sportEnCours.cle}`}>▶ Reprendre {sportEnCours.emoji} {sportEnCours.nom}</a>
+{/if}
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <h2>Mes séances</h2>
 {#each modeles as m (m.id)}
@@ -44,8 +51,8 @@
 {:else}
   {#if charge}<p class="muted">Aucune séance. <a href="#/seances/nouvelle">Crée ta première séance</a>.</p>{/if}
 {/each}
-<a class="btn ghost block" href="#/course">🏃 Enregistrer une activité</a>
-<p class="muted small center">Course, natation, randonnée, équitation, ski</p>
+<a class="btn ghost block" href="#/activites">Autres activités</a>
+<p class="muted small center">Course, natation, randonnée, équitation, ski…</p>
 
 <style>
   .item { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; color: var(--text); font-weight: normal; }
