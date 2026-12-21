@@ -1,6 +1,9 @@
 <script lang="ts">
   import { listTemplates, duplicateTemplate, deleteTemplate } from '../data/templates';
-  import { getProgram, getProgramDates, setProgramDay, setProgramDate, clearProgramDate } from '../data/program';
+  import { getProgram, getProgramDates, setProgramDay, setProgramDate, clearProgramDate, getProgramSeries, setProgramSeries, deleteProgramSeries } from '../data/program';
+  import { SPORTS } from '../domain/sports';
+  import { activiteDuPlan, datesRecurrence, PREFIXE_ACTIVITE } from '../domain/plan';
+  import DateField from '../components/DateField.svelte';
   import { frMessage } from '../lib/errors';
   import { JOURS, isoDay, weekdayIndex, plannedTemplateId } from '../domain/week';
   import { MOIS } from '../domain/calendar';
@@ -18,10 +21,16 @@
   let erreur = $state('');
   let charge = $state(false);
   let aSupprimer = $state<string | null>(null);
+  let series = $state(new Map<string, string>());
+  let repeter = $state(false);
+  let du = $state('');
+  let au = $state('');
+  let pas = $state<'semaine' | 'jour'>('semaine');
 
   async function charger() {
     try {
-      [modeles, prog, exceptions] = await Promise.all([listTemplates(), getProgram(), getProgramDates().catch(() => new Map<string, string | null>())]);
+      [modeles, prog, exceptions, series] = await Promise.all([listTemplates(), getProgram(), getProgramDates().catch(() => new Map<string, string | null>()),
+        getProgramSeries().catch(() => new Map<string, string>())]);
     }
     catch (e) { erreur = frMessage(e); }
     finally { charge = true; }
@@ -46,14 +55,14 @@
       const id = prevue(d);
       if (!id) continue;
       jours.add(d);
-      const e = modeles.find((m) => m.id === id)?.emoji;
+      const e = activiteDuPlan(id)?.emoji ?? modeles.find((m) => m.id === id)?.emoji;
       if (e) emojis.set(d, e);
     }
     return { emojis, jours };
   });
 
   function mois(k: number) { const t = new Date(year, month0 + k, 1); year = t.getFullYear(); month0 = t.getMonth(); }
-  function ouvrir(d: string) { jourChoisi = d; choix = prevue(d); }
+  function ouvrir(d: string) { jourChoisi = d; choix = prevue(d); repeter = false; du = d; au = ''; pas = 'semaine'; }
   const titreJour = (d: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date(d)); return t[0].toUpperCase() + t.slice(1); };
 
   async function toutesLesSemaines() {
@@ -73,6 +82,34 @@
     jourChoisi = null;
     try { await setProgramDate(d, choix); } catch (e) { exceptions = avant; erreur = frMessage(e); }
   }
+
+  async function supprimerJour() {
+    if (!jourChoisi) return;
+    const d = jourChoisi, avant = new Map(exceptions);
+    exceptions = new Map(exceptions).set(d, null);
+    jourChoisi = null;
+    try { await setProgramDate(d, null); } catch (e) { exceptions = avant; erreur = frMessage(e); }
+  }
+
+  async function creerRecurrence() {
+    erreur = '';
+    if (!au || au < du) { erreur = 'Choisis une date de fin après le début.'; return; }
+    const dates = datesRecurrence(du, au, pas), serie = crypto.randomUUID(), avant = [new Map(exceptions), new Map(series)] as const;
+    const ex = new Map(exceptions), se = new Map(series);
+    for (const d of dates) { ex.set(d, choix); se.set(d, serie); }
+    exceptions = ex; series = se; jourChoisi = null;
+    try { await setProgramSeries(dates, choix, serie); } catch (e) { [exceptions, series] = avant; erreur = frMessage(e); }
+  }
+
+  async function supprimerRecurrence(serie: string) {
+    const avant = [new Map(exceptions), new Map(series)] as const;
+    const ex = new Map(exceptions), se = new Map(series);
+    for (const [d, s] of series) if (s === serie) { ex.delete(d); se.delete(d); }
+    exceptions = ex; series = se; jourChoisi = null;
+    try { await deleteProgramSeries(serie); } catch (e) { [exceptions, series] = avant; erreur = frMessage(e); }
+  }
+  let serieChoisie = $derived(jourChoisi ? series.get(jourChoisi) ?? null : null);
+  const tailleSerie = (serie: string) => [...series.values()].filter((s) => s === serie).length;
 
   async function revenir() {
     if (!jourChoisi) return;
@@ -129,10 +166,35 @@
       {/each}
       <button class={{ opt: true, on: choix === null }} aria-pressed={choix === null} onclick={() => (choix = null)}>😴 Repos</button>
     </div>
-    <div class="row duo">
-      <button onclick={toutesLesSemaines}>Tous les {JOURS[weekdayIndex(date(jourChoisi))].toLowerCase()}s</button>
-      <button class="ghost" onclick={ceJourSeulement}>Ce jour seulement</button>
+    <p class="muted small sous-titre">Autres activités</p>
+    <div class="options">
+      {#each SPORTS as sp (sp.cle)}
+        <button class={{ opt: true, on: choix === PREFIXE_ACTIVITE + sp.cle }} aria-pressed={choix === PREFIXE_ACTIVITE + sp.cle}
+          onclick={() => (choix = PREFIXE_ACTIVITE + sp.cle)}>{sp.emoji} {sp.nom}</button>
+      {/each}
     </div>
+    {#if repeter}
+      <div class="row duo">
+        <div class="field"><label for="rp-du">Du</label><DateField id="rp-du" label="Du" bind:value={du} /></div>
+        <div class="field"><label for="rp-au">Au</label><DateField id="rp-au" label="Au" vide="Choisir" bind:value={au} /></div>
+      </div>
+      <div class="options">
+        <button class={{ opt: true, on: pas === 'semaine' }} aria-pressed={pas === 'semaine'} onclick={() => (pas = 'semaine')}>Chaque semaine</button>
+        <button class={{ opt: true, on: pas === 'jour' }} aria-pressed={pas === 'jour'} onclick={() => (pas = 'jour')}>Chaque jour</button>
+      </div>
+      {#if erreur}<p class="error">{erreur}</p>{/if}
+      <button class="block" onclick={creerRecurrence}>Créer la récurrence</button>
+    {:else}
+      <div class="row duo">
+        <button onclick={toutesLesSemaines}>Tous les {JOURS[weekdayIndex(date(jourChoisi))].toLowerCase()}s</button>
+        <button class="ghost" onclick={ceJourSeulement}>Ce jour seulement</button>
+      </div>
+      <button class="ghost block repeter" onclick={() => (repeter = true)}>Répéter sur une période</button>
+    {/if}
+    {#if prevue(jourChoisi)}<button class="link block danger" onclick={supprimerJour}>Supprimer ce jour</button>{/if}
+    {#if serieChoisie}
+      <button class="link block danger" onclick={() => supprimerRecurrence(serieChoisie!)}>Supprimer toute la récurrence ({tailleSerie(serieChoisie)} jours)</button>
+    {/if}
     {#if exceptions.has(jourChoisi)}<button class="link block" onclick={revenir}>Revenir au programme de la semaine</button>{/if}
   </div>
 {/if}
@@ -140,7 +202,7 @@
 <style>
   .voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; }
   .feuille { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; z-index: 31; max-height: 80vh; overflow-y: auto;
-    background: var(--surface); border-radius: 24px 24px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); }
+    background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-radius: 24px 24px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); }
   .options { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
   .opt { background: var(--surface-2); color: var(--text); padding: 10px 14px; font-weight: 600; }
   .opt.on { background: var(--accent-grad); color: var(--accent-text); }
@@ -149,6 +211,10 @@
   .prog :global(.jour[data-seance]) { opacity: 1; }
   .prog :global(.jour.sel) { outline: 2px solid var(--text); }
   .titre { color: var(--text); text-decoration: none; flex: 1; }
+  .sous-titre { margin: 0 0 -6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .repeter { margin-top: 8px; }
+  .danger { color: var(--danger); }
+  .duo .field { flex: 1 1 0; min-width: 0; }
   .emoji { margin-right: 6px; }
   .duo { margin-top: 8px; gap: 8px; align-items: stretch; }
   .duo > a, .duo > button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; padding-left: 8px; padding-right: 8px; }

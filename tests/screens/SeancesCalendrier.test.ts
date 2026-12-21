@@ -11,10 +11,13 @@ vi.mock('../../src/data/program', () => ({
   setProgramDay: vi.fn(async () => undefined),
   setProgramDate: vi.fn(async () => undefined),
   clearProgramDate: vi.fn(async () => undefined),
+  getProgramSeries: vi.fn(async () => new Map()),
+  setProgramSeries: vi.fn(async () => undefined),
+  deleteProgramSeries: vi.fn(async () => undefined),
 }));
 
 import Seances from '../../src/screens/Seances.svelte';
-import { setProgramDay, setProgramDate } from '../../src/data/program';
+import { setProgramDay, setProgramDate, setProgramSeries, deleteProgramSeries, getProgramDates, getProgramSeries } from '../../src/data/program';
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 21, 9)); vi.clearAllMocks(); });
 afterEach(() => vi.useRealTimers());
@@ -51,4 +54,50 @@ it('toucher un jour : régler tous les mardis', async () => {
   await fireEvent.click(within(d).getByRole('button', { name: 'Tous les mardis' }));
   expect(setProgramDay).toHaveBeenCalledWith(1, 't1');
   await waitFor(() => expect(jour(container, '2026-12-15')).toHaveTextContent('💪'));
+});
+
+it('une activité dans le planning', async () => {
+  const { container } = render(Seances);
+  await waitFor(() => expect(jour(container, '2026-12-07')).toHaveTextContent('💪'));
+  await fireEvent.click(jour(container, '2026-12-22'));
+  const d = await screen.findByRole('dialog');
+  await fireEvent.click(within(d).getByRole('button', { name: /Natation/ }));
+  await fireEvent.click(within(d).getByRole('button', { name: 'Ce jour seulement' }));
+  expect(setProgramDate).toHaveBeenCalledWith('2026-12-22', 'act:natation');
+  await waitFor(() => expect(jour(container, '2026-12-22')).toHaveTextContent('🏊'));
+});
+
+it('supprimer un jour en un tap', async () => {
+  const { container } = render(Seances);
+  await waitFor(() => expect(jour(container, '2026-12-07')).toHaveTextContent('💪'));
+  await fireEvent.click(jour(container, '2026-12-07'));
+  await fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Supprimer ce jour' }));
+  expect(setProgramDate).toHaveBeenCalledWith('2026-12-07', null);
+  await waitFor(() => expect(jour(container, '2026-12-07')).not.toHaveTextContent('💪'));
+});
+
+it('répéter sur une période : chaque semaine du 22 décembre au 12 janvier', async () => {
+  const { container } = render(Seances);
+  await waitFor(() => expect(jour(container, '2026-12-07')).toHaveTextContent('💪'));
+  await fireEvent.click(jour(container, '2026-12-22'));
+  const d = await screen.findByRole('dialog');
+  await fireEvent.click(within(d).getByRole('button', { name: /Natation/ }));
+  await fireEvent.click(within(d).getByRole('button', { name: 'Répéter sur une période' }));
+  expect(within(d).getByLabelText('Du')).toHaveValue('2026-12-22');
+  await fireEvent.input(within(d).getByLabelText('Au'), { target: { value: '2027-01-12' } });
+  await fireEvent.click(within(d).getByRole('button', { name: 'Chaque semaine' }));
+  await fireEvent.click(within(d).getByRole('button', { name: 'Créer la récurrence' }));
+  expect(setProgramSeries).toHaveBeenCalledWith(['2026-12-22', '2026-12-29', '2027-01-05', '2027-01-12'], 'act:natation', expect.any(String));
+  await waitFor(() => expect(jour(container, '2026-12-29')).toHaveTextContent('🏊'));
+});
+
+it('supprimer toute une récurrence', async () => {
+  vi.mocked(getProgramDates).mockResolvedValueOnce(new Map([['2026-12-23', 't2'], ['2026-12-30', 't2']]));
+  vi.mocked(getProgramSeries).mockResolvedValueOnce(new Map([['2026-12-23', 'S1'], ['2026-12-30', 'S1']]));
+  const { container } = render(Seances);
+  await waitFor(() => expect(jour(container, '2026-12-30')).toHaveTextContent('🦵'));
+  await fireEvent.click(jour(container, '2026-12-23'));
+  await fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Supprimer toute la récurrence (2 jours)' }));
+  expect(deleteProgramSeries).toHaveBeenCalledWith('S1');
+  await waitFor(() => expect(jour(container, '2026-12-30')).not.toHaveTextContent('🦵'));
 });
