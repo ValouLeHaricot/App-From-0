@@ -1,8 +1,9 @@
 <script lang="ts">
   // Choisir un aliment (recherche, scan ou création) et sa quantité.
-  import { searchAliments, createAliment, alimentParCode, listMesAliments, setFavori } from '../data/nutrition';
+  import { searchAliments, alimentParCode, listMesAliments, setFavori } from '../data/nutrition';
   import Etoile from './Etoile.svelte';
   import BaseAliments from './BaseAliments.svelte';
+  import CreationAliment from './CreationAliment.svelte';
   import Scanner from './Scanner.svelte';
   import { pourGrammes, type Macros } from '../domain/nutrition';
   import { parseNum } from '../lib/num';
@@ -34,13 +35,12 @@
   let choisi = $state<Aliment | null>(null);
   let grammes = $state('100');
   let creer = $state(false);
-  let nouveau = $state({ nom: '', marque: '', kcal: '', proteines: '', glucides: '', lipides: '' });
+  let nomNouveau = $state('');
   let erreur = $state('');
   let envoi = $state(false);
   let minuterie: ReturnType<typeof setTimeout> | undefined;
   let scan = $state(false);
   let code = $state<string | null>(null);
-  let inconnu = $state(false);
   let recherche = $state(false);
 
   async function scanne(c: string) {
@@ -48,7 +48,7 @@
     try {
       const a = await alimentParCode(c);
       if (a) choisir(a);
-      else { code = c; inconnu = true; creer = true; nouveau = { nom: '', marque: '', kcal: '', proteines: '', glucides: '', lipides: '' }; }
+      else { code = c; nomNouveau = ''; creer = true; }
     } catch (e) { erreur = frMessage(e); }
     recherche = false;
   }
@@ -77,18 +77,6 @@
     envoi = false;
   }
 
-  async function valider() {
-    const kcal = parseNum(nouveau.kcal);
-    const val = (s: string) => parseNum(s) ?? 0;
-    if (!nouveau.nom.trim()) { erreur = 'Donne un nom à l’aliment.'; return; }
-    if (kcal == null || kcal < 0 || kcal > 950) { erreur = 'Indique les kcal pour 100 g.'; return; }
-    const m = { proteines: val(nouveau.proteines), glucides: val(nouveau.glucides), lipides: val(nouveau.lipides) };
-    if (Object.values(m).some((x) => x < 0 || x > 100)) { erreur = 'Les macros se donnent en grammes pour 100 g (0 à 100).'; return; }
-    envoi = true; erreur = '';
-    try { choisir(await createAliment({ nom: nouveau.nom.trim(), marque: nouveau.marque.trim() || null, code, kcal, ...m })); code = null; inconnu = false; }
-    catch (e) { erreur = frMessage(e); }
-    envoi = false;
-  }
 </script>
 
 {#if erreur}<p class="error">{erreur}</p>{/if}
@@ -110,21 +98,7 @@
     </div>
   </section>
 {:else if creer}
-  <section class="card stack">
-    {#if inconnu}<p class="small" style="margin:0">Produit inconnu ({code}) : complète la fiche avec l'emballage.</p>{/if}
-    <label class="champ"><span class="muted small">Nom</span><input aria-label="Nom" maxlength="200" bind:value={nouveau.nom} /></label>
-    <label class="champ"><span class="muted small">Marque</span><input aria-label="Marque" maxlength="100" bind:value={nouveau.marque} /></label>
-    <div class="grid2">
-      <label class="champ"><span class="muted small">Kcal / 100 g</span><input inputmode="decimal" aria-label="Kcal pour 100 g" bind:value={nouveau.kcal} /></label>
-      <label class="champ"><span class="muted small">Protéines / 100 g</span><input inputmode="decimal" aria-label="Protéines pour 100 g" bind:value={nouveau.proteines} /></label>
-      <label class="champ"><span class="muted small">Glucides / 100 g</span><input inputmode="decimal" aria-label="Glucides pour 100 g" bind:value={nouveau.glucides} /></label>
-      <label class="champ"><span class="muted small">Lipides / 100 g</span><input inputmode="decimal" aria-label="Lipides pour 100 g" bind:value={nouveau.lipides} /></label>
-    </div>
-    <div class="row">
-      <button class="block" onclick={valider} disabled={envoi}>Créer</button>
-      <button class="ghost" onclick={() => { creer = false; inconnu = false; code = null; }}>Annuler</button>
-    </div>
-  </section>
+  <CreationAliment {code} nom={nomNouveau} oncree={(a) => { choisir(a); code = null; }} onannule={() => { creer = false; code = null; }} />
 {:else}
   <div class="row cherche">
     <input type="search" class="recherche" placeholder="Riz, poulet, yaourt…" aria-label="Chercher un aliment" bind:value={q} oninput={chercher} />
@@ -149,7 +123,7 @@
   {:else}
     {#each resultats as a (a.id)}{@render ligne(a)}{/each}
   {/if}
-  <button class="ghost block creer" onclick={() => { creer = true; nouveau.nom = q.trim(); }}>Créer un aliment</button>
+  <button class="ghost block creer" onclick={() => { creer = true; code = null; nomNouveau = q.trim(); }}>Créer un aliment</button>
   <p class="muted small center">Données Ciqual (Anses) et Open Food Facts</p>
 {/if}
 

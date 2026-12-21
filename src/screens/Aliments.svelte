@@ -1,13 +1,16 @@
 <script lang="ts">
   import AlimOnglets from '../components/AlimOnglets.svelte';
   // Ma bibliothèque : favoris, aliments créés ou scannés, et toute la base.
-  import { listMesAliments, searchAliments, setFavori, updateAliment, deleteAliment, retirerDeMesAliments } from '../data/nutrition';
+  import { listMesAliments, searchAliments, alimentParCode, setFavori, updateAliment, deleteAliment, retirerDeMesAliments } from '../data/nutrition';
   import { myId } from '../lib/supabase';
   import { parseNum, fmtNum } from '../lib/num';
   import { ent } from '../lib/fmt';
   import { frMessage } from '../lib/errors';
   import Etoile from '../components/Etoile.svelte';
   import BaseAliments from '../components/BaseAliments.svelte';
+  import CreationAliment from '../components/CreationAliment.svelte';
+  import Scanner from '../components/Scanner.svelte';
+  import type { Aliment } from '../lib/types';
   import type { MonAliment } from '../lib/types';
 
   type Onglet = 'favoris' | 'mes' | 'base';
@@ -22,6 +25,25 @@
   let ouvert = $state<string | null>(null);
   let fiche = $state({ nom: '', marque: '', kcal: '', proteines: '', glucides: '', lipides: '' });
   let minuterie: ReturnType<typeof setTimeout> | undefined;
+  let creer = $state(false);
+  let code = $state<string | null>(null);
+  let scan = $state(false);
+  let recherche = $state(false);
+
+  function garder(a: Aliment) {
+    const fav = favoris.has(a.id);
+    mes = [{ ...a, favori: fav }, ...mes.filter((x) => x.id !== a.id)];
+    onglet = 'mes'; creer = false; code = null; ouvert = null; q = '';
+  }
+
+  async function scanne(c: string) {
+    scan = false; erreur = ''; recherche = true;
+    try {
+      const a = await alimentParCode(c);
+      if (a) garder(a); else { code = c; creer = true; }
+    } catch (e) { erreur = frMessage(e); }
+    recherche = false;
+  }
 
   $effect(() => {
     Promise.all([listMesAliments(), myId()])
@@ -91,6 +113,19 @@
 
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
+{#if creer}
+  <CreationAliment {code} oncree={garder} onannule={() => { creer = false; code = null; }} />
+{:else}
+  <div class="row actions">
+    <button class="ghost block" onclick={() => { creer = true; code = null; }}>Créer un aliment</button>
+    <button class="ghost scan-btn" onclick={() => (scan = true)} aria-label="Scanner un code-barres" disabled={recherche}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7.5 8v8M10.5 8v8M13 8v8M16.5 8v8"/></svg>
+    </button>
+  </div>
+  {#if recherche}<p class="muted center">Recherche du produit…</p>{/if}
+{/if}
+{#if scan}<Scanner oncode={scanne} onfermer={() => (scan = false)} />{/if}
+
 {#if onglet === 'base'}
   <input type="search" class="recherche" placeholder="Riz, poulet, yaourt…" aria-label="Chercher un aliment" bind:value={q} oninput={chercher} />
 {/if}
@@ -144,6 +179,9 @@
 {#if onglet === 'base'}<p class="muted small center">Données Ciqual (Anses) et Open Food Facts</p>{/if}
 
 <style>
+  .actions { gap: 8px; margin-bottom: 12px; }
+  .scan-btn { width: 48px; height: 46px; padding: 0; flex: none; display: grid; place-items: center; }
+  .scan-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
   .chips { display: flex; gap: 8px; margin-bottom: 12px; }
   .chip { flex: 1; white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: 13px; }
   .recherche { width: 100%; margin-bottom: 10px; }

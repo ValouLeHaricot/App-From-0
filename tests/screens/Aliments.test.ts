@@ -22,10 +22,12 @@ vi.mock('../../src/data/nutrition', () => ({
   updateAliment: vi.fn(async () => {}),
   deleteAliment: vi.fn(async () => {}),
   retirerDeMesAliments: vi.fn(async () => {}),
+  createAliment: vi.fn(async (a: Record<string, unknown>) => ({ id: 'n1', source: 'perso', createur: 'u1', ...a })),
+  alimentParCode: vi.fn(async (c: string) => (c === '3017620422003' ? d.al('o9', 'Pâte à tartiner', { source: 'off', marque: 'Nutella', code: c }) : null)),
 }));
 
 import Aliments from '../../src/screens/Aliments.svelte';
-import { setFavori, updateAliment, deleteAliment, retirerDeMesAliments, searchAliments, listParCategorie } from '../../src/data/nutrition';
+import { createAliment, alimentParCode, setFavori, updateAliment, deleteAliment, retirerDeMesAliments, searchAliments, listParCategorie } from '../../src/data/nutrition';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -89,4 +91,32 @@ it('Base : parcourir par catégorie', async () => {
   await fireEvent.click(screen.getByRole('button', { name: 'Fruits' }));
   expect(listParCategorie).toHaveBeenCalledWith('Fruits');
   expect(await screen.findByText('Banane, pulpe, crue')).toBeInTheDocument();
+});
+
+it('créer un aliment à la main : il arrive dans Mes aliments', async () => {
+  render(Aliments);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Créer un aliment' }));
+  await fireEvent.input(screen.getByLabelText('Nom'), { target: { value: 'Galette maison' } });
+  await fireEvent.input(screen.getByLabelText('Kcal pour 100 g'), { target: { value: '310' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
+  expect(createAliment).toHaveBeenCalledWith({ nom: 'Galette maison', marque: null, code: null, kcal: 310, proteines: 0, glucides: 0, lipides: 0 });
+  expect(await screen.findByText('Galette maison')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Mes aliments' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('scanner un produit : connu, il arrive dans Mes aliments ; inconnu, on complète sa fiche', async () => {
+  render(Aliments);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Scanner un code-barres' }));
+  await fireEvent.input(await screen.findByLabelText('Code-barres'), { target: { value: '3017620422003' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(alimentParCode).toHaveBeenCalledWith('3017620422003');
+  expect(await screen.findByText('Pâte à tartiner')).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole('button', { name: 'Scanner un code-barres' }));
+  await fireEvent.input(await screen.findByLabelText('Code-barres'), { target: { value: '12345678' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(await screen.findByText(/Produit inconnu/)).toBeInTheDocument();
+  await fireEvent.input(screen.getByLabelText('Nom'), { target: { value: 'Biscuit du coin' } });
+  await fireEvent.input(screen.getByLabelText('Kcal pour 100 g'), { target: { value: '450' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
+  expect(createAliment).toHaveBeenCalledWith(expect.objectContaining({ nom: 'Biscuit du coin', code: '12345678' }));
 });
