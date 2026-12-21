@@ -65,7 +65,7 @@
 <h2>Thème</h2>
 <div class="themes">
   {#each THEMES as t}
-    <button class={{ th: true, on: ($me?.theme ?? 'marine') === t.key }} data-theme={t.key} onclick={() => theme(t.key)} aria-pressed={($me?.theme ?? 'marine') === t.key}>
+    <button class={{ th: true, on: ($me?.theme ?? 'volcan') === t.key }} data-theme={t.key} onclick={() => theme(t.key)} aria-pressed={($me?.theme ?? 'volcan') === t.key}>
       <img src={`icon-${t.key}-192.png`} alt="" /><span>{t.label}</span>
     </button>
   {/each}

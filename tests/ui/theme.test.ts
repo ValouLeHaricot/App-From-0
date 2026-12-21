@@ -19,10 +19,11 @@ it("l'icône de l'app et la couleur de barre suivent le thème", () => {
   expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(THEMES.find((t) => t.key === 'bonbon')!.bg);
 });
 
-it('Marine par défaut, et les anciens thèmes deviennent Marine', () => {
-  expect(initialTheme()).toBe('marine');
-  expect(normalizeTheme('rose')).toBe('marine');
-  expect(normalizeTheme('clair')).toBe('marine');
+it('Volcan par défaut, et les thèmes inconnus deviennent Volcan', () => {
+  expect(initialTheme()).toBe('volcan');
+  expect(normalizeTheme('rose')).toBe('volcan');
+  expect(normalizeTheme('clair')).toBe('volcan');
+  expect(normalizeTheme('marine')).toBe('marine');
   expect(normalizeTheme('agrumes')).toBe('agrumes');
-  expect(THEMES.map((t) => t.key)).toEqual(['marine', 'volcan', 'bonbon', 'safran', 'agrumes']);
+  expect(THEMES.map((t) => t.key)).toEqual(['volcan', 'marine', 'bonbon', 'safran', 'agrumes']);
 });

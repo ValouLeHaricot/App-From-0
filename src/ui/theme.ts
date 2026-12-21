@@ -2,16 +2,16 @@ import type { Theme } from '../lib/types';
 
 /** Les thèmes de Fit From 0. `bg` sert aussi de couleur de barre (theme-color). L'icône suit le thème. */
 export const THEMES: { key: Theme; label: string; bg: string; dark: boolean }[] = [
-  { key: 'marine', label: 'Marine', bg: '#1A2B50', dark: true },
   { key: 'volcan', label: 'Volcan', bg: '#171718', dark: true },
+  { key: 'marine', label: 'Lilas', bg: '#24262C', dark: true },
   { key: 'bonbon', label: 'Bonbon', bg: '#F6F5F2', dark: false },
   { key: 'safran', label: 'Safran', bg: '#605B4C', dark: true },
   { key: 'agrumes', label: 'Agrumes', bg: '#F6F5F2', dark: false },
 ];
-export const DEFAUT: Theme = 'marine';
+export const DEFAUT: Theme = 'volcan';
 const KEY = 'theme';
 
-/** Thème connu, sinon Marine (les anciens thèmes clair / sombre / rose n'existent plus). */
+/** Thème connu, sinon Volcan (le thème par défaut). */
 export function normalizeTheme(t: string | null | undefined): Theme {
   return THEMES.some((x) => x.key === t) ? (t as Theme) : DEFAUT;
 }
