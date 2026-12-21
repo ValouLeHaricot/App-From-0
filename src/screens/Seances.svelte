@@ -112,9 +112,6 @@
         {/if}
       </span>
     </div>
-    <div class="chips" style="margin-top:8px">
-      {#each m.exercices as e}<a class="chip" href={`#/exercices/${e.exercice_id}`}>{e.exercice?.nom}</a>{/each}
-    </div>
   </div>
 {:else}
   {#if charge}<p class="muted center">Crée ta première séance pour commencer.</p>{/if}
@@ -151,7 +148,7 @@
   .prog :global(.jour) { background: var(--accent-grad); color: var(--accent-text); font-weight: 700; opacity: .45; }
   .prog :global(.jour[data-seance]) { opacity: 1; }
   .prog :global(.jour.sel) { outline: 2px solid var(--text); }
-  .titre { color: var(--text); text-decoration: none; flex: 1; } .chip { text-decoration: none; }
+  .titre { color: var(--text); text-decoration: none; flex: 1; }
   .emoji { margin-right: 6px; }
   .duo { margin-top: 8px; gap: 8px; align-items: stretch; }
   .duo > a, .duo > button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; padding-left: 8px; padding-right: 8px; }

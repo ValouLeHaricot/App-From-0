@@ -166,7 +166,7 @@
   .tile { display: flex; flex-direction: column; gap: 4px; text-align: left; color: var(--text); font-weight: normal; margin: 0; min-height: 96px; }
   .tile strong { font-size: 17px; }
   .off { opacity: .6; }
-  .barre { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 12px; right: 12px; max-width: 496px; margin: 0 auto; z-index: 12;
+  .barre { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; max-width: 496px; margin: 0 auto; z-index: 12;
     display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 22px; animation: entre .2s ease-out; }
   .haut { all: unset; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; height: 38px; }
   .haut strong { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; font-weight: 800; text-transform: uppercase;

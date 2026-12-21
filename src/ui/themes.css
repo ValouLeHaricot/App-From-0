@@ -107,7 +107,10 @@ body { margin: 0; background: transparent; color: var(--text);
 /* Titres façon affiche sportive : Barlow Condensed en majuscules. */
 h1, h2, .titre strong, .card strong { font-family: 'Barlow Condensed', 'Inter', sans-serif; letter-spacing: .01em; }
 body { min-height: 100dvh; }
-#app { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+/* Bande opaque sous l'heure et la batterie : le contenu qui défile passe dessous sans se mélanger. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 20; pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#app { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 26px) 16px calc(env(safe-area-inset-bottom) + 96px); }
 h1 { font-size: 34px; font-weight: 800; text-transform: uppercase; line-height: 1; margin: 4px 0 16px;
   background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 h1 .emoji { color: var(--text); }
@@ -152,7 +155,7 @@ input[type='date'] { min-width: 0; width: 100%; }
 .list-item:last-child { border-bottom: 0; }
 .topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 /* La barre du haut (flèche retour + titre) reste en place quand on fait défiler. */
-.topbar:has(> button.icon:first-child) { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 11; margin: 0 -8px 8px; padding: 6px 8px;
+.topbar:has(> button.icon:first-child) { position: sticky; top: calc(env(safe-area-inset-top) + 12px); z-index: 11; margin: 0 -8px 8px; padding: 6px 8px;
   border-radius: 20px; background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
 .topbar h1 { margin: 0; flex: 1; font-size: 22px; }
 .center { text-align: center; }
