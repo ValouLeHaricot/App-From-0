@@ -40,6 +40,8 @@
   a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--text); opacity: .78;
     font-size: 10.5px; padding: 4px 0; border-radius: 18px; }
   a.on { color: var(--accent); opacity: 1; font-weight: 600; }
+  /* Le bouton Démarrer reste plein, jamais transparent. */
+  a.main { opacity: 1; }
   a.on:not(.main) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   a.main .ic { background: var(--accent2); color: var(--accent2-text); width: 46px; height: 46px; padding: 11px; border-radius: 50%;
