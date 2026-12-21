@@ -55,7 +55,7 @@
 
 <div class="row between entete">
   <h1>Alimentation</h1>
-  <a class="btn ghost" href="#/alimentation/objectif">Objectif</a>
+  <span class="row liens"><a class="btn ghost" href="#/recettes">Recettes</a><a class="btn ghost" href="#/alimentation/objectif">Objectif</a></span>
 </div>
 
 <div class="row between jours">
@@ -109,6 +109,7 @@
 
 <style>
   .entete { margin-bottom: 4px; }
+  .liens { gap: 6px; }
   .jours { margin: 4px 0 10px; }
   .titre-jour::first-letter { text-transform: uppercase; }
   .bilan { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; }

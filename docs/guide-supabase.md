@@ -38,7 +38,8 @@ Supabase est le service gratuit qui garde les comptes, les séances, le suivi et
    [`supabase/migrations/0016_planning_activites.sql`](../supabase/migrations/0016_planning_activites.sql),
    [`supabase/migrations/0017_hyrox.sql`](../supabase/migrations/0017_hyrox.sql),
    [`supabase/migrations/0018_alimentation.sql`](../supabase/migrations/0018_alimentation.sql),
-   [`supabase/migrations/0019_aliments_ciqual.sql`](../supabase/migrations/0019_aliments_ciqual.sql). **L'ordre compte.**
+   [`supabase/migrations/0019_aliments_ciqual.sql`](../supabase/migrations/0019_aliments_ciqual.sql),
+   [`supabase/migrations/0020_recettes.sql`](../supabase/migrations/0020_recettes.sql). **L'ordre compte.**
    Si Supabase propose « Run and enable RLS », choisis-le.
 
 Ces fichiers contiennent les **règles d'accès** : chacun ne voit que ses propres données, sauf les

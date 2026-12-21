@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(81);
+select plan(88);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -191,6 +191,21 @@ insert into public.repas (user_id, jour, moment, nom, grammes, kcal) values ('00
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.repas), 1, 'A ne voit que ses propres repas');
+
+-- Recettes (0020)
+select lives_ok($$ insert into public.recettes (id, nom, portions, etapes) values ('70000000-0000-0000-0000-000000000001', 'Bowl poulet', 2, 'Cuire le riz') $$, 'A crée une recette');
+select lives_ok($$ insert into public.recette_ingredients (recette_id, nom, grammes, kcal) values ('70000000-0000-0000-0000-000000000001', 'Riz', 150, 220) $$, 'A ajoute un ingrédient');
+select throws_ok($$ insert into public.recettes (nom, portions) values ('Trop', 0) $$, '23514', null, 'au moins une portion');
+reset role;
+insert into public.recettes (id, user_id, nom, partagee) values ('70000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', 'Secret de B', false),
+  ('70000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b', 'Crêpes de B', true);
+insert into public.recette_ingredients (recette_id, nom, grammes, kcal) values ('70000000-0000-0000-0000-000000000002', 'Sel', 1, 0), ('70000000-0000-0000-0000-000000000003', 'Farine', 250, 870);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.recettes where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'A voit seulement la recette publiée de B');
+select is((select count(*)::int from public.recette_ingredients where recette_id <> '70000000-0000-0000-0000-000000000001'), 1, 'et seulement ses ingrédients');
+select throws_ok($$ insert into public.recette_ingredients (recette_id, nom, grammes, kcal) values ('70000000-0000-0000-0000-000000000003', 'Sucre', 10, 40) $$, '42501', null, 'A ne modifie pas la recette de B');
+select lives_ok($$ insert into public.recettes_livre (recette_id) values ('70000000-0000-0000-0000-000000000003') $$, 'A enregistre la recette de B dans son livre');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

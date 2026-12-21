@@ -22,7 +22,10 @@ vi.mock('../../src/data/social', () => ({
 vi.mock('../../src/lib/objectifsJour', () => ({ chargerObjectifs: vi.fn(async () => ({ profil: null, obj: { kcal: 2000, proteines: 120, glucides: 230, lipides: 70, auto: true } })) }));
 vi.mock('../../src/data/nutrition', () => ({ listRepas: vi.fn(async () => [{ id: 'r', kcal: 520.4, proteines: 0, glucides: 0, lipides: 0 }]) }));
 
+vi.mock('../../src/data/recettes', () => ({ feedRecettes: vi.fn(async () => []) }));
+
 import Accueil from '../../src/screens/Accueil.svelte';
+import { feedRecettes } from '../../src/data/recettes';
 import { feed } from '../../src/data/social';
 
 beforeEach(() => {
@@ -124,4 +127,13 @@ it('la tuile Kcal montre ce qu’il reste à manger aujourd’hui', async () => 
   expect(t).toHaveAttribute('href', '#/alimentation');
   await waitFor(() => expect(t).toHaveTextContent('1 480'));
   expect(t).toHaveTextContent('520 / 2 000');
+});
+
+it('une recette publiée apparaît dans le fil', async () => {
+  vi.mocked(feedRecettes).mockResolvedValueOnce([{ recette: { id: 'r1', user_id: 'u3', nom: 'Crêpes protéinées', photo_url: null, portions: 2, temps_min: 15, etapes: '', partagee: true, cree_le: '2026-12-20T08:00:00Z',
+    ingredients: [{ aliment_id: null, nom: 'Farine', grammes: 100, kcal: 350, proteines: 10, glucides: 70, lipides: 1 }] }, auteur: { id: 'u3', prenom: 'Inès', photo_url: null } }]);
+  render(Accueil);
+  const lien = await screen.findByRole('link', { name: /Crêpes protéinées/ });
+  expect(lien).toHaveAttribute('href', '#/recettes/r1');
+  expect(lien).toHaveTextContent('175');
 });

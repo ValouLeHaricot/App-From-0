@@ -36,6 +36,9 @@
   import Alimentation from './screens/Alimentation.svelte';
   import ObjectifNutrition from './screens/ObjectifNutrition.svelte';
   import AjoutAliment from './screens/AjoutAliment.svelte';
+  import Recettes from './screens/Recettes.svelte';
+  import Recette from './screens/Recette.svelte';
+  import EditionRecette from './screens/EditionRecette.svelte';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -82,6 +85,14 @@
 {:else}
   {#if $route.name === 'alimentation'}
     {#key $route.params.jour}<Alimentation jour={$route.params.jour ?? ''} />{/key}
+  {:else if $route.name === 'recettes'}
+    <Recettes />
+  {:else if $route.name === 'nouvelle-recette'}
+    <EditionRecette />
+  {:else if $route.name === 'recette'}
+    {#key $route.params.id}<Recette id={$route.params.id} />{/key}
+  {:else if $route.name === 'modifier-recette'}
+    {#key $route.params.id}<EditionRecette id={$route.params.id} />{/key}
   {:else if $route.name === 'objectif-nutrition'}
     <ObjectifNutrition />
   {:else if $route.name === 'ajout-aliment'}
