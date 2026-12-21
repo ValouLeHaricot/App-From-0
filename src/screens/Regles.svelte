@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from '../components/DateField.svelte';
   import { listPeriods, addPeriod, updatePeriod, deletePeriod } from '../data/body';
   import { isoDay, frDate } from '../domain/week';
   import { frMessage } from '../lib/errors';
@@ -31,8 +32,8 @@
 <p class="muted small">Visible par toi seule.</p>
 <div class="card">
   <div class="row">
-    <div class="field"><label for="rg-deb">Début</label><input id="rg-deb" type="date" bind:value={debut} /></div>
-    <div class="field"><label for="rg-fin">Fin (facultatif)</label><input id="rg-fin" type="date" bind:value={fin} /></div>
+    <div class="field"><label for="rg-deb">Début</label><DateField id="rg-deb" label="Début" bind:value={debut} /></div>
+    <div class="field"><label for="rg-fin">Fin (facultatif)</label><DateField id="rg-fin" label="Fin (facultatif)" vide="Pas encore" bind:value={fin} /></div>
   </div>
   {#if erreur}<p class="error">{erreur}</p>{/if}
   <button class="block" onclick={ajouter}>Ajouter la période</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from '../components/DateField.svelte';
   import { me, saveProfile } from '../data/profiles';
   import { listWeighings, addWeighing, deleteWeighing } from '../data/body';
   import { weightSummary } from '../domain/weight';
@@ -48,10 +49,12 @@
 <div class="card"><LineChart points={pesees.map((p) => ({ x: p.date, y: p.kg }))} goal={r.objectif} unit="kg" /></div>
 
 <h2>Ajouter une pesée</h2>
-<div class="card row">
-  <input type="date" aria-label="Date" bind:value={date} />
-  <input inputmode="decimal" aria-label="Poids (kg)" placeholder="kg" bind:value={kg} />
-  <button onclick={ajouter}>Ajouter</button>
+<div class="card">
+  <DateField label="Date" bind:value={date} />
+  <div class="row" style="margin-top:10px">
+    <input inputmode="decimal" aria-label="Poids (kg)" placeholder="kg" bind:value={kg} />
+    <button onclick={ajouter}>Ajouter</button>
+  </div>
 </div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 

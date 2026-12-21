@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from '../components/DateField.svelte';
   import { getExerciseBySource } from '../data/exercises';
   import { saveSession, setShared } from '../data/sessions';
   import { myId } from '../lib/supabase';
@@ -56,7 +57,7 @@
   </div>
 {:else}
   <div class="card">
-    <div class="field"><label for="co-date">Date</label><input id="co-date" type="date" bind:value={date} /></div>
+    <div class="field"><label for="co-date">Date</label><DateField id="co-date" label="Date" bind:value={date} /></div>
     <div class="field"><label for="co-km">Distance (km)</label><input id="co-km" inputmode="decimal" placeholder="5,0" bind:value={km} /></div>
     <span class="muted small">Durée</span>
     <div class="row">

@@ -20,6 +20,8 @@
   let filCharge = $state(false);
   let erreur = $state('');
   let refus = $state(0);
+  let compacte = $state(false);
+  let actualise = $state(false);
 
   async function chargerJour() {
     try {
@@ -59,6 +61,15 @@
     location.hash = '#/en-cours';
   }
 
+  /** Barre de verre : remonte en haut et recharge l'accueil. */
+  async function remonter() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    actualise = true;
+    erreur = '';
+    await Promise.all([chargerJour(), chargerFil()]);
+    actualise = false;
+  }
+
   async function basculer(id: string) {
     const avant = new Set(suivis);
     const n = new Set(suivis);
@@ -68,7 +79,18 @@
   }
 </script>
 
+<svelte:window onscroll={() => (compacte = window.scrollY > 70)} />
+
 <div class="row between"><h1>Bonjour {$me?.prenom}</h1><a href="#/membres" class="btn ghost" aria-label="Membres">👥</a></div>
+
+{#if compacte}
+  <div class="barre glass">
+    <button class="haut" onclick={remonter} aria-label="Remonter et actualiser">
+      <strong>Bonjour {$me?.prenom}</strong><span class={{ maj: true, tourne: actualise }} aria-hidden="true">↻</span>
+    </button>
+    <a href="#/membres" class="membres" aria-label="Membres">👥</a>
+  </div>
+{/if}
 
 <div class="grid2">
   <div class="card tile off"><span class="muted small">Kcal</span><strong>—</strong><span class="muted small">Bientôt</span></div>
@@ -102,4 +124,16 @@
   .tile { display: flex; flex-direction: column; gap: 4px; text-align: left; color: var(--text); font-weight: normal; margin: 0; min-height: 96px; }
   .tile strong { font-size: 17px; }
   .off { opacity: .6; }
+  .barre { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 12px; right: 12px; max-width: 496px; margin: 0 auto; z-index: 12;
+    display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 22px; animation: entre .2s ease-out; }
+  .haut { all: unset; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; height: 38px; }
+  .haut strong { font-family: 'Barlow Condensed', sans-serif; font-size: 21px; font-weight: 800; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .maj { color: var(--muted); font-size: 18px; }
+  .maj.tourne { animation: tourne .8s linear infinite; display: inline-block; }
+  .membres { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; text-decoration: none;
+    background: color-mix(in srgb, var(--text) 10%, transparent); }
+  @keyframes entre { from { opacity: 0; transform: translateY(-12px); } }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .barre, .maj.tourne { animation: none; } }
 </style>
