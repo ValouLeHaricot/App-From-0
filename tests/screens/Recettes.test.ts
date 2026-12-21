@@ -18,6 +18,7 @@ vi.mock('../../src/data/nutrition', () => ({
   addRepas: vi.fn(async () => ({})),
   searchAliments: vi.fn(async () => [{ id: 'a3', nom: 'Brocoli, cuit', marque: null, code: null, source: 'ciqual', kcal: 29, proteines: 2.5, glucides: 1.9, lipides: 0.4, createur: null }]),
   createAliment: vi.fn(), alimentParCode: vi.fn(),
+  listMesAliments: vi.fn(async () => []), setFavori: vi.fn(async () => {}),
 }));
 
 import Recettes from '../../src/screens/Recettes.svelte';
