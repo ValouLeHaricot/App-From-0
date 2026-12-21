@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { searchAliments, addRepas, createAliment } from '../data/nutrition';
+  import { searchAliments, addRepas, createAliment, alimentParCode } from '../data/nutrition';
+  import Scanner from '../components/Scanner.svelte';
   import { MOMENTS, pourGrammes, type Moment } from '../domain/nutrition';
   import { parseNum } from '../lib/num';
   import { ent } from '../lib/fmt';
@@ -18,6 +19,20 @@
   let erreur = $state('');
   let envoi = $state(false);
   let minuterie: ReturnType<typeof setTimeout> | undefined;
+  let scan = $state(false);
+  let code = $state<string | null>(null);
+  let inconnu = $state(false);
+  let recherche = $state(false);
+
+  async function scanne(c: string) {
+    scan = false; erreur = ''; recherche = true;
+    try {
+      const a = await alimentParCode(c);
+      if (a) choisir(a);
+      else { code = c; inconnu = true; creer = true; nouveau = { nom: '', marque: '', kcal: '', proteines: '', glucides: '', lipides: '' }; }
+    } catch (e) { erreur = frMessage(e); }
+    recherche = false;
+  }
 
   function chercher() {
     clearTimeout(minuterie);
@@ -51,7 +66,7 @@
     const m = { proteines: val(nouveau.proteines), glucides: val(nouveau.glucides), lipides: val(nouveau.lipides) };
     if (Object.values(m).some((x) => x < 0 || x > 100)) { erreur = 'Les macros se donnent en grammes pour 100 g (0 à 100).'; return; }
     envoi = true; erreur = '';
-    try { choisir(await createAliment({ nom: nouveau.nom.trim(), marque: nouveau.marque.trim() || null, kcal, ...m })); }
+    try { choisir(await createAliment({ nom: nouveau.nom.trim(), marque: nouveau.marque.trim() || null, code, kcal, ...m })); code = null; inconnu = false; }
     catch (e) { erreur = frMessage(e); }
     envoi = false;
   }
@@ -63,6 +78,7 @@
 {#if choisi}
   <section class="card">
     <strong>{choisi.nom}</strong>{#if choisi.marque}<span class="muted small"> · {choisi.marque}</span>{/if}
+    {#if choisi.source === 'off'}<span class="muted small source">Open Food Facts</span>{/if}
     <label class="champ"><span class="muted small">Quantité (g)</span>
       <input inputmode="decimal" aria-label="Quantité (g)" bind:value={grammes} /></label>
     {#if apercu}
@@ -76,6 +92,7 @@
   </section>
 {:else if creer}
   <section class="card stack">
+    {#if inconnu}<p class="small" style="margin:0">Produit inconnu ({code}) : complète la fiche avec l'emballage.</p>{/if}
     <label class="champ"><span class="muted small">Nom</span><input aria-label="Nom" maxlength="200" bind:value={nouveau.nom} /></label>
     <label class="champ"><span class="muted small">Marque</span><input aria-label="Marque" maxlength="100" bind:value={nouveau.marque} /></label>
     <div class="grid2">
@@ -86,11 +103,17 @@
     </div>
     <div class="row">
       <button class="block" onclick={valider} disabled={envoi}>Créer</button>
-      <button class="ghost" onclick={() => (creer = false)}>Annuler</button>
+      <button class="ghost" onclick={() => { creer = false; inconnu = false; code = null; }}>Annuler</button>
     </div>
   </section>
 {:else}
-  <input type="search" class="recherche" placeholder="Riz, poulet, yaourt…" aria-label="Chercher un aliment" bind:value={q} oninput={chercher} />
+  <div class="row cherche">
+    <input type="search" class="recherche" placeholder="Riz, poulet, yaourt…" aria-label="Chercher un aliment" bind:value={q} oninput={chercher} />
+    <button class="ghost scan-btn" onclick={() => (scan = true)} aria-label="Scanner un code-barres" disabled={recherche}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7.5 8v8M10.5 8v8M13 8v8M16.5 8v8"/></svg>
+    </button>
+  </div>
+  {#if recherche}<p class="muted center">Recherche du produit…</p>{/if}
   {#each resultats as a (a.id)}
     <button class="card res" onclick={() => choisir(a)}>
       <span class="nom">{a.nom}{#if a.marque}<span class="muted"> · {a.marque}</span>{/if}</span>
@@ -98,14 +121,20 @@
     </button>
   {/each}
   <button class="ghost block creer" onclick={() => { creer = true; nouveau.nom = q.trim(); }}>Créer un aliment</button>
-  <p class="muted small center">Données Ciqual (Anses)</p>
+  <p class="muted small center">Données Ciqual (Anses) et Open Food Facts</p>
 {/if}
+
+{#if scan}<Scanner oncode={scanne} onfermer={() => (scan = false)} />{/if}
 
 <style>
   .champ { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
   .apercu { display: flex; flex-direction: column; gap: 2px; margin: 12px 0; }
   .apercu strong { font-size: 22px; }
-  .recherche { width: 100%; margin-bottom: 10px; }
+  .cherche { gap: 8px; margin-bottom: 10px; }
+  .recherche { flex: 1; min-width: 0; }
+  .scan-btn { width: 48px; height: 46px; padding: 0; flex: none; display: grid; place-items: center; }
+  .scan-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .source { display: block; }
   .res { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin: 0 0 8px; color: var(--text); text-align: left; font-weight: 500; }
   .nom { min-width: 0; }
   .creer { margin-top: 6px; }
