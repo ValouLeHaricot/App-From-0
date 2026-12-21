@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(40);
+select plan(47);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -94,6 +94,31 @@ insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from storage.objects), 1, 'A voit sa propre photo dans le stockage (nécessaire pour la remplacer)');
+
+-- Photos, vidéos, commentaires (0008)
+reset role;
+insert into public.medias (id, seance_id, exercice_id, user_id, chemin, type) values
+  ('40000000-0000-0000-0000-0000000000b1', '30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b/b1/x.jpg', 'image'),
+  ('40000000-0000-0000-0000-0000000000b2', '30000000-0000-0000-0000-0000000000b2', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b/b2/y.jpg', 'image');
+insert into public.exos_notes (seance_id, exercice_id, user_id, commentaire) values
+  ('30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'Bonne forme');
+insert into storage.objects (bucket_id, name) values ('medias', '00000000-0000-0000-0000-00000000000b/b1/x.jpg'), ('medias', '00000000-0000-0000-0000-00000000000b/b2/y.jpg');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.medias), 0, 'sans accord de partage des médias, A ne voit pas ceux de B');
+reset role;
+update public.seances_faites set medias_partages = true where id in ('30000000-0000-0000-0000-0000000000b1', '30000000-0000-0000-0000-0000000000b2');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.medias), 1, 'A voit le média de la séance partagée de B, pas celui de sa séance privée');
+select is((select count(*)::int from public.exos_notes), 1, 'A voit le commentaire de la séance partagée de B');
+select is((select count(*)::int from storage.objects where bucket_id = 'medias'), 1, 'A ne voit que le fichier partagé de B');
+select throws_ok($$ insert into public.medias (id, seance_id, exercice_id, chemin, type) values ('40000000-0000-0000-0000-0000000000a9', '30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001', 'z.jpg', 'image') $$,
+  '42501', null, 'A ne peut pas ajouter un média à la séance de B');
+select lives_ok($$ insert into public.medias (id, seance_id, exercice_id, chemin, type) values ('40000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-0000000000a1', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a/a1/v.mp4', 'video') $$,
+  'A ajoute une vidéo à sa séance');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('medias', '00000000-0000-0000-0000-00000000000b/pirate.jpg') $$,
+  '42501', null, 'A ne peut pas déposer un fichier dans le dossier de B');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');

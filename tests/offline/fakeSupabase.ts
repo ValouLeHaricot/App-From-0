@@ -17,8 +17,20 @@ function builder(table: string) {
   };
 }
 
+function bucket(name: string) {
+  const res = (op: string, payload: unknown) => {
+    if (!net.online) return Promise.resolve({ data: null, error: new TypeError('Failed to fetch') });
+    net.calls.push({ table: `storage:${name}`, op, payload });
+    return Promise.resolve({ data: {}, error: null });
+  };
+  return {
+    upload: (path: string, _blob: unknown, opts: unknown) => res('upload', { path, opts }),
+    remove: (paths: string[]) => res('remove', paths),
+  };
+}
+
 export const fakeModule = {
-  supabase: { from: vi.fn((t: string) => builder(t)) },
+  supabase: { from: vi.fn((t: string) => builder(t)), storage: { from: (b: string) => bucket(b) } },
   must: <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data; },
   myId: async () => 'u1',
   configured: true,

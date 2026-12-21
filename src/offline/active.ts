@@ -1,16 +1,26 @@
 import { get, set, del } from 'idb-keyval';
 import { myId } from '../lib/supabase';
-import { enqueue, flush } from './queue';
+import { enqueue, flush, dropPending, type Op } from './queue';
 import type { DoneSession, DoneSet, Template } from '../lib/types';
 
+/** Photo ou vidéo prise pendant la séance (le fichier attend dans l'appareil sous `media:<id>` jusqu'à l'envoi). */
+export interface MediaLocal { id: string; exercice_id: string; type: 'image' | 'video'; chemin: string }
+
 /** La séance en cours : gardée dans l'appareil à chaque série validée. */
-export type ActiveSession = DoneSession & { template: Template; exerciceCourant: string | null; finRepos?: number | null };
+export type ActiveSession = DoneSession & {
+  template: Template; exerciceCourant: string | null; finRepos?: number | null;
+  medias?: MediaLocal[]; notes?: Record<string, string>; medias_partages?: boolean;
+};
 
 const KEY = 'seance-active';
 
+const aDesExtras = (a: ActiveSession) => !!(a.medias?.length || Object.values(a.notes ?? {}).some((t) => t.trim()));
+
+// `medias_partages` n'est envoyé que s'il y a des photos ou commentaires (les séances sans médias marchent même avant la migration 0008).
 const header = (a: ActiveSession) => ({
   id: a.id, user_id: a.user_id, modele_id: a.template_id, nom: a.nom, debut: a.debut, fin: a.fin,
   partagee: a.partagee, records_battus: a.records_battus ?? 0,
+  ...(aDesExtras(a) ? { medias_partages: !!a.medias_partages } : {}),
 });
 
 async function save(a: ActiveSession): Promise<ActiveSession> {
@@ -80,23 +90,63 @@ export async function setRest(endAt: number | null): Promise<void> {
   await save(a);
 }
 
-export async function finishSession(recordsBattus = 0, partagee = false): Promise<DoneSession> {
+/** Ajoute une photo ou une vidéo à un exercice : gardée dans l'appareil, envoyée dès que possible. */
+export async function addMedia(exId: string, blob: Blob, type: 'image' | 'video'): Promise<MediaLocal> {
+  const a = await current();
+  const id = uuid();
+  const ext = type === 'image' ? 'jpg' : (blob.type.split('/')[1] || 'mp4').replace('quicktime', 'mov');
+  const m: MediaLocal = { id, exercice_id: exId, type, chemin: `${a.user_id}/${a.id}/${id}.${ext}` };
+  await set(`media:${id}`, blob);
+  a.medias = [...(a.medias ?? []), m];
+  await save(a);
+  await enqueue({ kind: 'uploadMedia', payload: { ...m, seance_id: a.id } });
+  void flush();
+  return m;
+}
+
+export async function removeMedia(id: string): Promise<void> {
+  const a = await current();
+  const m = a.medias?.find((x) => x.id === id);
+  if (!m) return;
+  a.medias = (a.medias ?? []).filter((x) => x.id !== id);
+  await save(a);
+  await del(`media:${id}`);
+  // Pas encore envoyé : on l'enlève simplement de la file. Sinon, on le supprime côté serveur.
+  const retire = await dropPending((o: Op) => o.kind === 'uploadMedia' && o.payload.id === id);
+  if (!retire) { await enqueue({ kind: 'deleteMedia', payload: { id, chemin: m.chemin } }); void flush(); }
+}
+
+/** Commentaire d'un exercice (la dernière version gagne). */
+export async function setNote(exId: string, commentaire: string): Promise<void> {
+  const a = await current();
+  a.notes = { ...(a.notes ?? {}), [exId]: commentaire.slice(0, 1000) };
+  await save(a);
+  await enqueue({ kind: 'upsertNote', payload: { seance_id: a.id, exercice_id: exId, commentaire: a.notes[exId] } });
+  void flush();
+}
+
+export async function finishSession(recordsBattus = 0, partagee = false, mediasPartages = false): Promise<DoneSession> {
   const a = await current();
   a.fin = new Date().toISOString();
   a.records_battus = recordsBattus;
   a.partagee = partagee;
+  a.medias_partages = partagee && mediasPartages;
   // Toutes les séries repartent (envoi idempotent) au cas où l'app aurait été fermée avant leur mise en file.
   await enqueue({ kind: 'upsertSession', payload: header(a) });
   for (const s of a.series) await enqueue({ kind: 'upsertSet', payload: { seance_id: a.id, ...s } });
   await del(KEY);
   void flush();
-  const { template: _t, exerciceCourant: _e, finRepos: _r, ...done } = a;
+  const { template: _t, exerciceCourant: _e, finRepos: _r, medias: _m, notes: _n, medias_partages: _p, ...done } = a;
   return done;
 }
 
 export async function discardSession(): Promise<void> {
   const a = await getActive();
   if (!a) return;
+  // Photos et commentaires pas encore envoyés : inutile de les envoyer pour une séance abandonnée.
+  await dropPending((o: Op) => (o.kind === 'uploadMedia' || o.kind === 'upsertNote') && o.payload.seance_id === a.id);
+  for (const m of a.medias ?? []) await del(`media:${m.id}`);
+  for (const m of a.medias ?? []) await enqueue({ kind: 'deleteMedia', payload: { id: m.id, chemin: m.chemin } });
   await enqueue({ kind: 'deleteSession', payload: { id: a.id } });
   await del(KEY);
   void flush();

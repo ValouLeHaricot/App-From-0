@@ -14,14 +14,19 @@ vi.mock('../../src/offline/active', () => ({
   validateSet: vi.fn(async (s: object) => ({ ...structuredClone(act), series: [s] })),
   addSet: vi.fn(async () => structuredClone(act)),
   setCurrent: vi.fn(async () => undefined),
+  addMedia: vi.fn(async (exercice_id: string, _b: Blob, type: string) => ({ id: 'm1', exercice_id, type, chemin: 'u1/s1/m1.jpg' })),
+  removeMedia: vi.fn(async () => undefined),
+  setNote: vi.fn(async () => undefined),
 }));
+vi.mock('../../src/lib/media', () => ({ prepareFile: vi.fn(async (f: File) => ({ blob: f, type: 'image' })) }));
+vi.mock('../../src/data/medias', () => ({ mediaUrl: vi.fn(async () => 'https://x/m1.jpg') }));
 vi.mock('../../src/offline/cache', () => ({
   history: vi.fn(async () => [{ exercice_id: 'e1', numero: 1, reps: 10, poids: 60, duree_s: null, distance_m: null, note: null, date: '2026-12-13', seance_id: 'old' }]),
   lastPerf: vi.fn(async () => [10, 10, 9, 8].map((reps, i) => ({ exercice_id: 'e1', numero: i + 1, reps, poids: 60, duree_s: null, distance_m: null, note: null, date: '2026-12-13' }))),
 }));
 
 import ExoEnCours from '../../src/screens/ExoEnCours.svelte';
-import { validateSet } from '../../src/offline/active';
+import { validateSet, addMedia, removeMedia, setNote } from '../../src/offline/active';
 
 it("montre l'objectif et la dernière perf, valide S1 en une touche et lance le repos", async () => {
   render(ExoEnCours, { exoId: 'e1' });
@@ -65,4 +70,19 @@ it('toucher le nom ouvre la description de l’exercice', async () => {
   expect(d).toHaveTextContent('Allongé sur le banc, descendre la barre.');
   expect(d).toHaveTextContent('Pectoraux');
   expect(d.querySelector('[data-muscles~="Pectoraux"]')?.getAttribute('data-niveau')).toBe('3');
+});
+
+it('commentaire et photo sur l’exercice', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  render(ExoEnCours, { exoId: 'e1' });
+  const zone = await screen.findByLabelText('Commentaire');
+  await fireEvent.input(zone, { target: { value: 'Genou OK' } });
+  await fireEvent.blur(zone);
+  expect(setNote).toHaveBeenCalledWith('e1', 'Genou OK');
+  const f = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
+  await fireEvent.change(screen.getByLabelText('Ajouter une photo ou une vidéo'), { target: { files: [f] } });
+  await waitFor(() => expect(addMedia).toHaveBeenCalledWith('e1', f, 'image'));
+  await fireEvent.click(await screen.findByRole('button', { name: 'Retirer le média 1' }));
+  expect(removeMedia).toHaveBeenCalledWith('m1');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retirer le média 1' })).toBeNull());
 });

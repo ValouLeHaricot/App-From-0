@@ -5,6 +5,7 @@
   import { compareSet, beatenLabels, type Verdict } from '../domain/compare';
   import ExoInfo from '../components/ExoInfo.svelte';
   import PrPopup from '../components/PrPopup.svelte';
+  import ExoExtras from '../components/ExoExtras.svelte';
   import { formatTarget, formatSet } from '../domain/format';
   import { frMessage } from '../lib/errors';
   import SetFields from '../components/SetFields.svelte';
@@ -124,6 +125,8 @@
   {#if finRepos}
     <RestTimer endAt={finRepos} onchange={repos} />
   {/if}
+
+  <ExoExtras {exoId} medias={(act?.medias ?? []).filter((m) => m.exercice_id === exoId)} note={act?.notes?.[exoId] ?? ''} />
 
   <p class="legende muted small"><span class="pt pile"></span>prévu <span class="pt mieux"></span>mieux <span class="pt moins"></span>moins <span class="pt zero"></span>0</p>
 
