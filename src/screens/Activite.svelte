@@ -9,6 +9,7 @@
   import { sportDeCle, formatPace100, chronoLong, versLocal } from '../domain/sports';
   import { getActivite, demarrerActivite, effacerActivite, type ActiviteActive } from '../offline/activite';
   import type { DoneSet } from '../lib/types';
+  import Hyrox from './Hyrox.svelte';
 
   let { cle }: { cle: string } = $props();
   let sport = $derived(sportDeCle(cle));
@@ -83,6 +84,8 @@
 
 {#if !sport}
   <p class="muted">Activité inconnue.</p>
+{:else if sport.cle === 'hyrox' && (!active || active.cle === 'hyrox')}
+  <Hyrox />
 {:else if charge}
   {#if autre}
     <div class="card"><p>{autre.emoji} {autre.nom} est déjà en cours.</p>
