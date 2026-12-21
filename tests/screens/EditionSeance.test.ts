@@ -30,10 +30,9 @@ it('4 séries identiques à 10 × 62,5 kg, repos 90 s par défaut', async () => 
   render(EditionSeance, { id: 'nouvelle' });
   await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Pecs' } });
   await ajouter('Développé couché');
-  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter une série' }));
-  await fireEvent.click(screen.getByLabelText('Même valeur pour toutes les séries'));
   await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '10' } });
   await fireEvent.input(screen.getByLabelText('Kg S1'), { target: { value: '62,5' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter une série' }));
   await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
   await waitFor(() => expect(saveTemplate).toHaveBeenCalled());
   const t = vi.mocked(saveTemplate).mock.calls[0][0];
@@ -90,12 +89,24 @@ it("toucher le nom d'un exercice ouvre sa description", async () => {
   expect(await screen.findByRole('dialog')).toHaveTextContent('Pas encore de description');
 });
 
-it('fourchette de reps : 3 séries de 8 à 12', async () => {
+it('pas de case à cocher : les lignes suivantes recopient la première', async () => {
+  render(EditionSeance, { id: 'nouvelle' });
+  await ajouter('Développé couché');
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '10' } });
+  expect(screen.getByLabelText('Reps max S1')).toHaveValue('10');
+  expect(screen.getByLabelText('Reps S3')).toHaveValue('10');
+  // Une ligne modifiée à la main n'est plus recopiée.
+  await fireEvent.input(screen.getByLabelText('Reps S3'), { target: { value: '6' } });
+  await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '12' } });
+  expect(screen.getByLabelText('Reps S2')).toHaveValue('12');
+  expect(screen.getByLabelText('Reps S3')).toHaveValue('6');
+});
+
+it('fourchette de reps : 8 puis 12 dans le second champ', async () => {
   render(EditionSeance, { id: 'nouvelle' });
   await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Pecs' } });
   await ajouter('Développé couché');
-  await fireEvent.click(screen.getByLabelText('Même valeur pour toutes les séries'));
-  await fireEvent.click(screen.getByLabelText('Fourchette de reps (ex. 8 à 12)'));
   await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '8' } });
   await fireEvent.input(screen.getByLabelText('Reps max S1'), { target: { value: '12' } });
   await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
@@ -103,6 +114,16 @@ it('fourchette de reps : 3 séries de 8 à 12', async () => {
   const t = vi.mocked(saveTemplate).mock.calls[0][0];
   expect(t.exercices[0].series).toHaveLength(3);
   expect(t.exercices[0].series.every((s) => s.reps === 8 && s.reps_max === 12)).toBe(true);
+});
+
+it('le second champ ne peut pas être plus petit que le premier', async () => {
+  render(EditionSeance, { id: 'nouvelle' });
+  await ajouter('Développé couché');
+  await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '10' } });
+  const max = screen.getByLabelText('Reps max S1');
+  await fireEvent.input(max, { target: { value: '6' } });
+  await fireEvent.change(max, { target: { value: '6' } });
+  expect(max).toHaveValue('10');
 });
 
 it('superset : on lie un exercice au suivant', async () => {

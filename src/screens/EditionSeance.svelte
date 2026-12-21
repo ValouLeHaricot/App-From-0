@@ -15,7 +15,8 @@
   let nom = $state('');
   let emoji = $state<string | null>(null);
   let tid = $state('');
-  let exos = $state<(TemplateExercise & { exercice: Exercise; memes: boolean; plage: boolean })[]>([]);
+  // perso[k] : la ligne k a été modifiée à la main ; sinon elle recopie la première.
+  let exos = $state<(TemplateExercise & { exercice: Exercise; perso: boolean[] })[]>([]);
   let choix = $state(false);
   let erreur = $state('');
   let envoi = $state(false);
@@ -25,34 +26,33 @@
     if (id && id !== 'nouvelle') {
       getTemplate(id).then((t) => {
         tid = t.id; nom = t.nom; emoji = t.emoji ?? null;
-        exos = t.exercices.map((e) => ({ ...e, exercice: e.exercice!, memes: false, plage: e.series.some((x) => x.reps_max != null) }));
+        exos = t.exercices.map((e) => ({ ...e, exercice: e.exercice!, perso: e.series.map(() => true) }));
       }).catch((e) => (erreur = frMessage(e)));
     }
   });
 
   function ajouter(e: Exercise) {
-    exos.push({ exercice_id: e.id, ordre: exos.length, repos_s: 90, series: [vide(), vide(), vide()], exercice: e, memes: false, plage: false, lie: false });
+    exos.push({ exercice_id: e.id, ordre: exos.length, repos_s: 90, series: [vide(), vide(), vide()], exercice: e, perso: [true, false, false], lie: false });
     choix = false;
   }
 
   function ajouterSerie(i: number) {
     const s = exos[i].series;
     exos[i].series = [...s, { ...(s.at(-1) ?? vide()) }];
+    exos[i].perso = [...exos[i].perso, false];
   }
 
   function retirerSerie(i: number, k: number) {
-    if (exos[i].series.length > 1) exos[i].series = exos[i].series.filter((_, j) => j !== k);
+    if (exos[i].series.length <= 1) return;
+    exos[i].series = exos[i].series.filter((_, j) => j !== k);
+    exos[i].perso = exos[i].perso.filter((_, j) => j !== k);
+    exos[i].perso[0] = true;
   }
 
   function setSerie(i: number, k: number, v: SetTarget) {
-    if (exos[i].memes && k === 0) exos[i].series = exos[i].series.map(() => ({ ...v }));
-    else exos[i].series[k] = v;
-  }
-
-  /** Sans fourchette, on efface le haut de fourchette des séries. */
-  function basculerPlage(i: number) {
-    exos[i].plage = !exos[i].plage;
-    if (!exos[i].plage) exos[i].series = exos[i].series.map(({ reps_max: _r, ...x }) => x);
+    const e = exos[i];
+    if (k === 0) e.series = e.series.map((x, j) => (j === 0 ? v : e.perso[j] ? x : { ...v }));
+    else { e.series[k] = v; e.perso[k] = true; }
   }
 
   function bouger(i: number, d: number) {
@@ -68,7 +68,7 @@
     try {
       await saveTemplate({ id: tid, nom: nom.trim(), emoji,
         exercices: exos.map((e, i) => ({ exercice_id: e.exercice_id, ordre: i, repos_s: e.repos_s, lie: i < exos.length - 1 && !!e.lie,
-          series: e.series.map(({ reps_max, ...s }) => (e.plage && reps_max != null ? { ...s, reps_max } : s)) })) });
+          series: e.series.map(({ reps_max, ...s }) => (reps_max != null && s.reps != null && reps_max > s.reps ? { ...s, reps_max } : s)) })) });
       location.hash = '#/seances';
     } catch (e) { erreur = frMessage(e); }
     finally { envoi = false; }
@@ -110,13 +110,9 @@
       <p class="muted small">{TYPES_LABEL[e.exercice.type]}</p>
       <div class="field repos"><label for={`es-r-${i}`}>Repos (s)</label>
         <input id={`es-r-${i}`} inputmode="numeric" value={e.repos_s} oninput={(ev) => (e.repos_s = parseNum(ev.currentTarget.value) ?? 0)} /></div>
-      <label class="check"><input type="checkbox" bind:checked={e.memes} /> Même valeur pour toutes les séries</label>
-      {#if e.exercice.type === 'reps_poids' || e.exercice.type === 'poids_du_corps'}
-        <label class="check"><input type="checkbox" checked={e.plage} onchange={() => basculerPlage(i)} /> Fourchette de reps (ex. 8 à 12)</label>
-      {/if}
       {#each e.series as s, k}
         <div class="row serie"><span class="muted">S{k + 1}</span>
-          <SetFields type={e.exercice.type} value={s} n={k + 1} plage={e.plage} onchange={(v) => setSerie(i, k, v)} />
+          <SetFields type={e.exercice.type} value={s} n={k + 1} fourchette onchange={(v) => setSerie(i, k, v)} />
           {#if e.series.length > 1}
             <button class="icon moins" onclick={() => retirerSerie(i, k)} aria-label={`Supprimer S${k + 1}`}>−</button>
           {:else}<span class="moins"></span>{/if}</div>
@@ -141,8 +137,6 @@
 
 <style>
   .nomexo { all: unset; cursor: pointer; }
-  .check { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 4px 0 8px; }
-  .check input { width: auto; }
   .serie { margin-top: 6px; }
   .g { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .serie > span:first-child { width: 28px; }
