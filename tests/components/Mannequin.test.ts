@@ -21,3 +21,15 @@ it('mode fiche exercice : seuls les muscles visés sont allumés', () => {
   expect(container.querySelector('[data-muscles~="Pectoraux"]')?.getAttribute('data-niveau')).toBe('0');
   expect(screen.queryByText(/Pas encore travaillé/)).toBeNull();
 });
+
+it('profil femme : silhouette féminine avec cheveux, mêmes muscles cliquables', () => {
+  const { container } = render(Mannequin, { cibles: ['Pectoraux'], sexe: 'femme' });
+  expect(container.querySelectorAll('[data-cheveux]')).toHaveLength(2);
+  expect(container.querySelector('[data-muscles~="Pectoraux"]')?.getAttribute('data-niveau')).toBe('3');
+  expect(container.querySelector('svg')?.getAttribute('aria-label')).toBe('Muscles, vue de face');
+});
+
+it('profil homme : pas de cheveux', () => {
+  const { container } = render(Mannequin, { cibles: ['Pectoraux'], sexe: 'homme' });
+  expect(container.querySelectorAll('[data-cheveux]')).toHaveLength(0);
+});

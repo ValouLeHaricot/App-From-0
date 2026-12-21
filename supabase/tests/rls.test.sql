@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(60);
+select plan(64);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -146,6 +146,16 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select lives_ok($$ insert into public.programme_dates (date, modele_id) values ('2026-12-25', null) $$, 'A met un jour de repos exceptionnel');
 select is((select count(*)::int from public.programme_dates), 1, 'A ne voit que son propre programme');
 select throws_ok($$ insert into public.programme_dates (user_id, date) values ('00000000-0000-0000-0000-00000000000b', '2026-12-26') $$, '42501', null, 'A ne peut pas modifier le programme de B');
+
+-- Journal des règles (0013)
+reset role;
+insert into public.regles_jours (user_id, jour, flux) values ('00000000-0000-0000-0000-00000000000b', '2026-12-20', 'moyen');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select lives_ok($$ insert into public.regles_jours (jour, flux, douleur, symptomes) values ('2026-12-21', 'abondant', 'forte', '{crampes,fatigue}') $$, 'A note sa journée');
+select is((select count(*)::int from public.regles_jours), 1, 'A ne voit que son propre journal');
+select throws_ok($$ insert into public.regles_jours (jour, flux) values ('2026-12-22', 'torrent') $$, '23514', null, 'flux inconnu refusé');
+select throws_ok($$ insert into public.regles_jours (user_id, jour) values ('00000000-0000-0000-0000-00000000000b', '2026-12-23') $$, '42501', null, 'A ne peut pas écrire dans le journal de B');
 
 -- Suppression de compte
 select lives_ok($$ select public.delete_my_account() $$, 'A supprime son compte');
