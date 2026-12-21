@@ -67,7 +67,11 @@ it('en scrollant, « Bonjour » devient une barre de verre qui remonte et actual
   Object.defineProperty(window, 'scrollY', { value: 200, configurable: true });
   await fireEvent.scroll(window);
   const barre = await screen.findByRole('button', { name: 'Remonter et actualiser' });
-  expect(screen.getAllByRole('link', { name: 'Membres' }).length).toBe(2);
+  const loupes = screen.getAllByRole('link', { name: 'Chercher des membres' });
+  expect(loupes.length).toBe(2);
+  // Icônes dessinées (cloche, loupe), plus d'emoji.
+  expect(loupes[0].querySelector('svg')).not.toBeNull();
+  expect(document.body.textContent).not.toMatch(/🔔|👥/);
   const appels = vi.mocked(feed).mock.calls.length;
   await fireEvent.click(barre);
   expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });

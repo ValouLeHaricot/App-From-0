@@ -4,6 +4,7 @@
   import { untrack } from 'svelte';
   import { addMedia, removeMedia, setNote, type MediaLocal } from '../offline/active';
   import { prepareFile } from '../lib/media';
+  import { recadrer } from '../lib/recadrer';
   import { mediaUrl } from '../data/medias';
 
   let { exoId, medias, note }: { exoId: string; medias: MediaLocal[]; note: string } = $props();
@@ -34,7 +35,9 @@
     input.value = '';
     erreur = '';
     envoi = true;
-    for (const f of fichiers) {
+    for (const brut of fichiers) {
+      const f = await recadrer(brut);
+      if (!f) continue;
       const r = await prepareFile(f);
       if ('erreur' in r) { erreur = r.erreur; continue; }
       const m = await addMedia(exoId, r.blob, r.type);
