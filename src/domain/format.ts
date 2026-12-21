@@ -1,17 +1,17 @@
 import type { ExerciseType, SetTarget } from '../lib/types';
-import { fmtNum } from '../lib/num';
+import { fmtNum, fmtReps } from '../lib/num';
 import { paceSecPerKm, formatPace, formatChrono, formatDistance } from './pace';
 
-type S = Pick<SetTarget, 'reps' | 'poids' | 'duree_s' | 'distance_m'>;
+type S = Pick<SetTarget, 'reps' | 'reps_max' | 'poids' | 'duree_s' | 'distance_m'>;
 
 export function formatSet(type: ExerciseType, s: S): string {
   switch (type) {
     case 'reps_poids':
       if (s.reps == null && s.poids == null) return '—';
-      return `${s.reps ?? '?'} × ${s.poids != null ? fmtNum(s.poids) + ' kg' : '?'}`;
+      return `${s.reps != null ? fmtReps(s) : '?'} × ${s.poids != null ? fmtNum(s.poids) + ' kg' : '?'}`;
     case 'poids_du_corps':
       if (s.reps == null) return '—';
-      return `${s.reps} reps${s.poids ? ` +${fmtNum(s.poids)} kg` : ''}`;
+      return `${fmtReps(s)} reps${s.poids ? ` +${fmtNum(s.poids)} kg` : ''}`;
     case 'duree':
       return s.duree_s ? formatChrono(s.duree_s) : '—';
     case 'distance_duree': {
@@ -34,10 +34,10 @@ export function formatSetsLine(type: ExerciseType, sets: S[]): string {
 /** Objectif d'un exercice : "4 × 10 à 60 kg" si toutes les séries sont identiques. */
 export function formatTarget(type: ExerciseType, sets: S[]): string {
   if (!sets.length) return '';
-  const same = sets.every((s) => s.reps === sets[0].reps && s.poids === sets[0].poids && s.duree_s === sets[0].duree_s && s.distance_m === sets[0].distance_m);
+  const same = sets.every((s) => s.reps === sets[0].reps && (s.reps_max ?? null) === (sets[0].reps_max ?? null) && s.poids === sets[0].poids && s.duree_s === sets[0].duree_s && s.distance_m === sets[0].distance_m);
   if (!same || sets.length === 1) return sets.map((s) => formatSet(type, s)).join(', ');
   const f = sets[0];
-  if (type === 'reps_poids' && f.reps != null && f.poids != null) return `${sets.length} × ${f.reps} à ${fmtNum(f.poids)} kg`;
+  if (type === 'reps_poids' && f.reps != null && f.poids != null) return `${sets.length} × ${fmtReps(f)} à ${fmtNum(f.poids)} kg`;
   return `${sets.length} × ${formatSet(type, f)}`;
 }
 

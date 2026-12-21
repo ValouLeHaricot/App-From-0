@@ -20,3 +20,21 @@ export function parseChrono(s: string | null | undefined): number | null {
   if (parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
   return parts.reduce((acc, p) => acc * 60 + Number(p), 0);
 }
+
+/** Lit des reps : « 10 », ou une fourchette « 8-12 » / « 8 à 12 ». */
+export function parseReps(s: string | null | undefined): { reps: number | null; reps_max: number | null } {
+  const t = String(s ?? '').trim();
+  const m = /^(\d+)\s*(?:-|–|à|a)\s*(\d+)$/i.exec(t);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]);
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    return { reps: lo, reps_max: hi > lo ? hi : null };
+  }
+  return { reps: parseNum(t), reps_max: null };
+}
+
+/** Affiche des reps : « 10 » ou « 8-12 ». */
+export function fmtReps(s: { reps: number | null; reps_max?: number | null }): string {
+  if (s.reps == null) return '';
+  return s.reps_max != null && s.reps_max > s.reps ? `${s.reps}-${s.reps_max}` : String(s.reps);
+}

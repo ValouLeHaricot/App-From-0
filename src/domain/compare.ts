@@ -6,7 +6,7 @@ import { formatChrono, formatDistance, formatPace } from './pace';
 /** Résultat d'une série par rapport à ce qui était prévu : vert, jaune, orange, rouge. */
 export type Verdict = 'pile' | 'mieux' | 'moins' | 'zero';
 
-type S = Pick<SetTarget, 'reps' | 'poids' | 'duree_s' | 'distance_m'>;
+type S = Pick<SetTarget, 'reps' | 'reps_max' | 'poids' | 'duree_s' | 'distance_m'>;
 const n = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const sign = (d: number): Verdict => (d > 0 ? 'mieux' : d < 0 ? 'moins' : 'pile');
 
@@ -23,6 +23,8 @@ export function compareSet(type: ExerciseType, cible: S, fait: S): Verdict {
   if (type === 'reps_poids' || type === 'poids_du_corps') {
     if (n(fait.reps) <= 0) return 'zero';
     if (n(cible.reps) <= 0 && n(cible.poids) <= 0) return 'pile';
+    // Fourchette « 8-12 » : toute valeur dedans compte comme l'objectif.
+    if (n(cible.reps_max) > n(cible.reps)) cible = { ...cible, reps: Math.min(n(cible.reps_max), Math.max(n(cible.reps), n(fait.reps))) };
     const vol = (x: S) => n(x.reps) * Math.max(n(x.poids), 1);
     return compareParts([[n(cible.reps), n(fait.reps)], [n(cible.poids), n(fait.poids)]], vol(fait) - vol(cible));
   }

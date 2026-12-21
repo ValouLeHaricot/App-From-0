@@ -450,5 +450,53 @@
   "nom": "Crunch vélo",
   "description": "Allongé, ramène un genou vers le coude opposé en alternant, comme en pédalant.",
   "type": "poids_du_corps"
+ },
+ "One-Legged_Cable_Kickback": {
+  "nom": "Kickback fessier à la poulie",
+  "description": "Cheville attachée à la poulie basse, pousse la jambe tendue vers l'arrière en serrant le fessier, puis reviens lentement."
+ },
+ "Standing_Biceps_Cable_Curl": {
+  "nom": "Curl biceps à la poulie",
+  "description": "Face à la poulie basse, coudes collés au corps, monte la barre vers les épaules puis redescends lentement."
+ },
+ "Barbell_Incline_Bench_Press_-_Medium_Grip": {
+  "nom": "Développé incliné barre",
+  "description": "Sur un banc incliné, descends la barre vers le haut de la poitrine puis pousse bras tendus."
+ },
+ "Dumbbell_Shrug": {
+  "nom": "Shrugs haltères",
+  "description": "Debout, haltères le long du corps, monte les épaules vers les oreilles puis relâche."
+ },
+ "Reverse_Machine_Flyes": {
+  "nom": "Oiseau à la machine",
+  "description": "Assis face à la machine pec deck, ouvre les bras vers l'arrière en serrant les omoplates."
+ },
+ "Machine_Bicep_Curl": {
+  "nom": "Curl biceps machine",
+  "description": "Bras posés sur le pupitre de la machine, fléchis les coudes puis redescends lentement."
+ },
+ "Straight-Arm_Pulldown": {
+  "nom": "Pull-over à la poulie",
+  "description": "Face à la poulie haute, bras tendus, ramène la barre vers les cuisses en contractant les dorsaux."
+ },
+ "Cable_Hip_Adduction": {
+  "nom": "Adduction à la poulie",
+  "description": "Cheville attachée à la poulie basse, ramène la jambe vers l'intérieur devant l'autre, puis reviens lentement."
+ },
+ "Incline_Dumbbell_Flyes": {
+  "nom": "Écarté incliné haltères",
+  "description": "Sur un banc incliné, ouvre les bras légèrement fléchis puis referme au-dessus de la poitrine."
+ },
+ "EZ-Bar_Curl": {
+  "nom": "Curl barre EZ",
+  "description": "Debout, barre EZ en main, coudes fixes, monte la barre vers les épaules puis redescends."
+ },
+ "Cable_Rope_Overhead_Triceps_Extension": {
+  "nom": "Extension triceps à la corde, au-dessus de la tête",
+  "description": "Dos à la poulie, corde derrière la tête, tends les bras vers l'avant et le haut, puis reviens."
+ },
+ "Bench_Dips": {
+  "nom": "Dips sur banc",
+  "description": "Mains sur le bord d'un banc derrière toi, descends en fléchissant les coudes puis remonte."
  }
 }

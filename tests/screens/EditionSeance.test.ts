@@ -89,3 +89,34 @@ it("toucher le nom d'un exercice ouvre sa description", async () => {
   await fireEvent.click(await screen.findByRole('button', { name: 'Description de Développé couché' }));
   expect(await screen.findByRole('dialog')).toHaveTextContent('Pas encore de description');
 });
+
+it('fourchette de reps : 3 séries de 8 à 12', async () => {
+  render(EditionSeance, { id: 'nouvelle' });
+  await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Pecs' } });
+  await ajouter('Développé couché');
+  await fireEvent.click(screen.getByLabelText('Même valeur pour toutes les séries'));
+  await fireEvent.click(screen.getByLabelText('Fourchette de reps (ex. 8 à 12)'));
+  await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '8' } });
+  await fireEvent.input(screen.getByLabelText('Reps max S1'), { target: { value: '12' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
+  await waitFor(() => expect(saveTemplate).toHaveBeenCalled());
+  const t = vi.mocked(saveTemplate).mock.calls[0][0];
+  expect(t.exercices[0].series).toHaveLength(3);
+  expect(t.exercices[0].series.every((s) => s.reps === 8 && s.reps_max === 12)).toBe(true);
+});
+
+it('superset : on lie un exercice au suivant', async () => {
+  catalogue = [dc, run];
+  render(EditionSeance, { id: 'nouvelle' });
+  await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Combo' } });
+  await ajouter('Développé couché');
+  await ajouter('Rameur');
+  // Le dernier exercice n'a pas de bouton (rien à lier après lui).
+  expect(screen.getAllByRole('button', { name: /Superset avec l'exercice suivant/ })).toHaveLength(1);
+  await fireEvent.click(screen.getByRole('button', { name: /Superset avec l'exercice suivant/ }));
+  expect(screen.getByText('Superset')).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
+  await waitFor(() => expect(saveTemplate).toHaveBeenCalled());
+  const t = vi.mocked(saveTemplate).mock.calls[0][0];
+  expect(t.exercices.map((e) => !!e.lie)).toEqual([true, false]);
+});
