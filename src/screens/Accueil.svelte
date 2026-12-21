@@ -173,6 +173,8 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .entete { margin-bottom: 22px; align-items: flex-start; }
   .jour .tile { box-shadow: inset 0 0 0 1.5px var(--accent2); border-color: transparent; }
+  .jour button.tile { background: var(--accent-grad); color: var(--accent-text); }
+  .jour button.tile .muted { color: inherit; opacity: .8; }
   .salut { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .salut h1 { margin-bottom: 0; }
   .icones { display: flex; gap: 8px; align-items: center; }

@@ -87,7 +87,7 @@
 
 <h1>Mes séances</h1>
 {#if erreur}<p class="error">{erreur}</p>{/if}
-<div class="card">
+<div class="card prog">
   <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
     <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
   <MonthCalendar {year} {month0} seances={planMois.jours} regles={new Set()} emojis={planMois.emojis} selected={jourChoisi} onpick={ouvrir} />
@@ -146,7 +146,11 @@
     background: var(--surface); border-radius: 24px 24px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); }
   .options { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
   .opt { background: var(--surface-2); color: var(--text); padding: 10px 14px; font-weight: 600; }
-  .opt.on { background: var(--accent); color: var(--accent-text); }
+  .opt.on { background: var(--accent-grad); color: var(--accent-text); }
+  /* Calendrier du programme en dégradé : les jours de repos sont plus pâles. */
+  .prog :global(.jour) { background: var(--accent-grad); color: var(--accent-text); font-weight: 700; opacity: .45; }
+  .prog :global(.jour[data-seance]) { opacity: 1; }
+  .prog :global(.jour.sel) { outline: 2px solid var(--text); }
   .titre { color: var(--text); text-decoration: none; flex: 1; } .chip { text-decoration: none; }
   .emoji { margin-right: 6px; }
   .duo { margin-top: 8px; gap: 8px; align-items: stretch; }

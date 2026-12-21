@@ -17,8 +17,8 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/App-From-0/',
         scope: '/App-From-0/',
-        background_color: '#171718',
-        theme_color: '#171718',
+        background_color: '#3A1208',
+        theme_color: '#3A1208',
         icons: [
           { src: 'icon-volcan-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-volcan-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
