@@ -75,3 +75,11 @@ export function profilDepuis(p: ChampsNutrition, poids: number | null, semaine: 
     seances: semaine.filter((v) => v != null).length, objectif: p.objectif_nutrition ?? 'maintenir',
   };
 }
+
+/** Une portion de recette : son poids et ses valeurs. */
+export function parPortion(ings: (Macros & { grammes: number })[], portions: number): Macros & { poids: number } {
+  const n = Math.max(1, portions);
+  const t = totaux(ings);
+  const poids = ings.reduce((s, x) => s + x.grammes, 0);
+  return { poids: r1(poids / n), kcal: r1(t.kcal / n), proteines: r1(t.proteines / n), glucides: r1(t.glucides / n), lipides: r1(t.lipides / n) };
+}

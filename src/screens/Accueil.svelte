@@ -13,6 +13,8 @@
   import { activiteDuPlan } from '../domain/plan';
   import type { Sport } from '../domain/sports';
   import { chargerObjectifs } from '../lib/objectifsJour';
+  import { feedRecettes } from '../data/recettes';
+  import RecetteCard from '../components/RecetteCard.svelte';
   import { listRepas } from '../data/nutrition';
   import { totaux } from '../domain/nutrition';
   import { ent } from '../lib/fmt';
@@ -58,11 +60,22 @@
     pret = true;
   }
 
+  let recettes = $state<Awaited<ReturnType<typeof feedRecettes>>>([]);
+  let fil = $derived([
+    ...items.map((it) => ({ cle: `s${it.session.id}`, date: it.session.debut, it, rec: null })),
+    ...recettes.map((rec) => ({ cle: `r${rec.recette.id}`, date: rec.recette.cree_le, it: null, rec })),
+  ].sort((a, b) => b.date.localeCompare(a.date)));
+
   async function chargerFil(plus = false) {
     try {
-      const page = await feed(plus ? items.at(-1)?.session.debut : undefined);
+      const avant = plus ? items.at(-1)?.session.debut : undefined;
+      const page = await feed(avant);
       items = plus ? [...items, ...page] : page;
       finFil = page.length < 20;
+      // Recettes publiées sur la même période que cette page de séances.
+      const borne = finFil ? '' : page.at(-1)?.session.debut ?? '';
+      const rec = (await feedRecettes(avant, 50).catch(() => [])).filter((x) => x.recette.cree_le >= borne);
+      recettes = plus ? [...recettes, ...rec] : rec;
       if (!plus) suivis = await myFollows();
     } catch (e) { erreur = frMessage(e); }
     filCharge = true;
@@ -176,8 +189,9 @@
 
 <h2>Fil d'activité</h2>
 {#if erreur}<p class="error">{erreur}</p>{/if}
-{#each items as it (it.session.id)}
-  <FeedCard item={it} moi={it.auteur.id === $me?.id} suivi={suivis.has(it.auteur.id)} ontoggle={() => basculer(it.auteur.id)} />
+{#each fil as f (f.cle)}
+  {#if f.it}<FeedCard item={f.it} moi={f.it.auteur.id === $me?.id} suivi={suivis.has(f.it.auteur.id)} ontoggle={() => basculer(f.it!.auteur.id)} />
+  {:else if f.rec}<RecetteCard recette={f.rec.recette} auteur={f.rec.auteur} moi={f.rec.auteur.id === $me?.id} />{/if}
 {:else}
   {#if filCharge && !erreur}
     <div class="card center"><p>Suis des membres pour voir leurs séances</p><a class="btn" href="#/membres">Voir les membres</a></div>

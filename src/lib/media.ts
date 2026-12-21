@@ -26,7 +26,7 @@ function dureeVideo(f: File): Promise<number> {
 }
 
 /** Photo recompressée en JPEG (environ 200 Ko). */
-async function compresser(f: File): Promise<Blob> {
+export async function compresser(f: File): Promise<Blob> {
   const img = await createImageBitmap(f);
   const { w, h } = fitSize(img.width, img.height);
   const c = document.createElement('canvas');

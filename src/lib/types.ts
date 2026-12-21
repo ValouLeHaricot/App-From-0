@@ -50,3 +50,9 @@ export interface Period { id: string; debut: string; fin: string | null; }
 export type Flux = 'spotting' | 'leger' | 'moyen' | 'abondant';
 export type Douleur = 'legere' | 'moyenne' | 'forte';
 export interface CycleDay { jour: string; flux: Flux | null; douleur: Douleur | null; symptomes: string[]; }
+/** Ingrédient d'une recette (valeurs déjà calculées pour la quantité). */
+export interface Ingredient { aliment_id: string | null; nom: string; grammes: number; kcal: number; proteines: number; glucides: number; lipides: number; }
+export interface Recette {
+  id: string; user_id: string; nom: string; photo_url: string | null; portions: number; temps_min: number | null;
+  etapes: string; partagee: boolean; cree_le: string; ingredients: Ingredient[];
+}

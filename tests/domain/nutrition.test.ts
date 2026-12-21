@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { age, facteurActivite, besoins, objectifs, pourGrammes, totaux, profilDepuis } from '../../src/domain/nutrition';
+import { age, facteurActivite, besoins, objectifs, pourGrammes, totaux, profilDepuis, parPortion } from '../../src/domain/nutrition';
 
 describe('nutrition', () => {
   it("l'âge en années révolues", () => {
@@ -56,5 +56,15 @@ describe('profil nutrition depuis le profil', () => {
   });
   it('sans pesée : 70 kg', () => {
     expect(profilDepuis(base, null, [], new Date('2026-12-21'))?.poids).toBe(70);
+  });
+});
+
+describe('recette', () => {
+  it('valeurs et poids d’une portion', () => {
+    const ings = [{ grammes: 300, kcal: 444, proteines: 9.9, glucides: 94.8, lipides: 1.5 }, { grammes: 200, kcal: 242, proteines: 46, glucides: 0, lipides: 6 }];
+    expect(parPortion(ings, 2)).toEqual({ poids: 250, kcal: 343, proteines: 28, glucides: 47.4, lipides: 3.8 });
+  });
+  it('recette vide', () => {
+    expect(parPortion([], 4)).toEqual({ poids: 0, kcal: 0, proteines: 0, glucides: 0, lipides: 0 });
   });
 });
