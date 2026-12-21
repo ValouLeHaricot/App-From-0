@@ -46,6 +46,6 @@
   a.on { color: var(--accent); }
   a.on:not(.main) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-  a.main .ic { background: var(--accent); color: var(--accent-text); width: 46px; height: 46px; padding: 11px; border-radius: 50%;
-    margin-top: -22px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+  a.main .ic { background: var(--accent2); color: var(--accent2-text); width: 46px; height: 46px; padding: 11px; border-radius: 50%;
+    margin-top: -22px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent2) 45%, transparent); }
 </style>

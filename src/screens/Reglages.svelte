@@ -2,7 +2,7 @@
   import { me, saveProfile, uploadPhoto, signOut } from '../data/profiles';
   import { supabase, myId } from '../lib/supabase';
   import { unsentCount, clearLocalData } from '../offline/local';
-  import { applyTheme } from '../ui/theme';
+  import { applyTheme, THEMES } from '../ui/theme';
   import { frMessage } from '../lib/errors';
   import Avatar from '../components/Avatar.svelte';
   import type { Sexe, Theme } from '../lib/types';
@@ -41,7 +41,6 @@
       location.hash = '#/connexion';
     } catch (e) { erreur = frMessage(e); }
   }
-  const themes: [Theme, string][] = [['clair', 'Clair'], ['sombre', 'Sombre'], ['rose', 'Rose']];
   const sexes: [Sexe, string][] = [['femme', 'Femme'], ['homme', 'Homme'], ['autre', 'Autre']];
 </script>
 
@@ -64,8 +63,14 @@
 </div>
 
 <h2>Thème</h2>
-<div class="chips">{#each themes as [v, l]}<button class={{ on: ($me?.theme ?? 'clair') === v }} onclick={() => theme(v)}>{l}</button>{/each}</div>
-<p class="muted small">Unités : kg et km.</p>
+<div class="themes">
+  {#each THEMES as t}
+    <button class={{ th: true, on: ($me?.theme ?? 'marine') === t.key }} data-theme={t.key} onclick={() => theme(t.key)} aria-pressed={($me?.theme ?? 'marine') === t.key}>
+      <img src={`icon-${t.key}-192.png`} alt="" /><span>{t.label}</span>
+    </button>
+  {/each}
+</div>
+<p class="muted small">L'icône de l'app suit le thème. Sur iPhone, elle se met à jour si tu ajoutes à nouveau l'app sur l'écran d'accueil. Unités : kg et km.</p>
 
 {#if ok}<p class="muted small">{ok}</p>{/if}
 {#if erreur}<p class="error">{erreur}</p>{/if}
@@ -78,3 +83,10 @@
   <button class="ghost block" onclick={deconnexion}>Se déconnecter</button>
   <button class="danger block" onclick={supprimer}>Supprimer mon compte</button>
 </div>
+
+<style>
+  .themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .th { flex-direction: column; gap: 6px; padding: 8px 4px; background: var(--surface-2); color: var(--text); font-size: 12px; border: 2px solid transparent; }
+  .th.on { border-color: var(--accent); }
+  .th img { width: 44px; height: 44px; border-radius: 11px; }
+</style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { signIn } from '../data/profiles';
   import { frMessage } from '../lib/errors';
+  import { initialTheme } from '../ui/theme';
 
   let email = $state('');
   let password = $state('');
@@ -17,7 +18,7 @@
   }
 </script>
 
-<h1>Mon suivi</h1>
+<div class="logo"><img src={`icon-${initialTheme()}-192.png`} alt="" class="ic" /><h1>Fit From 0</h1></div>
 <form class="card" onsubmit={submit}>
   <div class="field"><label for="cx-mail">Mail</label>
     <input id="cx-mail" type="email" autocomplete="email" bind:value={email} /></div>
@@ -27,3 +28,5 @@
   <button class="block" type="submit" disabled={envoi}>Se connecter</button>
 </form>
 <p class="center"><a href="#/inscription">Créer un compte</a></p>
+
+<style>.logo { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 24px 0 20px; } .ic { width: 88px; height: 88px; border-radius: 22px; }</style>

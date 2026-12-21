@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
 import { supabase, must, myId } from '../lib/supabase';
 import type { Profile } from '../lib/types';
+import { normalizeTheme } from '../ui/theme';
 
 export const me = writable<Profile | null>(null);
 
@@ -13,7 +14,7 @@ function cleanProfile(p: Record<string, unknown>): Profile {
     sexe: (p.sexe as Profile['sexe']) ?? 'autre',
     est_coach: !!p.est_coach,
     coach_demande: !!p.coach_demande,
-    theme: (p.theme as Profile['theme']) ?? 'clair',
+    theme: normalizeTheme(p.theme as string | null),
     photo_url: (p.photo_url as string) ?? null,
     poids_depart: p.poids_depart == null ? null : Number(p.poids_depart),
     poids_objectif: p.poids_objectif == null ? null : Number(p.poids_objectif),
