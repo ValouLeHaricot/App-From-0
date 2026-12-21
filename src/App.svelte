@@ -16,6 +16,7 @@
   import EditionSeance from './screens/EditionSeance.svelte';
   import Programme from './screens/Programme.svelte';
   import FicheExercice from './screens/FicheExercice.svelte';
+  import Exercices from './screens/Exercices.svelte';
   import Demarrer from './screens/Demarrer.svelte';
   import SeanceEnCours from './screens/SeanceEnCours.svelte';
   import ExoEnCours from './screens/ExoEnCours.svelte';
@@ -92,6 +93,8 @@
     <FinSeance />
   {:else if $route.name === 'course'}
     <Course />
+  {:else if $route.name === 'exercices'}
+    <Exercices />
   {:else if $route.name === 'exercice'}
     {#key $route.params.id}<FicheExercice id={$route.params.id} />{/key}
   {:else if $route.name === 'suivi'}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getActive, validateSet, addSet, setCurrent, setRest, type ActiveSession } from '../offline/active';
   import { lastPerf } from '../offline/cache';
-  import { formatTarget, formatSetsLine } from '../domain/format';
+  import { formatTarget, formatSet } from '../domain/format';
   import { frMessage } from '../lib/errors';
   import SetFields from '../components/SetFields.svelte';
   import RestTimer from '../components/RestTimer.svelte';
@@ -64,6 +64,7 @@
     init(a);
   }
 
+  const prec = (k: number) => derniere.find((d) => d.numero === k + 1);
   const versListe = () => { setCurrent(null); location.hash = '#/en-cours'; };
 </script>
 
@@ -73,14 +74,17 @@
 {#if ex}
   <div class="card">
     <p style="margin:0 0 4px"><strong>Objectif : {formatTarget(ex.exercice!.type, ex.series)}</strong></p>
-    <p class="muted" style="margin:0">{derniere.length ? `Dernière fois : ${formatSetsLine(ex.exercice!.type, derniere)}` : 'Première fois sur cet exercice'}</p>
+    {#if !derniere.length}<p class="muted" style="margin:0">Première fois sur cet exercice</p>{/if}
   </div>
 
   <div class="card">
     {#each valeurs as v, k}
       <div class="row serie">
         <span class="n">S{k + 1}</span>
-        <SetFields type={ex.exercice!.type} value={v} n={k + 1} onchange={(nv) => (valeurs[k] = nv)} />
+        <span class="col">
+          <SetFields type={ex.exercice!.type} value={v} n={k + 1} onchange={(nv) => (valeurs[k] = nv)} />
+          {#if prec(k)}<span class="prec" data-testid={`prec-${k + 1}`}>Préc. {formatSet(ex.exercice!.type, prec(k)!)}</span>{/if}
+        </span>
         <button class={{ valider: true, fait: faites.has(k + 1) }} onclick={() => valider(k)} aria-label={`Valider S${k + 1}`}>✓</button>
       </div>
     {/each}
@@ -101,6 +105,8 @@
 <style>
   .serie { padding: 6px 0; }
   .n { width: 28px; color: var(--muted); }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .prec { font-size: 12px; color: var(--muted); padding-left: 4px; }
   .valider { width: 48px; height: 44px; padding: 0; background: var(--surface-2); color: var(--muted); font-size: 20px; }
   .valider.fait { background: var(--ok); color: #fff; }
 </style>

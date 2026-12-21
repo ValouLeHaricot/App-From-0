@@ -30,7 +30,7 @@ it('4 séries identiques à 10 × 62,5 kg, repos 90 s par défaut', async () => 
   render(EditionSeance, { id: 'nouvelle' });
   await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Pecs' } });
   await ajouter('Développé couché');
-  await fireEvent.input(screen.getByLabelText('Séries'), { target: { value: '4' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter une série' }));
   await fireEvent.click(screen.getByLabelText('Même valeur pour toutes les séries'));
   await fireEvent.input(screen.getByLabelText('Reps S1'), { target: { value: '10' } });
   await fireEvent.input(screen.getByLabelText('Kg S1'), { target: { value: '62,5' } });
@@ -56,4 +56,29 @@ it('refuse une séance sans nom', async () => {
   await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
   expect(screen.getByText('Donne un nom à la séance.')).toBeInTheDocument();
   expect(saveTemplate).not.toHaveBeenCalled();
+});
+
+it('+ ajoute une série, − en retire une, plus de champ « nombre de séries »', async () => {
+  render(EditionSeance, { id: 'nouvelle' });
+  await ajouter('Développé couché');
+  expect(screen.queryByLabelText('Séries')).toBeNull();
+  expect(screen.getAllByLabelText(/^Reps S/)).toHaveLength(3);
+  await fireEvent.input(screen.getByLabelText('Reps S3'), { target: { value: '8' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter une série' }));
+  expect(screen.getAllByLabelText(/^Reps S/)).toHaveLength(4);
+  expect(screen.getByLabelText('Reps S4')).toHaveValue('8');
+  await fireEvent.click(screen.getByRole('button', { name: 'Supprimer S1' }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Supprimer S1' }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Supprimer S1' }));
+  expect(screen.getAllByLabelText(/^Reps S/)).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Supprimer S1' })).toBeNull();
+});
+
+it("enregistre l'emoji choisi pour la séance", async () => {
+  render(EditionSeance, { id: 'nouvelle' });
+  await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Jambes' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Emoji 🦵' }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
+  await waitFor(() => expect(saveTemplate).toHaveBeenCalled());
+  expect(vi.mocked(saveTemplate).mock.calls[0][0].emoji).toBe('🦵');
 });

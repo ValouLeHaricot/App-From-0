@@ -7,3 +7,6 @@ export const TYPES_LABEL: Record<Exercise['type'], string> = {
   reps_poids: 'Répétitions × poids', poids_du_corps: 'Poids du corps', duree: 'Durée', distance_duree: 'Distance + durée',
 };
 
+
+/** Emojis proposés pour reconnaître une séance (affichés dans le calendrier). */
+export const EMOJIS = ['🏋️', '💪', '🦵', '🍑', '🔥', '🏃', '🚴', '🏊', '🧘', '🥊', '⚡', '❤️'];

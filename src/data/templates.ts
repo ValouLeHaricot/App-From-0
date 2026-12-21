@@ -1,13 +1,13 @@
 import { supabase, must, myId } from '../lib/supabase';
 import type { Exercise, SetTarget, Template, TemplateExercise } from '../lib/types';
 
-const SEL = 'id, nom, modeles_exercices(exercice_id, ordre, repos_s, series, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
+const SEL = 'id, nom, emoji, modeles_exercices(exercice_id, ordre, repos_s, series, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
 
-interface Row { id: string; nom: string; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; exercices: Exercise }[] }
+interface Row { id: string; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; exercices: Exercise }[] }
 
 function fromRow(r: Row): Template {
   return {
-    id: r.id, nom: r.nom,
+    id: r.id, nom: r.nom, emoji: r.emoji ?? null,
     exercices: r.modeles_exercices
       .map((m) => ({ exercice_id: m.exercice_id, ordre: m.ordre, repos_s: m.repos_s, series: m.series, exercice: m.exercices }))
       .sort((a, b) => a.ordre - b.ordre),
@@ -27,8 +27,8 @@ export async function getTemplate(id: string): Promise<Template> {
 export async function saveTemplate(t: Template): Promise<Template> {
   const user_id = await myId();
   const head = t.id
-    ? must(await supabase.from('modeles').update({ nom: t.nom }).eq('id', t.id).select('id').single())
-    : must(await supabase.from('modeles').insert({ nom: t.nom, user_id }).select('id').single());
+    ? must(await supabase.from('modeles').update({ nom: t.nom, emoji: t.emoji ?? null }).eq('id', t.id).select('id').single())
+    : must(await supabase.from('modeles').insert({ nom: t.nom, emoji: t.emoji ?? null, user_id }).select('id').single());
   const id = (head as { id: string }).id;
   must(await supabase.from('modeles_exercices').delete().eq('modele_id', id));
   const lignes = t.exercices.map((e: TemplateExercise, i) => ({

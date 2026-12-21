@@ -55,6 +55,12 @@
     <div class="row"><input id="rg-prenom" bind:value={prenom} /><button class="ghost" onclick={() => prenom.trim() && maj({ prenom: prenom.trim() })}>OK</button></div></div>
   <span class="muted small">Sexe</span>
   <div class="chips">{#each sexes as [v, l]}<button class={{ on: $me?.sexe === v }} onclick={() => maj({ sexe: v })}>{l}</button>{/each}</div>
+  <span class="muted small">Es-tu coach ?</span>
+  <div class="chips">
+    <button class={{ on: !!($me?.est_coach || $me?.coach_demande) }} aria-label="Coach : oui" onclick={() => maj({ coach_demande: true })}>Oui</button>
+    <button class={{ on: !($me?.est_coach || $me?.coach_demande) }} aria-label="Coach : non" onclick={() => maj({ coach_demande: false })}>Non</button>
+  </div>
+  {#if $me?.coach_demande && !$me?.est_coach}<p class="muted small">Demande enregistrée : l'espace coach arrive à une prochaine étape.</p>{/if}
 </div>
 
 <h2>Thème</h2>

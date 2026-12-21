@@ -6,6 +6,7 @@
   import { frMessage } from '../lib/errors';
   import { TYPES_LABEL } from '../lib/labels';
   import RecordsView from '../components/RecordsView.svelte';
+  import { listFavoriteIds, setFavorite } from '../data/favorites';
   import type { Exercise } from '../lib/types';
   import type { DatedSet } from '../domain/records';
 
@@ -13,13 +14,20 @@
   let ex = $state<Exercise | null>(null);
   let hist = $state<DatedSet[]>([]);
   let erreur = $state('');
+  let favori = $state(false);
 
   $effect(() => {
     const cur = id;
     Promise.all([getExercise(cur), exerciseHistory(cur)])
       .then(([e, h]) => { ex = e; hist = h; })
       .catch((e) => (erreur = frMessage(e)));
+    listFavoriteIds().then((f) => (favori = f.has(cur))).catch(() => undefined);
   });
+
+  async function basculer() {
+    favori = !favori;
+    try { await setFavorite(id, favori); } catch (e) { favori = !favori; erreur = frMessage(e); }
+  }
 
   let parJour = $derived.by(() => {
     const m = new Map<string, DatedSet[]>();
@@ -29,7 +37,8 @@
 </script>
 
 <div class="topbar"><button class="icon" onclick={() => history.back()} aria-label="Retour">←</button>
-  <h1>{ex?.nom ?? 'Exercice'}</h1></div>
+  <h1 style="flex:1">{ex?.nom ?? 'Exercice'}</h1>
+  <button class={{ star: true, on: favori }} onclick={basculer} aria-label={favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}>{favori ? '★' : '☆'}</button></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 {#if ex}
   <div class="card">
@@ -47,4 +56,7 @@
   </div>
 {/if}
 
-<style>.photo { width: 100%; border-radius: 12px; margin-bottom: 8px; }</style>
+<style>
+  .photo { width: 100%; border-radius: 12px; margin-bottom: 8px; }
+  .star { background: none; color: var(--muted); font-size: 26px; padding: 4px 8px; } .star.on { color: #F5B301; }
+</style>

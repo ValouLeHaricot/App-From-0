@@ -17,5 +17,6 @@ describe('parseRoute', () => {
     expect(parseRoute('#/historique/s9')).toEqual({ name: 'seance-faite', params: { id: 's9' } });
     expect(parseRoute('#/seances/nouvelle')).toEqual({ name: 'seance', params: { id: 'nouvelle' } });
     expect(parseRoute('#/programme')).toEqual({ name: 'programme', params: {} });
+    expect(parseRoute('#/exercices')).toEqual({ name: 'exercices', params: {} });
   });
 });

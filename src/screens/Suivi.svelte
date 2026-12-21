@@ -2,6 +2,7 @@
   import { me } from '../data/profiles';
   import { listWeighings, listMeasurements, listPeriods } from '../data/body';
   import { listMySessions } from '../data/sessions';
+  import { listTemplates } from '../data/templates';
   import { daysInPeriods, MOIS } from '../domain/calendar';
   import { isoDay, frDate } from '../domain/week';
   import { formatDuree } from '../domain/pace';
@@ -20,6 +21,7 @@
   let mesures = $state<Measurement[]>([]);
   let periodes = $state<Period[]>([]);
   let seances = $state<DoneSession[]>([]);
+  let emojiModele = $state(new Map<string, string>());
   let jour = $state<string | null>(null);
   let erreur = $state('');
 
@@ -30,9 +32,13 @@
     Promise.all([listWeighings(), listMeasurements(), f ? listPeriods() : Promise.resolve([]), listMySessions()])
       .then(([p, m, r, s]) => { pesees = p; mesures = m; periodes = r; seances = s; })
       .catch((e) => (erreur = frMessage(e)));
+    listTemplates().then((ts) => { emojiModele = new Map(ts.filter((t) => t.emoji).map((t) => [t.id, t.emoji!])); })
+      .catch(() => undefined);
   });
 
   let joursSeance = $derived(new Set(seances.map((s) => isoDay(new Date(s.debut)))));
+  let emojisJour = $derived(new Map(seances.filter((s) => s.template_id && emojiModele.has(s.template_id))
+    .map((s) => [isoDay(new Date(s.debut)), emojiModele.get(s.template_id!)!])));
   let joursRegles = $derived(femme ? daysInPeriods(periodes, year, month0) : new Set<string>());
   let resume = $derived(weightSummary($me, pesees));
   let zoneTuile = $derived(ZONES.find((z) => mesures.filter((m) => m.valeurs[z.key] != null).length >= 2)?.key ?? 'taille');
@@ -54,7 +60,7 @@
 <div class="card" style="margin-top:12px">
   <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
     <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
-  <MonthCalendar {year} {month0} seances={joursSeance} regles={joursRegles} selected={jour} onpick={(d) => (jour = jour === d ? null : d)} />
+  <MonthCalendar {year} {month0} seances={joursSeance} regles={joursRegles} emojis={emojisJour} selected={jour} onpick={(d) => (jour = jour === d ? null : d)} />
   <div class="row muted small" style="margin-top:6px"><span>● séance</span>{#if femme}<span class="leg">règles</span>{/if}</div>
   {#if jour}
     <p class="small"><strong>{frDate(jour)}</strong> : {duJour.length ? duJour.map((s) => s.nom).join(', ') : 'aucune séance'}{joursRegles.has(jour) ? ' · règles' : ''}</p>

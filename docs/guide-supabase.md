@@ -23,7 +23,8 @@ Supabase est le service gratuit qui garde les comptes, les séances, le suivi et
    « Success. No rows returned ».
 3. Recommence avec [`supabase/migrations/0002_rls.sql`](../supabase/migrations/0002_rls.sql), puis
    [`supabase/migrations/0003_corrections.sql`](../supabase/migrations/0003_corrections.sql), puis
-   [`supabase/migrations/0004_droits.sql`](../supabase/migrations/0004_droits.sql). **L'ordre compte.**
+   [`supabase/migrations/0004_droits.sql`](../supabase/migrations/0004_droits.sql), puis
+   [`supabase/migrations/0005_favoris_emoji.sql`](../supabase/migrations/0005_favoris_emoji.sql). **L'ordre compte.**
    Si Supabase propose « Run and enable RLS », choisis-le.
 
 Ces fichiers contiennent les **règles d'accès** : chacun ne voit que ses propres données, sauf les

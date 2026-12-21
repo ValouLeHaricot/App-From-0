@@ -25,7 +25,9 @@ import { validateSet } from '../../src/offline/active';
 it("montre l'objectif et la dernière perf, valide S1 en une touche et lance le repos", async () => {
   render(ExoEnCours, { exoId: 'e1' });
   expect(await screen.findByText('Objectif : 4 × 10 à 60 kg')).toBeInTheDocument();
-  expect(await screen.findByText('Dernière fois : 10/10/9/8 à 60 kg')).toBeInTheDocument();
+  expect(await screen.findByTestId('prec-4')).toHaveTextContent('Préc. 8 × 60 kg');
+  expect(screen.getByTestId('prec-1')).toHaveTextContent('Préc. 10 × 60 kg');
+  expect(screen.queryByText(/Dernière fois/)).toBeNull();
   await fireEvent.click(screen.getByRole('button', { name: 'Valider S1' }));
   expect(validateSet).toHaveBeenCalledWith({ exercice_id: 'e1', numero: 1, reps: 10, poids: 60, duree_s: null, distance_m: null, note: null });
   await waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent('1:30'));

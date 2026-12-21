@@ -25,9 +25,9 @@
     <strong>{item.session.nom}</strong>
     <span class="muted small">
       {#if course}
-        {formatDistance(course.distance_m!)} · {course.duree_s ? formatDuree(course.duree_s) : ''}{#if course.duree_s} · {formatPace(paceSecPerKm(course.distance_m!, course.duree_s)!)}{/if}
+        {formatDistance(course.distance_m!)} · {course.duree_s ? formatDuree(course.duree_s) : ''}{#if course.duree_s}{' · '}{formatPace(paceSecPerKm(course.distance_m!, course.duree_s)!)}{/if}
       {:else}
-        {item.nbExos} exo{item.nbExos > 1 ? 's' : ''} · {formatDuree(item.dureeS)}{#if item.recordsBattus} · 🏆 {item.recordsBattus} record{item.recordsBattus > 1 ? 's' : ''}{/if}
+        {item.nbExos} exo{item.nbExos > 1 ? 's' : ''} · {formatDuree(item.dureeS)}{#if item.recordsBattus}{' · '}🏆 {item.recordsBattus} record{item.recordsBattus > 1 ? 's' : ''}{/if}
       {/if}
     </span>
   </a>
