@@ -28,3 +28,18 @@ export function formatPace100(distance_m: number, duree_s: number): string {
   const t = Math.round(duree_s / (distance_m / 100));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} /100 m`;
 }
+
+export const sportDeCle = (cle: string): Sport | null => SPORTS.find((s) => s.cle === cle) ?? null;
+
+/** « 1:05:09 » : chrono d'une activité. */
+export function chronoLong(s: number): string {
+  const t = Math.max(0, Math.floor(s));
+  return `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+
+/** Date ISO → valeur d'un champ « datetime-local » (heure du téléphone). */
+export function versLocal(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
