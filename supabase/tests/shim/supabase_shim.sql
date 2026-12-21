@@ -32,7 +32,9 @@ grant usage on schema storage to anon, authenticated, service_role;
 grant all on all tables in schema storage to anon, authenticated, service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- Comme les projets Supabase récents : les nouvelles tables ne sont PAS ouvertes automatiquement à
+-- anon / authenticated (il faut des GRANT explicites, voir 0004_droits.sql). Seul service_role les reçoit.
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 create extension if not exists pgtap;
