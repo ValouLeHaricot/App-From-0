@@ -1,11 +1,16 @@
 <script lang="ts">
   // Corps vu de face et de dos. Mode semaine (`series`) : chaque zone est colorée selon les séries faites.
   // Mode fiche exercice (`cibles`) : seuls les muscles visés sont allumés.
-  import { CORPS } from '../lib/bodyMap';
+  import { corpsPour, CHEVEUX } from '../lib/bodyMap';
+  import { me } from '../data/profiles';
+  import type { Sexe } from '../lib/types';
   import { MUSCLES_FR } from '../lib/labels';
   import { niveau } from '../domain/muscles';
 
-  let { series, cibles }: { series?: Map<string, number>; cibles?: string[] } = $props();
+  // Silhouette féminine automatique si le profil est « femme » (sexe permet de forcer, pour les tests).
+  let { series, cibles, sexe }: { series?: Map<string, number>; cibles?: string[]; sexe?: Sexe } = $props();
+  let femme = $derived((sexe ?? $me?.sexe) === 'femme');
+  let corps = $derived(corpsPour(femme ? 'femme' : undefined));
   let choisi = $state<string | null>(null);
 
   const nb = (m: string) => series?.get(m) ?? 0;
@@ -21,14 +26,16 @@
 <div class="corps">
   {#each [['avant', 'Face'], ['arriere', 'Dos']] as [face, titre]}
     <figure>
-      <svg viewBox="0 0 100 200" role="img" aria-label={`Muscles, vue de ${titre.toLowerCase()}`}>
-        {#each CORPS.filter((z) => z.face === face) as z}
+      <svg viewBox={femme ? '0 -2 100 202' : '0 0 100 200'} role="img" aria-label={`Muscles, vue de ${titre.toLowerCase()}`}>
+        {#if femme && face === 'avant'}<polygon class="cheveux" data-cheveux points={CHEVEUX.avant} />{/if}
+        {#each corps.filter((z) => z.face === face) as z}
           {#each z.points as p}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
             <polygon points={p} data-muscles={attr(z.muscles)} data-niveau={niv(z.muscles)}
               onclick={() => (choisi = z.muscles[0] ?? null)} />
           {/each}
         {/each}
+        {#if femme && face === 'arriere'}<polygon class="cheveux" data-cheveux points={CHEVEUX.arriere} />{/if}
       </svg>
       <figcaption class="muted small">{titre}</figcaption>
     </figure>
@@ -51,6 +58,7 @@
   /* Couleurs pleines (sans transparence) calculées sur le fond du thème : lisibles sur les thèmes clairs comme sombres. */
   .corps, .legende { --m-base: color-mix(in srgb, var(--text) 16%, var(--bg)); --m-hors: color-mix(in srgb, var(--text) 32%, var(--bg)); }
   polygon { stroke: var(--bg); stroke-width: .4; cursor: pointer; transition: fill .2s; }
+  polygon.cheveux { fill: color-mix(in srgb, var(--text) 24%, var(--bg)); cursor: default; }
   polygon[data-niveau='-1'] { fill: var(--m-hors); cursor: default; }
   polygon[data-niveau='0'], .legende i[data-n='0'] { fill: var(--m-base); background: var(--m-base); }
   polygon[data-niveau='1'], .legende i[data-n='1'] { fill: color-mix(in srgb, var(--accent) 38%, var(--m-base)); background: color-mix(in srgb, var(--accent) 38%, var(--m-base)); }

@@ -1,5 +1,5 @@
 import { supabase, must, myId } from '../lib/supabase';
-import type { Measurement, Period, Weighing } from '../lib/types';
+import type { CycleDay, Measurement, Period, Weighing } from '../lib/types';
 
 export async function listWeighings(): Promise<Weighing[]> {
   const rows = must(await supabase.from('pesees').select('id, date, kg').order('date')) as Weighing[];
@@ -39,4 +39,16 @@ export async function updatePeriod(p: Period): Promise<void> {
 }
 export async function deletePeriod(id: string): Promise<void> {
   must(await supabase.from('regles').delete().eq('id', id));
+}
+
+export async function listCycleDays(): Promise<CycleDay[]> {
+  return must(await supabase.from('regles_jours').select('jour, flux, douleur, symptomes').order('jour')) as CycleDay[];
+}
+/** Enregistre la journée ; une journée sans rien de noté est effacée. */
+export async function saveCycleDay(j: CycleDay): Promise<void> {
+  if (!j.flux && !j.douleur && !j.symptomes.length) {
+    must(await supabase.from('regles_jours').delete().eq('jour', j.jour));
+    return;
+  }
+  must(await supabase.from('regles_jours').upsert({ user_id: await myId(), ...j }, { onConflict: 'user_id,jour' }));
 }

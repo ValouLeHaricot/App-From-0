@@ -34,3 +34,6 @@ export const ZONES: { key: Zone; label: string }[] = [
 ];
 export interface Measurement { id: string; date: string; valeurs: Partial<Record<Zone, number>>; }
 export interface Period { id: string; debut: string; fin: string | null; }
+export type Flux = 'spotting' | 'leger' | 'moyen' | 'abondant';
+export type Douleur = 'legere' | 'moyenne' | 'forte';
+export interface CycleDay { jour: string; flux: Flux | null; douleur: Douleur | null; symptomes: string[]; }
