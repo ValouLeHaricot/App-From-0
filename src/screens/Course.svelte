@@ -16,6 +16,7 @@
   let date = $state(isoDay(new Date()));
   let dist = $state('');
   let deniv = $state('');
+  let nom = $state('');
   let h = $state('');
   let min = $state('');
   let sec = $state('');
@@ -45,6 +46,7 @@
     erreur = '';
     if (!distance && sport.distance !== 'km-facultatif') { erreur = 'Indique la distance.'; return; }
     if (!duree) { erreur = 'Indique la durée.'; return; }
+    if (sport.libre && !nom.trim()) { erreur = 'Indique le nom de l’activité.'; return; }
     envoi = true;
     try {
       const ex = await getExerciseBySource(sport.source);
@@ -52,7 +54,7 @@
       const serie: DoneSet = { exercice_id: ex.id, numero: 1, reps: null, poids: null, duree_s: duree, distance_m: distance, note: null };
       if (sport.denivele && denivele) serie.denivele_m = denivele;
       faite = await saveSession({
-        id: crypto.randomUUID(), user_id: await myId(), template_id: null, nom: sport.nom, debut,
+        id: crypto.randomUUID(), user_id: await myId(), template_id: null, nom: sport.libre ? nom.trim().slice(0, 80) : sport.nom, debut,
         fin: new Date(new Date(debut).getTime() + duree * 1000).toISOString(), partagee: false, series: [serie],
       });
     } catch (e) { erreur = frMessage(e); }
@@ -84,6 +86,7 @@
     {/each}
   </div>
   <div class="card">
+    {#if sport.libre}<div class="field"><label for="co-nom">Nom de l’activité</label><input id="co-nom" placeholder="Yoga, vélo, danse…" maxlength="80" bind:value={nom} /></div>{/if}
     <div class="field"><label for="co-date">Date</label><DateField id="co-date" label="Date" bind:value={date} /></div>
     <div class="field"><label for="co-dist">{libDistance(sport)}</label>
       <input id="co-dist" inputmode="decimal" placeholder={sport.distance === 'm' ? '1500' : '5,0'} bind:value={dist} /></div>

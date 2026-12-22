@@ -1,5 +1,5 @@
 // Activités saisies à la main (sans GPS) : chacune est un exercice de la base commune.
-export type CleSport = 'course' | 'natation' | 'randonnee' | 'equitation' | 'ski' | 'hyrox';
+export type CleSport = 'course' | 'natation' | 'randonnee' | 'equitation' | 'ski' | 'hyrox' | 'autre';
 
 export interface Sport {
   cle: CleSport;
@@ -9,6 +9,7 @@ export interface Sport {
   distance: 'km' | 'm' | 'km-facultatif';
   denivele: boolean;
   allure: 'km' | '100m' | null;
+  libre?: boolean; // le nom est tapé par le membre
 }
 
 export const SPORTS: Sport[] = [
@@ -18,6 +19,7 @@ export const SPORTS: Sport[] = [
   { cle: 'equitation', nom: 'Équitation', emoji: '🐎', source: 'fr-equitation', distance: 'km-facultatif', denivele: false, allure: null },
   { cle: 'ski', nom: 'Ski', emoji: '⛷️', source: 'fr-ski', distance: 'km-facultatif', denivele: true, allure: null },
   { cle: 'hyrox', nom: 'Hyrox', emoji: '🏁', source: 'fr-hyrox', distance: 'km-facultatif', denivele: false, allure: null },
+  { cle: 'autre', nom: 'Autre activité', emoji: '🏅', source: 'fr-autre', distance: 'km-facultatif', denivele: false, allure: null, libre: true },
 ];
 
 export function sportDuNom(nom: string): Sport | null {

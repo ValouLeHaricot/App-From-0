@@ -2,9 +2,9 @@ import { it, expect } from 'vitest';
 import { SPORTS, sportDuNom, formatPace100 } from '../../src/domain/sports';
 import { formatSet } from '../../src/domain/format';
 
-it('six sports, chacun avec son exercice dans la base', () => {
-  expect(SPORTS.map((s) => s.cle)).toEqual(['course', 'natation', 'randonnee', 'equitation', 'ski', 'hyrox']);
-  expect(SPORTS.map((s) => s.source)).toEqual(['fr-course', 'fr-natation', 'fr-randonnee', 'fr-equitation', 'fr-ski', 'fr-hyrox']);
+it('sept sports (dont une libre), chacun avec son exercice dans la base', () => {
+  expect(SPORTS.map((s) => s.cle)).toEqual(['course', 'natation', 'randonnee', 'equitation', 'ski', 'hyrox', 'autre']);
+  expect(SPORTS.map((s) => s.source)).toEqual(['fr-course', 'fr-natation', 'fr-randonnee', 'fr-equitation', 'fr-ski', 'fr-hyrox', 'fr-autre']);
 });
 
 it('retrouve le sport d’une activité par son nom', () => {
