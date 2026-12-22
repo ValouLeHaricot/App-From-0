@@ -1,6 +1,8 @@
 <script lang="ts">
   import { getObjectifCoach, setObjectifCoach, retirerObjectifCoach } from '../../data/coaching';
   import { bilanRepas } from '../../data/nutrition';
+  import { platsPour, retirerPlat, type Plat } from '../../data/plats';
+  import { MOMENTS } from '../../domain/nutrition';
   import { listMesRecettes, recettesDonneesA, donnerRecette, reprendreRecette } from '../../data/recettes';
   import { parPortion } from '../../domain/nutrition';
   import type { Recette } from '../../lib/types';
@@ -15,7 +17,19 @@
     { k: 'glucides', nom: 'Glucides', u: 'g' }, { k: 'lipides', nom: 'Lipides', u: 'g' },
   ];
 
-  let { client, prenom }: { client: string; prenom: string } = $props();
+  let { client, prenom, jour: jourInitial = '' }: { client: string; prenom: string; jour?: string } = $props();
+  // Journée proposée : des plats repas par repas, que le client ajoute à son journal.
+  let jourP = $state(isoDay(new Date()));
+  $effect(() => { if (jourInitial) jourP = jourInitial; });
+  let plats = $state<Plat[]>([]);
+  $effect(() => { const c = client, j = jourP; platsPour(c, j).then((p) => { if (jourP === j) plats = p; }).catch((e) => (erreur = frMessage(e))); });
+  const decaler = (n: number) => { const d = new Date(jourP + 'T12:00:00'); d.setDate(d.getDate() + n); jourP = isoDay(d); };
+  const titreJ = (j: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(j + 'T12:00:00')); return t[0].toUpperCase() + t.slice(1); };
+  let totalPlats = $derived(Math.round(plats.reduce((s, p) => s + p.kcal, 0)));
+  async function retirerP(p: Plat) {
+    const avant = plats; plats = plats.filter((x) => x.id !== p.id);
+    try { await retirerPlat(p.id); } catch (e) { plats = avant; erreur = frMessage(e); }
+  }
   let valeurs = $state<Record<K, string>>({ kcal: '', proteines: '', glucides: '', lipides: '' });
   let existe = $state(false);
   let bilan = $state<{ jour: string; kcal: number; proteines: number; glucides: number; lipides: number }[]>([]);
@@ -79,6 +93,23 @@
     {#if existe}<button class="link block danger" onclick={retirer}>Retirer (retour à son calcul)</button>{/if}
   </section>
 
+  <h2>Journée proposée</h2>
+  <section class="card">
+    <div class="row between"><button class="icon" onclick={() => decaler(-1)} aria-label="Jour précédent">‹</button>
+      <strong>{titreJ(jourP)}</strong><button class="icon" onclick={() => decaler(1)} aria-label="Jour suivant">›</button></div>
+    {#each MOMENTS as m (m.cle)}
+      <div class="moment">
+        <div class="row between"><strong>{m.nom}</strong>
+          <a class="plus" href={`#/coach/client/${client}/plat/${m.cle}/${jourP}`} aria-label={`Proposer pour ${m.nom}`}>＋</a></div>
+        {#each plats.filter((p) => p.moment === m.cle) as p (p.id)}
+          <div class="plat"><span class="txt">{p.nom}</span><span class="muted small">{ent(p.grammes)} g · {ent(p.kcal)} kcal</span>
+            <button class="icon" onclick={() => retirerP(p)} aria-label={`Retirer ${p.nom}`}>✕</button></div>
+        {/each}
+      </div>
+    {/each}
+    {#if plats.length}<p class="muted small total">Total proposé : {ent(totalPlats)} kcal{existe && n(valeurs.kcal) ? ` / ${ent(n(valeurs.kcal)!)} kcal` : ''}</p>{/if}
+  </section>
+
   <h2>Recettes</h2>
   <section class="card">
     {#each recettes as r (r.id)}
@@ -104,6 +135,13 @@
   </section>
 
 <style>
+  .moment { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .moment:last-of-type { border-bottom: 0; }
+  .plus { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); color: var(--accent); text-decoration: none; font-size: 18px; }
+  .plat { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 6px 4px 6px 12px; border-radius: 12px; background: var(--surface-2); }
+  .plat .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plat .icon { width: 30px; height: 30px; }
+  .total { margin: 8px 0 0; text-align: center; }
   .recette { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .recette .txt { display: flex; flex-direction: column; min-width: 0; }
   .recette button { flex: none; padding: 8px 14px; }

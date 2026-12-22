@@ -20,7 +20,9 @@ vi.mock('../../src/data/recettes', () => ({
   listLivre: vi.fn(async () => []),
 }));
 
+vi.mock('../../src/data/plats', () => ({ proposerPlat: vi.fn(async () => ({})) }));
 import AjoutAliment from '../../src/screens/AjoutAliment.svelte';
+import { proposerPlat } from '../../src/data/plats';
 import { searchAliments, addRepas, createAliment, alimentParCode, setFavori, listParCategorie } from '../../src/data/nutrition';
 
 beforeEach(() => {
@@ -115,4 +117,16 @@ it('produit inconnu : fiche à compléter, enregistrée avec son code', async ()
   await fireEvent.input(screen.getByLabelText('Kcal pour 100 g'), { target: { value: '420' } });
   await fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
   expect(createAliment).toHaveBeenCalledWith(expect.objectContaining({ nom: 'Gâteau du coin', kcal: 420, code: '12345678' }));
+});
+
+it('coach : proposer une recette à son client, pas dans mon journal', async () => {
+  render(AjoutAliment, { moment: 'diner', jour: '2026-12-23', pour: 'b' });
+  expect(screen.getByRole('heading', { name: 'Proposer un plat' })).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole('button', { name: 'Recettes' }));
+  await fireEvent.click(await screen.findByRole('button', { name: /Bowl poulet/ }));
+  await fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
+  await waitFor(() => expect(proposerPlat).toHaveBeenCalledWith('b', expect.objectContaining({ jour: '2026-12-23', moment: 'diner', nom: 'Bowl poulet', kcal: 390 })));
+  expect(addRepas).not.toHaveBeenCalled();
+  await fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
+  expect(location.hash).toBe('#/coach/client/b/objectifs/2026-12-23');
 });

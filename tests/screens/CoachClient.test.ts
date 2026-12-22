@@ -22,6 +22,7 @@ vi.mock('../../src/data/program', () => ({
 vi.mock('../../src/data/nutrition', () => ({ bilanRepas: vi.fn(async () => []) }));
 vi.mock('../../src/data/recettes', () => ({ listMesRecettes: vi.fn(async () => []), recettesDonneesA: vi.fn(async () => new Set()), donnerRecette: vi.fn(), reprendreRecette: vi.fn() }));
 
+vi.mock('../../src/data/plats', () => ({ platsPour: vi.fn(async () => []), retirerPlat: vi.fn() }));
 import CoachClient from '../../src/screens/CoachClient.svelte';
 import { listWeighings, listMeasurements } from '../../src/data/body';
 import { listMySessions } from '../../src/data/sessions';

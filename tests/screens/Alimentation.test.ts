@@ -14,10 +14,15 @@ vi.mock('../../src/data/nutrition', () => ({
   ]),
   deleteRepas: vi.fn(async () => undefined),
   updateRepas: vi.fn(async () => undefined),
+  addRepas: vi.fn(async (e: Record<string, unknown>) => ({ id: 'n1', ...e })),
+}));
+vi.mock('../../src/data/plats', () => ({
+  platsDuJour: vi.fn(async () => [{ id: 'p1', coach_id: 'c', client_id: 'u1', jour: '2026-12-21', moment: 'diner', aliment_id: null, nom: 'Saumon et quinoa', grammes: 350, kcal: 560, proteines: 40, glucides: 45, lipides: 20 }]),
 }));
 
 import Alimentation from '../../src/screens/Alimentation.svelte';
-import { deleteRepas, updateRepas } from '../../src/data/nutrition';
+import { deleteRepas, updateRepas, addRepas } from '../../src/data/nutrition';
+import { platsDuJour } from '../../src/data/plats';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -26,6 +31,7 @@ beforeEach(() => {
 });
 
 it('affiche le reste de kcal, les macros et les repas de la journée', async () => {
+  vi.mocked(platsDuJour).mockResolvedValueOnce([]);
   render(Alimentation);
   // objectif 2350 (cf. domaine), mangé 593,6 → reste 1756
   expect(await screen.findByText('1 756')).toBeInTheDocument();
@@ -86,4 +92,14 @@ it('objectif fixé par le coach : il remplace le calcul', async () => {
   render(Alimentation);
   await waitFor(() => expect(document.body).toHaveTextContent(/594 \/ 1\s?800 kcal/));
   expect(document.body).toHaveTextContent('Objectif fixé par ton coach');
+});
+
+it('les plats proposés par mon coach : sous le repas, un ＋ les ajoute à mon journal', async () => {
+  render(Alimentation);
+  const b = await screen.findByRole('button', { name: 'Ajouter Saumon et quinoa' });
+  expect(screen.getByText('Proposé par ton coach')).toBeInTheDocument();
+  await fireEvent.click(b);
+  await waitFor(() => expect(addRepas).toHaveBeenCalledWith({ jour: '2026-12-21', moment: 'diner', aliment_id: null, nom: 'Saumon et quinoa', grammes: 350, kcal: 560, proteines: 40, glucides: 45, lipides: 20 }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Ajouter Saumon et quinoa' })).toBeNull());
+  expect(screen.getByRole('button', { name: /Saumon et quinoa/ })).toBeInTheDocument(); // dans le journal
 });

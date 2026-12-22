@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(140);
+select plan(144);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -225,6 +225,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.modeles where id = '80000000-0000-0000-0000-0000000000b1'), 1, 'B voit la séance faite pour lui');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.modeles where id = '80000000-0000-0000-0000-0000000000b1'), 0, 'A ne la voit pas');
+-- Plats proposés (0034)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok($$ insert into public.plats_proposes (client_id, jour, moment, nom, grammes, kcal, proteines) values ('00000000-0000-0000-0000-00000000000b', '2026-12-23', 'dejeuner', 'Bowl du coach', 350, 520, 38) $$, 'C propose un plat à B');
+select throws_ok($$ insert into public.plats_proposes (client_id, jour, moment, nom, grammes, kcal) values ('00000000-0000-0000-0000-00000000000a', '2026-12-23', 'dejeuner', 'X', 100, 100) $$, '42501', null, 'C ne propose rien à qui n''est pas son client');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select nom from public.plats_proposes), 'Bowl du coach', 'B voit le plat proposé');
+delete from public.plats_proposes;
+select is((select count(*)::int from public.plats_proposes), 1, 'B ne supprime pas la proposition');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');

@@ -9,7 +9,7 @@
   import ObjectifsClient from '../components/coach/ObjectifsClient.svelte';
 
   type OngletClient = 'programme' | 'suivi' | 'objectifs';
-  let { id, onglet = 'programme' }: { id: string; onglet?: string } = $props();
+  let { id, onglet = 'programme', jour = '' }: { id: string; onglet?: string; jour?: string } = $props();
   const ONGLETS: { cle: OngletClient; nom: string }[] = [{ cle: 'programme', nom: 'Programme' }, { cle: 'suivi', nom: 'Suivi' }, { cle: 'objectifs', nom: 'Objectifs' }];
   let actif = $derived<OngletClient>(ONGLETS.some((o) => o.cle === onglet) ? (onglet as OngletClient) : 'programme');
   let membre = $state<Author | null>(null);
@@ -38,7 +38,7 @@
 
   {#if actif === 'programme'}<ProgrammeClient client={id} prenom={membre.prenom} />
   {:else if actif === 'suivi'}<SuiviClient {id} prenom={membre.prenom} />
-  {:else}<ObjectifsClient client={id} prenom={membre.prenom} />{/if}
+  {:else}<ObjectifsClient client={id} prenom={membre.prenom} {jour} />{/if}
 {/if}
 
 <style>
