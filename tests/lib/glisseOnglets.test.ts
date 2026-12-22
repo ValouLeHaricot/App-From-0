@@ -84,3 +84,11 @@ it('un geste commencé hors de la page (le menu) ne fait pas glisser la page', (
   expect(page.style.transform).toBe('');
   dehors.remove();
 });
+
+it('un geste commencé dans une zone vide de l’écran (sous le contenu) fait aussi glisser la page', () => {
+  toucher(document.body, 'touchstart', 300, 700, 0);
+  toucher(document.body, 'touchmove', 280, 702, 20);
+  toucher(document.body, 'touchmove', 150, 705, 120);
+  expect(page.style.transform).toBe('translateX(-150px)');
+  toucher(document.body, 'touchend');
+});
