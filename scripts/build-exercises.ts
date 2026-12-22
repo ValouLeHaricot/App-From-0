@@ -88,6 +88,8 @@ export const EXTRAS: ExerciseRow[] = [
     type: 'duree', muscles: ['Quadriceps', 'Fessiers', 'Abdos'], materiel: null, image_url: null },
   { source_id: 'fr-hyrox', nom: 'Hyrox', nom_en: 'Hyrox', description: '8 × 1 km de course, chacun suivi d’une station : SkiErg, sled push, sled pull, burpees, rameur, farmers carry, fentes, wall balls.',
     type: 'duree', muscles: ['Quadriceps', 'Fessiers', 'Épaules', 'Grand dorsal', 'Abdos'], materiel: null, image_url: null },
+  { source_id: 'fr-autre', nom: 'Autre activité', nom_en: 'Other activity', description: 'Activité libre, avec son nom, sa durée et sa distance si besoin.',
+    type: 'distance_duree', muscles: [], materiel: null, image_url: null },
 ];
 
 /** Base simplifiée : la course, nos exos maison et les exercices classiques traduits en français. */
