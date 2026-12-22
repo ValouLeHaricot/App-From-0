@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(107);
+select plan(117);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -156,6 +156,25 @@ select lives_ok($$ update public.coachings set statut = 'accepte', accepte_le = 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 select is((select count(*)::int from public.pesees where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'C voit maintenant les pesées de B');
 select ok((select count(*) from public.seances_faites where user_id = '00000000-0000-0000-0000-00000000000b') >= 2, 'C voit toutes les séances de B, même privées');
+-- Agenda coach (0029) : B marque un jour indisponible, C pose une séance sur un jour libre.
+reset role;
+insert into public.modeles (id, user_id, nom) values ('10000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000c', 'Full body C');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select lives_ok($$ insert into public.programme_dates (date, indispo) values ('2027-01-04', true), ('2027-01-05', false) $$, 'B marque un jour indisponible et prévoit un repos');
+select lives_ok($$ insert into public.programme_dates (date, activite) values ('2027-01-08', 'autre') $$, 'B prévoit une autre activité');
+select is((select count(*)::int from public.modeles where user_id = '00000000-0000-0000-0000-00000000000c'), 1, 'B voit les séances de son coach');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select is((select count(*)::int from public.programme_dates where user_id = '00000000-0000-0000-0000-00000000000b' and date >= '2027-01-01'), 3, 'C voit le planning de B');
+select lives_ok($$ insert into public.programme_dates (user_id, date, modele_id, coach_id) values ('00000000-0000-0000-0000-00000000000b', '2027-01-06', '10000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000c') $$, 'C pose une séance sur un jour libre de B');
+select throws_ok($$ insert into public.programme_dates (user_id, date, modele_id, coach_id) values ('00000000-0000-0000-0000-00000000000b', '2027-01-07', '10000000-0000-0000-0000-00000000000c', null) $$, '42501', null, 'C doit signer ce qu''il pose');
+update public.programme_dates set modele_id = '10000000-0000-0000-0000-00000000000c', indispo = false where user_id = '00000000-0000-0000-0000-00000000000b' and date = '2027-01-04';
+select is((select indispo from public.programme_dates where user_id = '00000000-0000-0000-0000-00000000000b' and date = '2027-01-04'), true, 'C ne touche pas au jour indisponible de B');
+delete from public.programme_dates where user_id = '00000000-0000-0000-0000-00000000000b' and date = '2027-01-05';
+select is((select count(*)::int from public.programme_dates where user_id = '00000000-0000-0000-0000-00000000000b' and date = '2027-01-05'), 1, 'C ne retire pas ce que B a prévu');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.programme_dates where user_id = '00000000-0000-0000-0000-00000000000b' and date >= '2027-01-01'), 0, 'A ne voit pas le planning de B');
+select is((select count(*)::int from public.modeles where user_id = '00000000-0000-0000-0000-00000000000c'), 0, 'A ne voit pas les séances de C');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');
