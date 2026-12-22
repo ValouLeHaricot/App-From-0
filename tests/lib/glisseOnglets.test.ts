@@ -66,3 +66,21 @@ it('le bord de l’écran reste au geste du téléphone, et une zone qui défile
   toucher(d, 'touchmove', 100, 300, 50);
   expect(page.style.transform).toBe('');
 });
+
+it('écoute au niveau du document (sur iPhone, Safari ne prévient pas toujours une zone de page qui vient de grandir)', () => {
+  const ajout = vi.spyOn(document, 'addEventListener');
+  const f = glisseOnglets(() => voisins('seances'))(page) as () => void;
+  expect(ajout).toHaveBeenCalledWith('touchmove', expect.any(Function), { passive: false });
+  f();
+  ajout.mockRestore();
+});
+
+it('un geste commencé hors de la page (le menu) ne fait pas glisser la page', () => {
+  const dehors = document.createElement('nav');
+  document.body.appendChild(dehors);
+  toucher(dehors, 'touchstart', 300, 300, 0);
+  toucher(dehors, 'touchmove', 280, 302, 20);
+  toucher(dehors, 'touchmove', 150, 305, 120);
+  expect(page.style.transform).toBe('');
+  dehors.remove();
+});
