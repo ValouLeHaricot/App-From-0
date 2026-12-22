@@ -172,7 +172,7 @@
     <Accueil />
   {/if}
   {#if !SANS_MENU.includes($route.name)}
-    <BottomNav current={espace === 'coach' ? $route.name : $route.name.startsWith('coach') ? 'accueil' : $route.name} haut={coach} />
+    <BottomNav current={espace === 'coach' ? $route.name : $route.name.startsWith('coach') ? 'accueil' : $route.name} />
     {#if coach}<EspaceSwitch {espace} {feuille} ondrag={(v) => (glisse = v)} />{/if}
   {/if}
   </div></div>

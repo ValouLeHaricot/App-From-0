@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { current, haut = false }: { current: string; haut?: boolean } = $props();
+  let { current }: { current: string } = $props();
   // Icônes dessinées en SVG (traits), pour un rendu identique sur iPhone, Android et ordinateur.
   const ICONS: Record<string, string> = {
     accueil: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',
@@ -37,7 +37,7 @@
   let liste = $derived(current.startsWith('coach') ? coachTabs : tabs);
 </script>
 
-<nav class={{ glass: true, haut }} aria-label="Menu principal">
+<nav class="glass" aria-label="Menu principal">
   {#each liste as t (t.name)}
     <a href={t.href} class={{ on: active === t.name, main: 'main' in t && t.main }} aria-current={active === t.name ? 'page' : undefined}>
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{@html ICONS[t.name]}</svg>
@@ -50,7 +50,6 @@
   /* Bulle flottante semi-transparente, floutée derrière (effet « verre »). */
   nav { position: fixed; left: 12px; right: 12px; bottom: max(6px, calc(env(safe-area-inset-bottom) - 14px)); max-width: 496px; margin: 0 auto;
     display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 10; border-radius: 28px; }
-  nav.haut { bottom: calc(max(8px, calc(env(safe-area-inset-bottom) - 6px)) + 48px); }
   a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--text); opacity: .78;
     font-size: 10.5px; padding: 4px 0; border-radius: 18px; }
   a.on { color: var(--accent); opacity: 1; font-weight: 600; }
