@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(136);
+select plan(140);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -217,6 +217,14 @@ update public.rendez_vous set duree_min = 300;
 select is((select duree_min from public.rendez_vous), 45, 'B ne le modifie pas');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.rendez_vous), 0, 'A ne voit pas les rendez-vous des autres');
+-- Séances personnalisées (0033)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok($$ insert into public.modeles (id, user_id, nom, pour_client) values ('80000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000c', 'Jambes pour B', '00000000-0000-0000-0000-00000000000b') $$, 'C crée une séance pour son client B');
+select throws_ok($$ insert into public.modeles (user_id, nom, pour_client) values ('00000000-0000-0000-0000-00000000000c', 'Pour A', '00000000-0000-0000-0000-00000000000a') $$, '42501', null, 'C ne crée pas de séance pour qui n''est pas son client');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.modeles where id = '80000000-0000-0000-0000-0000000000b1'), 1, 'B voit la séance faite pour lui');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.modeles where id = '80000000-0000-0000-0000-0000000000b1'), 0, 'A ne la voit pas');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');

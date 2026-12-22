@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/sve
 vi.mock('../../src/lib/supabase', () => ({ myId: vi.fn(async () => 'moi'), supabase: {} }));
 vi.mock('../../src/data/templates', () => ({
   listTemplates: vi.fn(async () => [{ id: 'tc', nom: 'Full body', emoji: '🔥', exercices: [] }]),
+  listTemplatesPour: vi.fn(async () => [{ id: 'tp', nom: 'Jambes d’Inès', emoji: '🦵', exercices: [], pour: 'b' }]),
 }));
 vi.mock('../../src/data/program', () => ({
   // Inès : séance chaque lundi (sa séance à elle), indisponible le 23, Full body posé par moi le 26.
@@ -55,4 +56,16 @@ it('placer une séance sur un jour libre, retirer ce que j\'ai posé', async () 
   await fireEvent.click(within(d).getByRole('button', { name: 'Retirer' }));
   expect(retirerChezClient).toHaveBeenCalledWith('b', '2026-12-26');
   await waitFor(() => expect(jour(container, '2026-12-26')).not.toHaveTextContent('🔥'));
+});
+
+it('ses séances personnalisées : la liste, la création, et en tête au moment de placer', async () => {
+  const { container } = render(ProgrammeClient, { client: 'b', prenom: 'Inès' });
+  expect(await screen.findByRole('link', { name: /Jambes d’Inès/ })).toHaveAttribute('href', '#/coach/client/b/seance/tp');
+  expect(screen.getByRole('link', { name: '＋ Nouvelle séance pour Inès' })).toHaveAttribute('href', '#/coach/client/b/seance/nouvelle');
+  await fireEvent.click(jour(container, '2026-12-24'));
+  const d = await screen.findByRole('dialog');
+  expect(d).toHaveTextContent(/Ses séances.*Jambes d’Inès.*Mes séances.*Full body/);
+  await fireEvent.click(within(d).getByRole('button', { name: /Jambes d’Inès/ }));
+  await fireEvent.click(within(d).getByRole('button', { name: 'Placer pour Inès' }));
+  expect(poserChezClient).toHaveBeenCalledWith('b', '2026-12-24', 'tp');
 });

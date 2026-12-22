@@ -41,6 +41,7 @@ const TABLE: [string, string][] = [
   ['coach/clients', 'coach-clients'],
   ['coach/client/:id', 'coach-client'],
   ['coach/client/:id/:onglet', 'coach-client'],
+  ['coach/client/:id/seance/:tid', 'coach-seance'],
   ['connexion', 'connexion'],
   ['inscription', 'inscription'],
   ['profil-initial', 'profil-initial'],

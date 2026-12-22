@@ -1,6 +1,6 @@
 <script lang="ts">
   import { listClients, type Lien } from '../data/coaching';
-  import { listTemplates } from '../data/templates';
+  import { listTemplates, listTemplatesPour } from '../data/templates';
   import { listRdvCoach, creerRdv, supprimerRdv, heureDe, jourDe, type RendezVous, type GenreRdv } from '../data/rdv';
   import { isoDay } from '../domain/week';
   import { MOIS } from '../domain/calendar';
@@ -28,10 +28,20 @@
   let modele = $state<string | null>(null);
   let note = $state('');
   let erreurForm = $state('');
+  let persoClient = $state<Template[]>([]);
+  $effect(() => {
+    const c = client;
+    persoClient = [];
+    if (c) listTemplatesPour(c).then((p) => { if (client === c) persoClient = p; }).catch(() => undefined);
+  });
 
   $effect(() => {
     Promise.all([listClients(), listTemplates()])
-      .then(([l, t]) => { clients = l.filter((x) => x.statut === 'accepte'); modeles = t.filter((m) => !m.coach); })
+      .then(async ([l, t]) => {
+        clients = l.filter((x) => x.statut === 'accepte'); modeles = t.filter((m) => !m.coach);
+        const p = await Promise.all(clients.map((c) => listTemplatesPour(c.membre.id).catch(() => [] as Template[])));
+        connus = new Map(p.flat().map((m) => [m.id, m]));
+      })
       .catch((e) => (erreur = frMessage(e)))
       .finally(() => (charge = true));
   });
@@ -46,7 +56,8 @@
   let emojis = $derived(new Map([...jours].map((d) => [d, '📅'])));
   let duJour = $derived(rdvs.filter((r) => jourDe(r.debut) === jour));
   const membre = (id: string) => clients.find((c) => c.membre.id === id)?.membre;
-  const modeleDe = (id: string | null) => modeles.find((m) => m.id === id);
+  let connus = $state(new Map<string, Template>());
+  const modeleDe = (id: string | null) => (id ? modeles.find((m) => m.id === id) ?? connus.get(id) : undefined);
   const fin = (r: RendezVous) => heureDe(new Date(new Date(r.debut).getTime() + r.duree_min * 60000).toISOString());
   const date = (d: string) => { const [y, m, j] = d.split('-').map(Number); return new Date(y, m - 1, j); };
   const titreJour = (d: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date(d)); return t[0].toUpperCase() + t.slice(1); };
@@ -66,6 +77,8 @@
     d.setHours(h, m, 0, 0);
     try {
       const r = await creerRdv({ client_id: client, debut: d.toISOString(), duree_min: duree, genre, modele_id: genre === 'seance' ? modele : null, note: note.trim() || null });
+      const p = persoClient.find((x) => x.id === r.modele_id);
+      if (p) connus = new Map(connus).set(p.id, p);
       rdvs = [...rdvs, r].sort((a, b) => a.debut.localeCompare(b.debut));
       ouvert = false;
     } catch (e) { erreurForm = frMessage(e); }
@@ -142,7 +155,7 @@
     </div>
     {#if genre === 'seance'}
       <div class="options">
-        {#each modeles as m (m.id)}
+        {#each [...persoClient, ...modeles] as m (m.id)}
           <button class={{ opt: true, on: modele === m.id }} aria-pressed={modele === m.id} onclick={() => (modele = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
         {:else}<p class="muted small">Crée d'abord une séance dans ton espace perso.</p>{/each}
       </div>

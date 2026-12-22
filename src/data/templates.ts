@@ -1,13 +1,14 @@
 import { supabase, must, myId } from '../lib/supabase';
 import type { Exercise, SetTarget, Template, TemplateExercise } from '../lib/types';
 
-const SEL = 'id, user_id, nom, emoji, modeles_exercices(exercice_id, ordre, repos_s, series, lie, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
+const SEL = 'id, user_id, pour_client, nom, emoji, modeles_exercices(exercice_id, ordre, repos_s, series, lie, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
 
-interface Row { id: string; user_id?: string; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean | null; exercices: Exercise }[] }
+interface Row { id: string; user_id?: string; pour_client?: string | null; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean | null; exercices: Exercise }[] }
 
 function fromRow(r: Row, moi?: string): Template {
   return {
     id: r.id, nom: r.nom, emoji: r.emoji ?? null, ...(moi && r.user_id && r.user_id !== moi ? { coach: true } : {}),
+    ...(r.pour_client ? { pour: r.pour_client } : {}),
     exercices: r.modeles_exercices
       .map((m) => ({ exercice_id: m.exercice_id, ordre: m.ordre, repos_s: m.repos_s, series: m.series, lie: !!m.lie, exercice: m.exercices }))
       .sort((a, b) => a.ordre - b.ordre),
@@ -17,8 +18,15 @@ function fromRow(r: Row, moi?: string): Template {
 /** Mes séances, puis celles de mon coach (coach: true) que je peux lancer. */
 export async function listTemplates(): Promise<Template[]> {
   const [rows, moi] = await Promise.all([supabase.from('modeles').select(SEL).order('cree_le').then((r) => must(r) as unknown as Row[]), myId()]);
-  const t = rows.map((r) => fromRow(r, moi));
+  const t = rows.map((r) => fromRow(r, moi)).filter((x) => x.coach || !x.pour); // celles que j'ai faites pour mes clients restent dans leur fiche
   return [...t.filter((x) => !x.coach), ...t.filter((x) => x.coach)];
+}
+
+/** Coach : les séances que j'ai faites pour ce client. */
+export async function listTemplatesPour(client: string): Promise<Template[]> {
+  const moi = await myId();
+  const rows = must(await supabase.from('modeles').select(SEL).eq('user_id', moi).eq('pour_client', client).order('cree_le')) as unknown as Row[];
+  return rows.map((r) => fromRow(r, moi));
 }
 
 export async function getTemplate(id: string): Promise<Template> {
@@ -30,7 +38,7 @@ export async function saveTemplate(t: Template): Promise<Template> {
   const user_id = await myId();
   const head = t.id
     ? must(await supabase.from('modeles').update({ nom: t.nom, emoji: t.emoji ?? null }).eq('id', t.id).select('id').single())
-    : must(await supabase.from('modeles').insert({ nom: t.nom, emoji: t.emoji ?? null, user_id }).select('id').single());
+    : must(await supabase.from('modeles').insert({ nom: t.nom, emoji: t.emoji ?? null, user_id, ...(t.pour ? { pour_client: t.pour } : {}) }).select('id').single());
   const id = (head as { id: string }).id;
   must(await supabase.from('modeles_exercices').delete().eq('modele_id', id));
   const lignes = t.exercices.map((e: TemplateExercise, i) => ({
