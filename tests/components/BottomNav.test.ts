@@ -10,7 +10,8 @@ it('espace perso : les 5 onglets habituels', () => {
 it('espace coach : ses propres onglets', () => {
   render(BottomNav, { current: 'coach-clients' });
   expect(screen.getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
-  for (const n of ['Tableau', 'Agenda', 'Nutrition']) expect(screen.getByRole('link', { name: n })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Agenda' })).toHaveAttribute('href', '#/coach');
+  expect(screen.getAllByRole('link')).toHaveLength(2); // seulement Agenda et Clients
   expect(screen.queryByRole('link', { name: 'Démarrer' })).toBeNull();
 });
 

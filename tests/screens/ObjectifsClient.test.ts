@@ -2,7 +2,6 @@ import { it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
 vi.mock('../../src/data/coaching', () => ({
-  listClients: vi.fn(async () => [{ membre: { id: 'b', prenom: 'Inès', photo_url: null }, statut: 'accepte', cree_le: '' }]),
   getObjectifCoach: vi.fn(async () => null),
   setObjectifCoach: vi.fn(async () => undefined),
   retirerObjectifCoach: vi.fn(async () => undefined),
@@ -18,13 +17,13 @@ vi.mock('../../src/data/recettes', () => ({
   reprendreRecette: vi.fn(async () => undefined),
 }));
 
-import CoachNutrition from '../../src/screens/CoachNutrition.svelte';
+import ObjectifsClient from '../../src/components/coach/ObjectifsClient.svelte';
 import { setObjectifCoach, retirerObjectifCoach, getObjectifCoach } from '../../src/data/coaching';
 
 beforeEach(() => vi.clearAllMocks());
 
 it('fixer les macros du client et voir ce qu\'il a mangé', async () => {
-  render(CoachNutrition);
+  render(ObjectifsClient, { client: 'b', prenom: 'Inès' });
   await waitFor(() => expect(document.body).toHaveTextContent(/2\s?000 kcal en moyenne/));
   expect(document.body).toHaveTextContent(/2\s?100 kcal/);
   await fireEvent.input(screen.getByLabelText('Calories (kcal)'), { target: { value: '2200' } });
@@ -42,7 +41,7 @@ it('fixer les macros du client et voir ce qu\'il a mangé', async () => {
 
 it('retirer les macros déjà fixées', async () => {
   vi.mocked(getObjectifCoach).mockResolvedValueOnce({ kcal: 2400, proteines: 170, glucides: 260, lipides: 75, coach_id: 'moi', maj_le: '' });
-  render(CoachNutrition);
+  render(ObjectifsClient, { client: 'b', prenom: 'Inès' });
   await waitFor(() => expect(screen.getByLabelText('Calories (kcal)')).toHaveValue('2400'));
   await fireEvent.click(screen.getByRole('button', { name: /Retirer/ }));
   await waitFor(() => expect(retirerObjectifCoach).toHaveBeenCalledWith('b'));
@@ -51,7 +50,7 @@ it('retirer les macros déjà fixées', async () => {
 
 import { donnerRecette, reprendreRecette } from '../../src/data/recettes';
 it('donner une de mes recettes au client, puis la reprendre', async () => {
-  render(CoachNutrition);
+  render(ObjectifsClient, { client: 'b', prenom: 'Inès' });
   await fireEvent.click(await screen.findByRole('button', { name: 'Donner Bowl poulet à Inès' }));
   expect(donnerRecette).toHaveBeenCalledWith('r1', 'b');
   const b = await screen.findByRole('button', { name: 'Reprendre Bowl poulet' });

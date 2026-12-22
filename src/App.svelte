@@ -42,11 +42,9 @@
   import Aliments from './screens/Aliments.svelte';
   import Recette from './screens/Recette.svelte';
   import EditionRecette from './screens/EditionRecette.svelte';
-  import CoachAccueil from './screens/CoachAccueil.svelte';
   import CoachClients from './screens/CoachClients.svelte';
   import CoachClient from './screens/CoachClient.svelte';
   import CoachAgenda from './screens/CoachAgenda.svelte';
-  import CoachNutrition from './screens/CoachNutrition.svelte';
   import { espaceDe, autre, NOM_ESPACE } from './lib/espace';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
@@ -99,16 +97,12 @@
   {#if glisse}<div class="dessous" aria-hidden="true"><span class="logo">FF0</span><strong>{NOM_ESPACE[autre(espace)]}</strong></div>{/if}
   <div class="feuille" bind:this={feuille}><div class="ecran">
   <div class="page" {@attach glisseOnglets(() => voisins($route.name))}>
-  {#if espace === 'coach' && $route.name === 'coach-accueil'}
-    <CoachAccueil />
-  {:else if espace === 'coach' && $route.name === 'coach-clients'}
+  {#if espace === 'coach' && $route.name === 'coach-clients'}
     <CoachClients />
   {:else if espace === 'coach' && $route.name === 'coach-client'}
-    {#key $route.params.id}<CoachClient id={$route.params.id} />{/key}
+    {#key $route.params.id}<CoachClient id={$route.params.id} onglet={$route.params.onglet} />{/key}
   {:else if espace === 'coach' && $route.name === 'coach-agenda'}
     <CoachAgenda />
-  {:else if espace === 'coach' && $route.name === 'coach-nutrition'}
-    <CoachNutrition />
   {:else if $route.name === 'alimentation'}
     {#key $route.params.jour}<Alimentation jour={$route.params.jour ?? ''} />{/key}
   {:else if $route.name === 'aliments'}

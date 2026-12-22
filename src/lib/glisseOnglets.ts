@@ -94,7 +94,7 @@ export const glisseOnglets = (params: () => ParamsOnglets) => (node: HTMLElement
 /** Onglets du menu, dans l'ordre, pour chaque espace (nom de route → adresse). */
 export const ONGLETS = {
   perso: [['accueil', '#/'], ['seances', '#/seances'], ['demarrer', '#/demarrer'], ['alimentation', '#/alimentation'], ['suivi', '#/suivi']],
-  coach: [['coach-accueil', '#/coach'], ['coach-clients', '#/coach/clients'], ['coach-agenda', '#/coach/agenda'], ['coach-nutrition', '#/coach/nutrition']],
+  coach: [['coach-agenda', '#/coach'], ['coach-clients', '#/coach/clients']],
 } as const;
 
 /** Voisins de l'onglet affiché ; aucun si la page n'est pas un onglet du menu (fiche, sous-page…). */

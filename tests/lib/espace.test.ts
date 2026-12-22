@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import { espaceDe, doitBasculer, accueilDe } from '../../src/lib/espace';
 
 it('l’espace suit la page affichée', () => {
-  expect(espaceDe('coach-accueil')).toBe('coach');
+  expect(espaceDe('coach-agenda')).toBe('coach');
   expect(espaceDe('coach-clients')).toBe('coach');
   expect(espaceDe('accueil')).toBe('perso');
   expect(accueilDe('coach')).toBe('#/coach');

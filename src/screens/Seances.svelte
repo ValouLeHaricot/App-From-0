@@ -8,6 +8,7 @@
   import { JOURS, isoDay, weekdayIndex, plannedTemplateId } from '../domain/week';
   import { MOIS } from '../domain/calendar';
   import MonthCalendar from '../components/MonthCalendar.svelte';
+  import { listRdvClient, heureDe, jourDe, type RendezVous } from '../data/rdv';
   import type { Template, WeekProgram } from '../lib/types';
 
   let modeles = $state<Template[]>([]);
@@ -39,6 +40,17 @@
     finally { charge = true; }
   }
   $effect(() => { charger(); });
+  // Rendez-vous posés par mon coach sur le mois affiché.
+  let rdvs = $state<RendezVous[]>([]);
+  $effect(() => {
+    const du = new Date(year, month0, 1), au = new Date(year, month0 + 1, 1), cle = `${year}-${month0}`;
+    listRdvClient(du.toISOString(), au.toISOString()).then((r) => { if (`${year}-${month0}` === cle) rdvs = r; }).catch(() => undefined);
+  });
+  const finRdv = (r: RendezVous) => heureDe(new Date(new Date(r.debut).getTime() + r.duree_min * 60000).toISOString());
+  const nomRdv = (r: RendezVous) => r.genre === 'seance'
+    ? `${modeles.find((m) => m.id === r.modele_id)?.emoji ?? '🏋️'} Séance avec ton coach${modeles.find((m) => m.id === r.modele_id) ? ' : ' + modeles.find((m) => m.id === r.modele_id)!.nom : ''}`
+    : '🤝 Accompagnement avec ton coach';
+  let rdvDuJour = $derived(jourChoisi ? rdvs.filter((r) => jourDe(r.debut) === jourChoisi) : []);
 
   async function dupliquer(id: string) {
     try { await duplicateTemplate(id); await charger(); } catch (e) { erreur = frMessage(e); }
@@ -57,7 +69,7 @@
       const d = isoDay(new Date(year, month0, j));
       if (details.get(d)?.indispo) { emojis.set(d, '🚫'); continue; }
       const id = prevue(d);
-      if (!id) continue;
+      if (!id) { if (rdvs.some((r) => jourDe(r.debut) === d)) { jours.add(d); emojis.set(d, '📅'); } continue; }
       jours.add(d);
       const e = activiteDuPlan(id)?.emoji ?? modeles.find((m) => m.id === id)?.emoji;
       if (e) emojis.set(d, e);
@@ -170,6 +182,9 @@
   <div class="feuille" role="dialog" aria-modal="true" aria-label={titreJour(jourChoisi)}>
     <div class="row between"><h2 style="margin:0;color:var(--text)">{titreJour(jourChoisi)}</h2>
       <button class="icon" onclick={() => (jourChoisi = null)} aria-label="Fermer">✕</button></div>
+    {#each rdvDuJour as r (r.id)}
+      <div class="rdv"><strong>{heureDe(r.debut)} – {finRdv(r)}</strong><span>{nomRdv(r)}</span>{#if r.note}<span class="muted small">{r.note}</span>{/if}</div>
+    {/each}
     {#if parCoach}<p class="muted small coach">Prévu par ton coach</p>{/if}
     <div class="options">
       {#each modeles.filter((m) => !m.coach || m.id === prevue(jourChoisi!)) as m (m.id)}
@@ -214,6 +229,7 @@
 {/if}
 
 <style>
+  .rdv { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border-left: 4px solid var(--accent); }
   .voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; }
   .feuille { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; z-index: 31; max-height: 80vh; overflow-y: auto;
     background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-radius: 24px 24px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); }
