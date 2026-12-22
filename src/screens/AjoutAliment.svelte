@@ -31,7 +31,7 @@
       .catch((e) => (erreur = frMessage(e)));
   });
 
-  async function noter(e: Omit<EntreeRepas, 'id'>) { if (pour) await proposerPlat(pour, e); else await addRepas(e); ajoutes = [...ajoutes, e]; }
+  async function noter(e: Omit<EntreeRepas, 'id'>) { if (pour) { const { jour: _j, ...plat } = e; await proposerPlat(pour, plat); } else await addRepas(e); ajoutes = [...ajoutes, e]; }
 
   async function ajouterRecette() {
     if (!recette) return;
@@ -56,7 +56,7 @@
 {#if ajoutes.length}
   <section class="card ajoutes" data-testid="ajoutes">
     {#each ajoutes as e, i (i)}<div class="row between"><span>{e.nom}</span><span class="muted small">{ent(e.grammes)} g · {ent(e.kcal)} kcal</span></div>{/each}
-    <button class="block terminer" onclick={() => (pour ? (location.hash = `#/coach/client/${pour}/objectifs/${jour}`) : apresPublication(`#/alimentation/${jour}`))}>Terminer</button>
+    <button class="block terminer" onclick={() => (pour ? (location.hash = `#/coach/client/${pour}/objectifs`) : apresPublication(`#/alimentation/${jour}`))}>Terminer</button>
   </section>
 {/if}
 

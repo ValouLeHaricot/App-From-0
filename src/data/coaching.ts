@@ -1,6 +1,8 @@
 import { supabase, must, myId } from '../lib/supabase';
 import { PUBLIC_PROFIL } from '../lib/profilPublic';
 import type { Author } from './social';
+import type { Profile } from '../lib/types';
+import type { ObjectifNutrition, PlanRepas } from '../domain/nutrition';
 
 export type Statut = 'en_attente' | 'accepte';
 export interface Lien { membre: Author; statut: Statut; cree_le: string }
@@ -47,8 +49,16 @@ export async function retirerClient(client: string): Promise<void> {
 }
 
 /** Macros du jour fixées par un coach. */
-export interface ObjectifCoach { kcal: number; proteines: number; glucides: number; lipides: number; coach_id: string; maj_le: string }
-const OBJ = 'kcal, proteines, glucides, lipides, coach_id, maj_le';
+/** Réglage du calcul par le coach : objectif, ajustements (+/−) et repas en %. kcal… : anciennes macros brutes (avant la migration 0035). */
+export interface ObjectifCoach {
+  kcal: number | null; proteines: number | null; glucides: number | null; lipides: number | null; coach_id: string; maj_le: string;
+  objectif_nutrition?: ObjectifNutrition | null; ajust_kcal?: number; ajust_proteines?: number; ajust_glucides?: number; ajust_lipides?: number;
+  repas_plan?: PlanRepas;
+}
+export interface ReglageCoach {
+  objectif_nutrition: ObjectifNutrition; ajust_kcal: number; ajust_proteines: number; ajust_glucides: number; ajust_lipides: number; repas_plan: PlanRepas;
+}
+const OBJ = '*';
 
 /** Les macros fixées par mon coach (ou, pour un coach, celles de son client). null si aucune, ou si la base n'est pas à jour (migration 0030). */
 export async function getObjectifCoach(client?: string): Promise<ObjectifCoach | null> {
@@ -56,8 +66,15 @@ export async function getObjectifCoach(client?: string): Promise<ObjectifCoach |
   return r.error ? null : (r.data as ObjectifCoach | null);
 }
 
-export async function setObjectifCoach(client: string, m: { kcal: number; proteines: number; glucides: number; lipides: number }): Promise<void> {
-  must(await supabase.from('objectifs_coach').upsert({ client_id: client, coach_id: await myId(), ...m, maj_le: new Date().toISOString() }));
+export async function setObjectifCoach(client: string, r: ReglageCoach): Promise<void> {
+  must(await supabase.from('objectifs_coach').upsert({ client_id: client, coach_id: await myId(), ...r, kcal: null, proteines: null, glucides: null, lipides: null, maj_le: new Date().toISOString() }));
+}
+
+/** Données du calcul d'un client (coach) : sexe, naissance, taille, objectif, ajustements, repas. */
+export type ProfilNutritionClient = Pick<Profile, 'sexe' | 'date_naissance' | 'taille_cm' | 'objectif_nutrition' | 'poids_depart' | 'poids_objectif' | 'ajust_kcal' | 'ajust_proteines' | 'ajust_glucides' | 'ajust_lipides' | 'repas_plan'>;
+export async function getProfilNutrition(client: string): Promise<ProfilNutritionClient | null> {
+  const rows = must(await supabase.rpc('profil_nutrition', { membre: client })) as ProfilNutritionClient[];
+  return rows[0] ? { ...rows[0], poids_depart: rows[0].poids_depart == null ? null : +rows[0].poids_depart, poids_objectif: rows[0].poids_objectif == null ? null : +rows[0].poids_objectif } : null;
 }
 
 /** Retire les macros fixées par le coach (le client revient à son propre calcul). */

@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(144);
+select plan(148);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -233,6 +233,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select nom from public.plats_proposes), 'Bowl du coach', 'B voit le plat proposé');
 delete from public.plats_proposes;
 select is((select count(*)::int from public.plats_proposes), 1, 'B ne supprime pas la proposition');
+-- Calcul réglé par le coach (0035)
+reset role;
+update public.profils set date_naissance = '1995-05-05', taille_cm = 170 where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select is((select taille_cm from public.profil_nutrition('00000000-0000-0000-0000-00000000000b')), 170, 'C lit le profil nutrition de son client B');
+select is((select count(*)::int from public.profil_nutrition('00000000-0000-0000-0000-00000000000a')), 0, 'mais pas celui de A');
+select lives_ok($$ insert into public.objectifs_coach (client_id, coach_id, objectif_nutrition, ajust_kcal, repas_plan) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c', 'perdre', -200, '[{"moment":"diner","pct":40}]') on conflict (client_id) do update set ajust_kcal = -200, kcal = null $$, 'C règle le calcul de B (sans macros brutes)');
+select lives_ok($$ insert into public.plats_proposes (client_id, moment, nom, grammes, kcal) values ('00000000-0000-0000-0000-00000000000b', 'diner', 'Soupe', 300, 150) $$, 'un plat proposé sans jour');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');

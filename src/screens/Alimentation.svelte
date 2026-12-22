@@ -1,8 +1,9 @@
 <script lang="ts">
   import { me } from '../data/profiles';
   import { listRepas, deleteRepas, updateRepas, addRepas } from '../data/nutrition';
-  import { platsDuJour, type Plat } from '../data/plats';
-  import { chargerObjectifs, planDe } from '../lib/objectifsJour';
+  import { platsProposes, type Plat } from '../data/plats';
+  import { chargerObjectifs } from '../lib/objectifsJour';
+  import type { PlanRepas } from '../domain/nutrition';
   import { MOMENTS, totaux, cibleRepas, type Objectifs } from '../domain/nutrition';
   import { isoDay } from '../domain/week';
   import { parseNum } from '../lib/num';
@@ -25,25 +26,26 @@
 
   $effect(() => {
     const p = $me;
-    chargerObjectifs(p).then((o) => { obj = o.obj; pret = true; }).catch(() => (pret = true));
+    chargerObjectifs(p).then((o) => { obj = o.obj; planRepas = o.plan; pret = true; }).catch(() => (pret = true));
   });
   $effect(() => {
     const j = jour;
     listRepas(j).then((e) => (entrees = e)).catch((e) => (erreur = frMessage(e)));
-    platsDuJour(j).then((p) => { if (jour === j) plats = p; }).catch(() => undefined);
   });
   // Plats proposés par mon coach, cachés une fois notés dans le journal.
   let plats = $state<Plat[]>([]);
+  $effect(() => { platsProposes().then((p) => (plats = p)).catch(() => undefined); });
   const note = (p: Plat) => entrees.some((e) => e.moment === p.moment && e.nom === p.nom);
   async function prendre(p: Plat) {
     try {
-      const e = await addRepas({ jour: p.jour, moment: p.moment, aliment_id: p.aliment_id, nom: p.nom, grammes: p.grammes, kcal: p.kcal, proteines: p.proteines, glucides: p.glucides, lipides: p.lipides });
+      const e = await addRepas({ jour, moment: p.moment, aliment_id: p.aliment_id, nom: p.nom, grammes: p.grammes, kcal: p.kcal, proteines: p.proteines, glucides: p.glucides, lipides: p.lipides });
       entrees = [...entrees, e];
     } catch (x) { erreur = frMessage(x); }
   }
 
   let t = $derived(totaux(entrees));
-  let plan = $derived(obj ? planDe($me) : []);
+  let planRepas = $state<PlanRepas>([]);
+  let plan = $derived(obj ? planRepas : []);
   let parMoment = $derived(MOMENTS.map((m) => {
     const pct = plan.find((r) => r.moment === m.cle)?.pct ?? null;
     const lignes = entrees.filter((e) => e.moment === m.cle);

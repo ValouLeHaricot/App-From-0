@@ -2,12 +2,13 @@
   import { me, saveProfile } from '../data/profiles';
   import { listWeighings } from '../data/body';
   import { OBJECTIFS, MOMENTS, objectifs, profilDepuis, type Macros, type ObjectifNutrition, type PlanRepas } from '../domain/nutrition';
-  import { ajustDe, planDe, chargerSeances } from '../lib/objectifsJour';
+  import { ajustDe, ajustCoach, planDe, chargerSeances, nombreSigne as nombre, signe } from '../lib/objectifsJour';
   import { parseNum, fmtNum } from '../lib/num';
   import { retour } from '../lib/nav';
   import { ent } from '../lib/fmt';
   import { frMessage } from '../lib/errors';
   import DateField from '../components/DateField.svelte';
+  import CalculNutrition from '../components/CalculNutrition.svelte';
   import { getObjectifCoach, retirerObjectifCoach, type ObjectifCoach } from '../data/coaching';
 
   let duCoach = $state<ObjectifCoach | null>(null);
@@ -16,11 +17,6 @@
     if (!confirm('Revenir à ton propre calcul ? Ton coach pourra fixer de nouveau tes macros.')) return;
     try { await retirerObjectifCoach(); duCoach = null; } catch (e) { erreur = frMessage(e); }
   }
-
-  const CHAMPS = [
-    { k: 'kcal', nom: 'Kcal', label: 'Ajustement kcal', u: '' }, { k: 'proteines', nom: 'Protéines', label: 'Ajustement protéines (g)', u: ' g' },
-    { k: 'glucides', nom: 'Glucides', label: 'Ajustement glucides (g)', u: ' g' }, { k: 'lipides', nom: 'Lipides', label: 'Ajustement lipides (g)', u: ' g' },
-  ] as const;
 
   let objectif = $state<ObjectifNutrition>('maintenir');
   let naissance = $state('');
@@ -35,7 +31,6 @@
   let erreur = $state('');
   let ok = $state(false);
 
-  const signe = (n: number) => (n ? (n > 0 ? `+${n}` : String(n)) : '');
 
   $effect(() => {
     if (charge || !$me) return;
@@ -53,14 +48,18 @@
     });
   });
 
-  const nombre = (v: string) => { const n = parseNum(v.replace('+', '')); return n == null ? 0 : Math.round(n); };
   let deltas = $derived({ kcal: nombre(ajust.kcal), proteines: nombre(ajust.proteines), glucides: nombre(ajust.glucides), lipides: nombre(ajust.lipides) });
   let profil = $derived($me ? profilDepuis({ sexe: $me.sexe, date_naissance: naissance || null, taille_cm: parseNum(taille), objectif_nutrition: objectif }, poids, seances) : null);
-  let calc = $derived(profil ? objectifs(profil) : null);
-  let fin = $derived(profil ? objectifs(profil, deltas) : null);
   let plan = $derived<PlanRepas>(MOMENTS.map((m) => ({ moment: m.cle, pct: nombre(parts[m.cle] ?? '') })).filter((r) => r.pct > 0));
   let total = $derived(plan.reduce((s, r) => s + r.pct, 0));
   let poidsVise = $derived(objectif !== 'maintenir');
+  // Réglé par le coach : les valeurs brutes (ancien réglage) ou son calcul (objectif, ajustements) sur mon profil.
+  let valeursCoach = $derived.by(() => {
+    if (!duCoach) return null;
+    if (duCoach.kcal != null) return { kcal: duCoach.kcal, proteines: duCoach.proteines ?? 0, glucides: duCoach.glucides ?? 0, lipides: duCoach.lipides ?? 0 };
+    const pc = profil && duCoach.objectif_nutrition ? { ...profil, objectif: duCoach.objectif_nutrition } : profil;
+    return pc ? objectifs(pc, ajustCoach(duCoach)) : null;
+  });
 
   async function enregistrer() {
     erreur = ''; ok = false;
@@ -84,12 +83,12 @@
 <div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Objectif</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
-{#if duCoach}
+{#if duCoach && valeursCoach}
   <section class="card coach" aria-label="Fixé par ton coach">
     <strong>Fixé par ton coach</strong>
     <div class="valeurs">
       {#each [['kcal', 'kcal', ''], ['proteines', 'Protéines', ' g'], ['glucides', 'Glucides', ' g'], ['lipides', 'Lipides', ' g']] as const as [k, nom, u] (k)}
-        <span><b data-testid={`coach-${k}`}>{ent(duCoach[k])}{u}</b><i>{nom}</i></span>
+        <span><b data-testid={`coach-${k}`}>{ent(valeursCoach[k])}{u}</b><i>{nom}</i></span>
       {/each}
     </div>
     <button class="ghost block" onclick={reprendre}>Reprendre la main</button>
@@ -114,45 +113,18 @@
   </div>
 </section>
 
-{#if calc && fin && charge}
-  <h2>Calcul</h2>
-  <section class="card" aria-label="Calcul">
-    <div class="valeurs">
-      {#each CHAMPS as c (c.k)}<span><b data-testid={`calc-${c.k}`}>{ent(calc[c.k])}{c.u}</b><i>{c.nom}</i></span>{/each}
-    </div>
-    <p class="muted small">{poids != null ? `${fmtNum(poids)} kg` : '70 kg (pas de pesée)'} · {seances} séance{seances > 1 ? 's' : ''} prévue{seances > 1 ? 's' : ''} cette semaine</p>
-  </section>
-
-  <h2>Mes ajustements</h2>
-  <section class="card grid2">
-    {#each CHAMPS as c (c.k)}
-      <label class="champ"><span class="muted small">{c.nom}{c.u ? ' (g)' : ''}</span>
-        <input inputmode="text" aria-label={c.label} placeholder="+0" bind:value={ajust[c.k]} oninput={() => (ok = false)} /></label>
-    {/each}
-  </section>
-
-  <h2>Mon objectif</h2>
-  <section class="card final" aria-label="Mon objectif">
-    <div class="valeurs">
-      {#each CHAMPS as c (c.k)}<span><b data-testid={`fin-${c.k}`}>{ent(fin[c.k])}{c.u}</b><i>{c.nom}</i></span>{/each}
-    </div>
-    <p class="muted small">P {ent(fin.proteines * 4)} · G {ent(fin.glucides * 4)} · L {ent(fin.lipides * 9)} kcal</p>
-  </section>
+{#if charge && !duCoach}
+  <CalculNutrition {profil} {poids} {seances} bind:ajust bind:parts onchange={() => (ok = false)} />
 {/if}
-
-<h2>Repas</h2>
-<section class="card">
-  {#each MOMENTS as m (m.cle)}
-    <label class="row between repas"><span>{m.nom}</span>
-      <span class="pct"><input inputmode="numeric" aria-label={`${m.nom} (%)`} placeholder="—" bind:value={parts[m.cle]} oninput={() => (ok = false)} /> %</span></label>
-  {/each}
-  {#if plan.length}<p class={{ small: true, muted: total === 100, error: total !== 100 }}>Total {total} %</p>{/if}
-</section>
 
 <button class="block" onclick={enregistrer}>Enregistrer</button>
 {#if ok}<p class="center small">Enregistré ✓</p>{/if}
 
 <style>
+  .valeurs { display: flex; justify-content: space-between; gap: 8px; }
+  .valeurs span { display: flex; flex-direction: column; }
+  .valeurs b { font-size: 19px; }
+  .valeurs i { font-style: normal; font-size: 12px; color: var(--muted); }
   .coach { border: 1px solid var(--accent); }
   .coach strong { display: block; color: var(--accent); margin-bottom: 10px; }
   .coach button { margin-top: 12px; }
@@ -160,13 +132,4 @@
   .chip { flex: 1; }
   .profil { margin-top: 12px; }
   .champ { display: flex; flex-direction: column; gap: 2px; }
-  .valeurs { display: flex; justify-content: space-between; gap: 8px; }
-  .valeurs span { display: flex; flex-direction: column; }
-  .valeurs b { font-size: 19px; }
-  .valeurs i { font-style: normal; font-size: 12px; color: var(--muted); }
-  .final { box-shadow: inset 0 0 0 1.5px var(--accent); }
-  .final b { color: var(--accent); }
-  .repas { padding: 6px 0; gap: 10px; }
-  .pct { display: flex; align-items: center; gap: 6px; }
-  .pct input { width: 72px; text-align: right; }
 </style>
