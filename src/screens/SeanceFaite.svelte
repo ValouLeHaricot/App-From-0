@@ -10,6 +10,7 @@
   import { sessionExtras, uploadMediaNow, deleteMediaNow, saveNoteNow, setMediasShared, type MediaRow } from '../data/medias';
   import { memberPoints, listMessages, addMessage, deleteMessage, type Message } from '../data/social';
   import Avatar from '../components/Avatar.svelte';
+  import CoachBadge from '../components/CoachBadge.svelte';
   import ExoImage from '../components/ExoImage.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import type { DoneSession, ExerciseType } from '../lib/types';
@@ -113,7 +114,7 @@
   <section class="card hero">
     <a class="row profil" href={`#/membre/${data.auteur.id}`}>
       <Avatar prenom={data.auteur.prenom} photo={data.auteur.photo_url} />
-      <span class="qui"><span class="row" style="gap:6px"><strong>{mienne ? 'Moi' : data.auteur.prenom}</strong><GradeBadge pts={points} /></span>
+      <span class="qui"><span class="row" style="gap:6px"><strong>{mienne ? 'Moi' : data.auteur.prenom}</strong><GradeBadge pts={points} /><CoachBadge on={data.auteur.coach_certifie} /></span>
         <span class="muted small date">{quand(data.session.debut)}</span></span>
     </a>
     <h2 class="titre">{data.session.nom}</h2>

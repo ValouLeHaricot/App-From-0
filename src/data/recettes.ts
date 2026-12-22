@@ -2,6 +2,7 @@ import { supabase, must, myId } from '../lib/supabase';
 import { compresser } from '../lib/media';
 import type { Ingredient, Recette } from '../lib/types';
 import type { Author } from './social';
+import { PUBLIC_PROFIL } from '../lib/profilPublic';
 
 const SEL = 'id, user_id, nom, photo_url, portions, temps_min, etapes, partagee, cree_le, recette_ingredients(aliment_id, nom, grammes, kcal, proteines, glucides, lipides, ordre)';
 type Ligne = Omit<Recette, 'ingredients'> & { recette_ingredients?: (Ingredient & { ordre: number })[] };
@@ -30,7 +31,7 @@ export async function listLivre(): Promise<Recette[]> {
 export async function getRecette(id: string): Promise<{ recette: Recette; auteur: Author; dansLivre: boolean }> {
   const r = depuisLigne(must(await supabase.from('recettes').select(SEL).eq('id', id).single()) as unknown as Ligne);
   const [a, livre] = await Promise.all([
-    supabase.from('profils').select('id, prenom, photo_url').eq('id', r.user_id).maybeSingle().then((x) => must(x) as Author | null),
+    supabase.from('profils').select(PUBLIC_PROFIL).eq('id', r.user_id).maybeSingle().then((x) => must(x) as Author | null),
     supabase.from('recettes_livre').select('recette_id').eq('recette_id', id).maybeSingle().then((x) => !!must(x)),
   ]);
   return { recette: r, auteur: a ?? { id: r.user_id, prenom: '?', photo_url: null }, dansLivre: livre };
@@ -89,7 +90,7 @@ export async function feedRecettes(avant?: string, limite = 20): Promise<{ recet
   if (avant) q = q.lt('cree_le', avant);
   const rows = (must(await q) as unknown as Ligne[]).map(depuisLigne);
   const ids = [...new Set(rows.map((r) => r.user_id))];
-  const auteurs = ids.length ? must(await supabase.from('profils').select('id, prenom, photo_url').in('id', ids)) as Author[] : [];
+  const auteurs = ids.length ? must(await supabase.from('profils').select(PUBLIC_PROFIL).in('id', ids)) as Author[] : [];
   const parId = new Map(auteurs.map((a) => [a.id, a]));
   return rows.map((recette) => ({ recette, auteur: parId.get(recette.user_id) ?? { id: recette.user_id, prenom: '?', photo_url: null } }));
 }

@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(98);
+select plan(100);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -138,6 +138,8 @@ select lives_ok($$ delete from public.commentaires where seance_id = '30000000-0
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select points from public.points_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 70, 'points de B : 2 séances × 25 + 2 records × 10');
 select is((select nb from public.nb_seances_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 2, 'A voit le nombre de séances de B');
+select is((select coach_certifie from public.profils where id = '00000000-0000-0000-0000-00000000000b'), false, 'A voit si B est coach certifié');
+select throws_ok($$ update public.profils set coach_certifie = true where id = '00000000-0000-0000-0000-00000000000a' $$, '42501', null, 'A ne peut pas se certifier lui-même');
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');
 

@@ -56,6 +56,11 @@ it('Hyrox : la durée seule, sans poids soulevé', () => {
   expect(screen.queryByText('Soulevés')).toBeNull();
 });
 
+it('badge Coach certifié à côté du grade', () => {
+  render(FeedCard, { item: { ...item, auteur: { ...item.auteur, coach_certifie: true } }, moi: false, suivi: true });
+  expect(screen.getByText('Coach certifié')).toBeInTheDocument();
+});
+
 it('autre activité au nom libre : durée seule, pas de nombre d’exercices', () => {
   render(FeedCard, { item: act('Yoga', { duree_s: 3600 }), moi: false, suivi: true });
   expect(screen.getByText('Durée')).toBeInTheDocument();

@@ -11,6 +11,7 @@
   import { frMessage } from '../lib/errors';
   import { ZONES, type DoneSession, type Measurement, type Period, type Weighing } from '../lib/types';
   import Avatar from '../components/Avatar.svelte';
+  import CoachBadge from '../components/CoachBadge.svelte';
   import MonthCalendar from '../components/MonthCalendar.svelte';
   import LineChart from '../components/LineChart.svelte';
   import GradeCard from '../components/GradeCard.svelte';
@@ -73,7 +74,7 @@
 </script>
 
 <div class="row between">
-  <span class="row"><Avatar prenom={$me?.prenom} photo={$me?.photo_url} big /><h1 style="margin:0">{$me?.prenom}</h1></span>
+  <span class="row"><Avatar prenom={$me?.prenom} photo={$me?.photo_url} big /><span class="nom"><h1 style="margin:0">{$me?.prenom}</h1><CoachBadge on={$me?.coach_certifie} /></span></span>
   <a class="btn ghost reglages" href="#/reglages" aria-label="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.6 9.5 L21.2 10.1 L21.2 13.9 L18.6 14.5 L18.4 14.9 L19.8 17.2 L17.2 19.8 L14.9 18.4 L14.5 18.6 L13.9 21.2 L10.1 21.2 L9.5 18.6 L9.1 18.4 L6.8 19.8 L4.2 17.2 L5.6 14.9 L5.4 14.5 L2.8 13.9 L2.8 10.1 L5.4 9.5 L5.6 9.1 L4.2 6.8 L6.8 4.2 L9.1 5.6 L9.5 5.4 L10.1 2.8 L13.9 2.8 L14.5 5.4 L14.9 5.6 L17.2 4.2 L19.8 6.8 L18.4 9.1Z"/><circle cx="12" cy="12" r="3"/></svg></a>
 </div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
@@ -122,6 +123,7 @@
 
 <style>
   .reglages { color: var(--text); }
+  .nom { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .ico { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .tuile { display: flex; flex-direction: column; gap: 2px; color: var(--text); text-decoration: none; margin: 0 0 12px; }
   .ligne { display: flex; justify-content: space-between; align-items: center; color: var(--text); text-decoration: none; }

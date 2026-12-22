@@ -41,6 +41,10 @@
   import Aliments from './screens/Aliments.svelte';
   import Recette from './screens/Recette.svelte';
   import EditionRecette from './screens/EditionRecette.svelte';
+  import CoachAccueil from './screens/CoachAccueil.svelte';
+  import Bientot from './screens/Bientot.svelte';
+  import EspaceSwitch from './components/EspaceSwitch.svelte';
+  import { espaceDe, autre, NOM_ESPACE } from './lib/espace';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
   let erreur = $state('');
@@ -70,6 +74,10 @@
   });
 
   const SANS_MENU = ['seance-en-cours', 'exo-en-cours', 'fin-seance'];
+  let feuille = $state<HTMLElement | null>(null);
+  let glisse = $state(false);
+  let coach = $derived(!!$me?.est_coach);
+  let espace = $derived(coach ? espaceDe($route.name) : 'perso');
 </script>
 
 {#if !configured}
@@ -85,7 +93,17 @@
 {:else if !$me || !$me.prenom}
   <ProfilInitial />
 {:else}
-  {#if $route.name === 'alimentation'}
+  {#if glisse}<div class="dessous" aria-hidden="true"><span class="logo">FF0</span><strong>{NOM_ESPACE[autre(espace)]}</strong></div>{/if}
+  <div class="feuille" bind:this={feuille}><div class="ecran">
+  {#if espace === 'coach' && $route.name === 'coach-accueil'}
+    <CoachAccueil />
+  {:else if espace === 'coach' && $route.name === 'coach-clients'}
+    <Bientot titre="Clients" />
+  {:else if espace === 'coach' && $route.name === 'coach-agenda'}
+    <Bientot titre="Agenda" />
+  {:else if espace === 'coach' && $route.name === 'coach-nutrition'}
+    <Bientot titre="Nutrition" />
+  {:else if $route.name === 'alimentation'}
     {#key $route.params.jour}<Alimentation jour={$route.params.jour ?? ''} />{/key}
   {:else if $route.name === 'aliments'}
     <Aliments />
@@ -148,5 +166,23 @@
   {:else}
     <Accueil />
   {/if}
-  {#if !SANS_MENU.includes($route.name)}<BottomNav current={$route.name} />{/if}
+  {#if !SANS_MENU.includes($route.name)}
+    <BottomNav current={espace === 'coach' ? $route.name : $route.name.startsWith('coach') ? 'accueil' : $route.name} haut={coach} />
+    {#if coach}<EspaceSwitch {espace} {feuille} ondrag={(v) => (glisse = v)} />{/if}
+  {/if}
+  </div></div>
 {/if}
+
+<style>
+  /* Pendant le glissé, la page devient une feuille opaque à la taille de l'écran, qui monte et laisse voir l'autre espace. */
+  :global(.feuille.glisse) { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--bg);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5); border-radius: 0 0 28px 28px; }
+  :global(.feuille.glisse > .ecran) { max-width: 520px; margin-left: auto; margin-right: auto;
+    padding: calc(env(safe-area-inset-top) + 26px) 16px 0; }
+  :global(#app:has(.poignee)) { padding-bottom: calc(env(safe-area-inset-bottom) + 150px); }
+  .dessous { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: var(--fond); }
+  .dessous .logo { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 64px;
+    background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .dessous strong { font-family: 'Barlow Condensed', sans-serif; font-size: 30px; text-transform: uppercase; letter-spacing: .04em; }
+</style>

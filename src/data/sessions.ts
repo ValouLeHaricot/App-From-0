@@ -1,3 +1,4 @@
+import { PUBLIC_PROFIL } from '../lib/profilPublic';
 import { supabase, must, myId } from '../lib/supabase';
 import { enqueue, flush } from '../offline/queue';
 import type { DoneSession, DoneSet, Profile } from '../lib/types';
@@ -39,10 +40,10 @@ export async function listMySessions(): Promise<DoneSession[]> {
   return rows.map(fromRow);
 }
 
-export async function getSession(id: string): Promise<{ session: DoneSession; auteur: Pick<Profile, 'id' | 'prenom' | 'photo_url'>; exercices: Record<string, { nom: string; type: string; image_url: string | null }> }> {
+export async function getSession(id: string): Promise<{ session: DoneSession; auteur: Pick<Profile, 'id' | 'prenom' | 'photo_url' | 'coach_certifie'>; exercices: Record<string, { nom: string; type: string; image_url: string | null }> }> {
   const r = must(await supabase.from('seances_faites').select(SEL.replace('records_battus,', 'records_battus, medias_partages,')).eq('id', id).single()) as unknown as Row;
   const session = fromRow(r);
-  const auteur = must(await supabase.from('profils').select('id, prenom, photo_url').eq('id', r.user_id).single()) as Pick<Profile, 'id' | 'prenom' | 'photo_url'>;
+  const auteur = must(await supabase.from('profils').select(PUBLIC_PROFIL).eq('id', r.user_id).single()) as Pick<Profile, 'id' | 'prenom' | 'photo_url' | 'coach_certifie'>;
   const ids = [...new Set(session.series.map((s) => s.exercice_id))];
   const ex = ids.length ? must(await supabase.from('exercices').select('id, nom, type, image_url').in('id', ids)) as { id: string; nom: string; type: string; image_url: string | null }[] : [];
   return { session, auteur, exercices: Object.fromEntries(ex.map((e) => [e.id, e])) };

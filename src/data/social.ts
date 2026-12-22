@@ -1,9 +1,10 @@
 import { supabase, must, myId } from '../lib/supabase';
 import { fromRow } from './sessions';
+import { PUBLIC_PROFIL } from '../lib/profilPublic';
 import type { DoneSession, Profile } from '../lib/types';
 import { volumeKg } from '../domain/format';
 
-export type Author = Pick<Profile, 'id' | 'prenom' | 'photo_url'> & { points?: number | null };
+export type Author = Pick<Profile, 'id' | 'prenom' | 'photo_url'> & { points?: number | null; coach_certifie?: boolean };
 export interface FeedMedia { id: string; type: 'image' | 'video'; url: string }
 export interface FeedItem {
   session: DoneSession; auteur: Author; nbExos: number; dureeS: number; recordsBattus: number;
@@ -57,7 +58,7 @@ export async function feed(before?: string, auteur?: string, limite = PAGE): Pro
   const ids = [...new Set(rows.map((r) => r.user_id))];
   const sids = rows.map((r) => r.id);
   const [auteurs, points, medias, messages] = await Promise.all([
-    ids.length ? supabase.from('profils').select('id, prenom, photo_url').in('id', ids).then((x) => must(x) as Author[]) : Promise.resolve([] as Author[]),
+    ids.length ? supabase.from('profils').select(PUBLIC_PROFIL).in('id', ids).then((x) => must(x) as Author[]) : Promise.resolve([] as Author[]),
     memberPoints(ids).catch(() => new Map<string, number>()),
     feedMedias(sids).catch(() => new Map<string, FeedMedia[]>()),
     messageCounts(sids).catch(() => new Map<string, number>()),
@@ -87,7 +88,7 @@ export async function nbSeances(id: string): Promise<number | null> {
 }
 
 export async function getMembre(id: string): Promise<Author | null> {
-  const r = must(await supabase.from('profils').select('id, prenom, photo_url').eq('id', id).limit(1)) as Author[];
+  const r = must(await supabase.from('profils').select(PUBLIC_PROFIL).eq('id', id).limit(1)) as Author[];
   return r[0] ?? null;
 }
 
@@ -113,7 +114,7 @@ export async function unfollow(id: string): Promise<void> {
 
 export async function listMembers(q = ''): Promise<Author[]> {
   const uid = await myId();
-  let req = supabase.from('profils').select('id, prenom, photo_url').neq('id', uid).neq('prenom', '').order('prenom').limit(100);
+  let req = supabase.from('profils').select(PUBLIC_PROFIL).neq('id', uid).neq('prenom', '').order('prenom').limit(100);
   const t = q.trim().replace(/[%,()]/g, ' ');
   if (t) req = req.ilike('prenom', `%${t}%`);
   return must(await req) as Author[];
@@ -124,7 +125,7 @@ export interface Message { id: string; seance_id: string; texte: string; cree_le
 async function auteursDe(ids: string[]): Promise<Map<string, Author>> {
   const u = [...new Set(ids)];
   if (!u.length) return new Map();
-  const rows = must(await supabase.from('profils').select('id, prenom, photo_url').in('id', u)) as Author[];
+  const rows = must(await supabase.from('profils').select(PUBLIC_PROFIL).in('id', u)) as Author[];
   return new Map(rows.map((a) => [a.id, a]));
 }
 

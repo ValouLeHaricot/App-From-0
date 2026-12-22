@@ -14,6 +14,7 @@ function cleanProfile(p: Record<string, unknown>): Profile {
     sexe: (p.sexe as Profile['sexe']) ?? 'autre',
     est_coach: !!p.est_coach,
     coach_demande: !!p.coach_demande,
+    coach_certifie: !!p.coach_certifie,
     theme: normalizeTheme(p.theme as string | null),
     photo_url: (p.photo_url as string) ?? null,
     poids_depart: p.poids_depart == null ? null : Number(p.poids_depart),
@@ -78,7 +79,7 @@ export async function getMyProfile(): Promise<Profile | null> {
 
 export async function saveProfile(patch: Partial<Profile>): Promise<Profile> {
   const id = await myId();
-  const { id: _ignore, est_coach: _coach, ...rest } = patch;
+  const { id: _ignore, est_coach: _coach, coach_certifie: _certif, ...rest } = patch;
   must(await supabase.from('profils').update(rest).eq('id', id));
   const p = await getMyProfile();
   if (!p) throw new Error('Profil introuvable');
