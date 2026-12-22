@@ -1,5 +1,11 @@
 <script lang="ts">
-  let { current }: { current: string } = $props();
+  import { glisseEspace, allerVersAutre } from '../lib/glisseEspace';
+  import { autre, NOM_ESPACE, type Espace } from '../lib/espace';
+
+  // espace : seulement pour un coach. Tout le menu devient alors la poignée qui fait passer à l'autre espace.
+  let { current, espace = null, feuille = null, ondrag }: {
+    current: string; espace?: Espace | null; feuille?: HTMLElement | null; ondrag?: (actif: boolean) => void;
+  } = $props();
   // Icônes dessinées en SVG (traits), pour un rendu identique sur iPhone, Android et ordinateur.
   const ICONS: Record<string, string> = {
     accueil: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',
@@ -37,19 +43,39 @@
   let liste = $derived(current.startsWith('coach') ? coachTabs : tabs);
 </script>
 
-<nav class="glass" aria-label="Menu principal">
+{#snippet onglets()}
   {#each liste as t (t.name)}
     <a href={t.href} class={{ on: active === t.name, main: 'main' in t && t.main }} aria-current={active === t.name ? 'page' : undefined}>
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{@html ICONS[t.name]}</svg>
       <span class="lb">{t.label}</span>
     </a>
   {/each}
-</nav>
+{/snippet}
+
+{#if espace}
+  <nav class="glass poignee" aria-label="Menu principal" {@attach glisseEspace(() => ({ espace: espace!, feuille, ondrag }))}>
+    <div class="liens">{@render onglets()}</div>
+    <button class="bascule" aria-label={`Glisser vers le haut : ${NOM_ESPACE[autre(espace)].toLowerCase()}`} onclick={() => allerVersAutre(espace)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>{NOM_ESPACE[autre(espace)]}
+    </button>
+  </nav>
+{:else}
+  <nav class="glass" aria-label="Menu principal"><div class="liens">{@render onglets()}</div></nav>
+{/if}
 
 <style>
   /* Bulle flottante semi-transparente, floutée derrière (effet « verre »). */
   nav { position: fixed; left: 12px; right: 12px; bottom: max(6px, calc(env(safe-area-inset-bottom) - 14px)); max-width: 496px; margin: 0 auto;
-    display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 10; border-radius: 28px; }
+    padding: 8px 6px; z-index: 10; border-radius: 28px; }
+  .liens { display: flex; justify-content: space-around; align-items: center; }
+  /* Menu-poignée (coach) : plus haut, le nom de l'autre espace collé en bas ; on le tire vers le haut. */
+  nav.poignee { padding-bottom: 4px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .bascule { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 2px; padding: 6px 0 4px;
+    background: none; color: var(--text); opacity: .85; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; border-radius: 16px; }
+  .bascule svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+    animation: monte 1.6s ease-in-out infinite; }
+  @keyframes monte { 50% { transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .bascule svg { animation: none; } }
   a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: var(--text); opacity: .78;
     font-size: 10.5px; padding: 4px 0; border-radius: 18px; }
   a.on { color: var(--accent); opacity: 1; font-weight: 600; }
