@@ -25,6 +25,9 @@ function cleanProfile(p: Record<string, unknown>): Profile {
     proteines_obj: p.proteines_obj == null ? null : Number(p.proteines_obj),
     glucides_obj: p.glucides_obj == null ? null : Number(p.glucides_obj),
     lipides_obj: p.lipides_obj == null ? null : Number(p.lipides_obj),
+    ajust_kcal: Number(p.ajust_kcal ?? 0), ajust_proteines: Number(p.ajust_proteines ?? 0),
+    ajust_glucides: Number(p.ajust_glucides ?? 0), ajust_lipides: Number(p.ajust_lipides ?? 0),
+    repas_plan: Array.isArray(p.repas_plan) ? (p.repas_plan as { moment: string; pct: number }[]) : [],
   };
 }
 

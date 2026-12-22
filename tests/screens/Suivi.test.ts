@@ -10,7 +10,7 @@ vi.mock('../../src/data/body', () => ({
   listPeriods: vi.fn(async () => [{ id: 'r1', debut: '2026-12-03', fin: '2026-12-07' }]),
 }));
 vi.mock('../../src/data/exercises', () => ({ exerciseMuscles: vi.fn(async () => new Map([['e1', ['Pectoraux']]])) }));
-vi.mock('../../src/offline/cache', () => ({ loadProgram: vi.fn(async () => Array(7).fill(null)) }));
+vi.mock('../../src/offline/cache', () => ({ loadProgramDates: vi.fn(async () => new Map()), loadProgram: vi.fn(async () => Array(7).fill(null)) }));
 vi.mock('../../src/data/templates', () => ({ listTemplates: vi.fn(async () => []) }));
 vi.mock('../../src/data/sessions', () => ({
   listMySessions: vi.fn(async () => [{ id: 's1', nom: 'Pecs', debut: new Date(2026, 11, 12, 10).toISOString(), fin: new Date(2026, 11, 12, 11).toISOString(), series: [{ exercice_id: 'e1', numero: 1, reps: 10, poids: 50, duree_s: null, distance_m: null, note: null }], partagee: false, user_id: 'u1', template_id: null }]),

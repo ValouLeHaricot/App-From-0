@@ -1,8 +1,8 @@
 <script lang="ts">
   import { me } from '../data/profiles';
   import { listRepas, deleteRepas, updateRepas } from '../data/nutrition';
-  import { chargerObjectifs } from '../lib/objectifsJour';
-  import { MOMENTS, totaux, type Objectifs } from '../domain/nutrition';
+  import { chargerObjectifs, planDe } from '../lib/objectifsJour';
+  import { MOMENTS, totaux, cibleRepas, type Objectifs } from '../domain/nutrition';
   import { isoDay } from '../domain/week';
   import { parseNum } from '../lib/num';
   import { ent } from '../lib/fmt';
@@ -32,7 +32,12 @@
   });
 
   let t = $derived(totaux(entrees));
-  let parMoment = $derived(MOMENTS.map((m) => ({ ...m, lignes: entrees.filter((e) => e.moment === m.cle) })).filter((m) => m.lignes.length));
+  let plan = $derived(obj ? planDe($me) : []);
+  let parMoment = $derived(MOMENTS.map((m) => {
+    const pct = plan.find((r) => r.moment === m.cle)?.pct ?? null;
+    const lignes = entrees.filter((e) => e.moment === m.cle);
+    return { ...m, lignes, mange: Math.round(totaux(lignes).kcal), cible: pct != null && obj ? cibleRepas(obj, pct).kcal : null };
+  }).filter((m) => m.lignes.length || m.cible != null));
   const aujourdhui = isoDay(new Date());
   const decaler = (n: number) => { const d = new Date(jour + 'T12:00:00'); d.setDate(d.getDate() + n); jour = isoDay(d); ouverte = null; };
   const titreJour = (j: string) => j === aujourdhui ? "Aujourd'hui"
@@ -86,9 +91,14 @@
 {#each parMoment as m (m.cle)}
   <section class="card repas">
     <div class="row between">
-      <h2>{m.nom}{#if m.lignes.length}<span class="muted small kcal"> · {ent(totaux(m.lignes).kcal)} kcal</span>{/if}</h2>
+      <h2>{m.nom}{#if m.cible != null}<span class="muted small kcal"> · {ent(totaux(m.lignes).kcal)} / {ent(m.cible)} kcal</span>{:else if m.lignes.length}<span class="muted small kcal"> · {ent(totaux(m.lignes).kcal)} kcal</span>{/if}</h2>
       <a class="plus" href={`#/alimentation/ajout/${m.cle}/${jour}`} aria-label={`Ajouter à ${m.nom}`}>＋</a>
     </div>
+    {#if m.cible != null}
+      <div class={{ jauge: true, trop: m.mange > m.cible }} role="progressbar" aria-label={m.nom} aria-valuemin="0" aria-valuemax={m.cible} aria-valuenow={m.mange}>
+        <span style={`width:${Math.min(100, m.cible ? (m.mange / m.cible) * 100 : 0)}%`}></span>
+      </div>
+    {/if}
     {#each m.lignes as e (e.id)}
       <button class="ligne" onclick={() => ouvrir(e)}>
         <span class="nom">{e.nom}</span><span class="muted small">{ent(e.grammes)} g · {ent(e.kcal)} kcal</span>
@@ -105,10 +115,13 @@
   </section>
 {/each}
 
-<a class="btn block ajout" href={`#/alimentation/ajout/auto/${jour}`}>Ajouter un repas</a>
+{#if !plan.length}<a class="btn block ajout" href={`#/alimentation/ajout/auto/${jour}`}>Ajouter un repas</a>{/if}
 
 <style>
   .ajout { margin-top: 4px; }
+  .jauge { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 10px; }
+  .jauge span { display: block; height: 100%; border-radius: inherit; background: var(--accent-grad); transition: width .3s; }
+  .jauge.trop span { background: var(--danger, #e5484d); }
   .jours { margin: 4px 0 10px; }
   .titre-jour::first-letter { text-transform: uppercase; }
   .bilan { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; }

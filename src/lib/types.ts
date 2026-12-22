@@ -6,6 +6,8 @@ export interface Profile {
   photo_url: string | null; poids_depart: number | null; poids_objectif: number | null;
   date_naissance?: string | null; taille_cm?: number | null; objectif_nutrition?: 'perdre' | 'maintenir' | 'prendre';
   kcal_obj?: number | null; proteines_obj?: number | null; glucides_obj?: number | null; lipides_obj?: number | null;
+  ajust_kcal?: number; ajust_proteines?: number; ajust_glucides?: number; ajust_lipides?: number;
+  repas_plan?: { moment: string; pct: number }[];
 }
 /** Aliment de la bibliothèque, valeurs pour 100 g. */
 export interface Aliment {
@@ -16,7 +18,7 @@ export interface Aliment {
 export interface MonAliment extends Aliment { favori: boolean; }
 /** Une ligne du journal : un aliment mangé à un repas (valeurs déjà calculées pour la quantité). */
 export interface EntreeRepas {
-  id: string; jour: string; moment: 'petit_dejeuner' | 'dejeuner' | 'collation' | 'diner';
+  id: string; jour: string; moment: 'petit_dejeuner' | 'collation_matin' | 'dejeuner' | 'collation' | 'diner';
   aliment_id: string | null; nom: string; grammes: number; kcal: number; proteines: number; glucides: number; lipides: number;
 }
 export interface Exercise {
