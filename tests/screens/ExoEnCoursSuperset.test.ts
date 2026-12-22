@@ -1,5 +1,5 @@
 import { it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 
 const exo = (id: string, nom: string) => ({ id, nom, description: '', type: 'reps_poids', muscles: [], materiel: null, image_url: null, createur: null });
 const serie = () => ({ reps: 8, reps_max: 12, poids: 20, duree_s: null, distance_m: null });
@@ -27,19 +27,39 @@ import { setRest } from '../../src/offline/active';
 
 beforeEach(() => { faites = []; location.hash = ''; vi.clearAllMocks(); });
 
-it('superset : après une série de Curl, on passe aux triceps sans repos', async () => {
+const bloc = (nom: string) => screen.getByRole('region', { name: nom });
+
+it('superset : tous les exercices sur la même page, celui à faire en avant', async () => {
   render(ExoEnCours, { exoId: 'e1' });
-  expect((await screen.findByText('Superset')).parentElement).toHaveTextContent(/Superset\s*Curl\s*→\s*Triceps poulie/);
-  expect(screen.getAllByText('Visé 8-12 reps')).toHaveLength(2);
-  await fireEvent.click(screen.getByRole('button', { name: 'Valider S1' }));
-  await waitFor(() => expect(location.hash).toBe('#/en-cours/e2'));
+  expect(await screen.findByRole('heading', { name: 'Superset' })).toBeInTheDocument();
+  await waitFor(() => expect(bloc('Curl')).toHaveAttribute('aria-current', 'step'));
+  expect(bloc('Triceps poulie')).not.toHaveAttribute('aria-current');
+  expect(within(bloc('Curl')).getByLabelText('Kg S1').nextElementSibling).toHaveTextContent('kg');
+  expect(screen.getAllByText('Visé 8-12 reps')).toHaveLength(4);
+});
+
+it('superset : après une série de Curl, les triceps passent en avant, sans repos ni changement de page', async () => {
+  render(ExoEnCours, { exoId: 'e1' });
+  await screen.findByRole('heading', { name: 'Superset' });
+  await fireEvent.click(within(bloc('Curl')).getByRole('button', { name: 'Valider S1' }));
+  await waitFor(() => expect(bloc('Triceps poulie')).toHaveAttribute('aria-current', 'step'));
+  expect(bloc('Curl')).not.toHaveAttribute('aria-current');
+  expect(location.hash).toBe('');
   expect(setRest).not.toHaveBeenCalledWith(expect.any(Number));
 });
 
-it('superset : après les triceps (fin du tour), repos puis retour au Curl', async () => {
+it('superset : après les triceps (fin du tour), repos puis le Curl repasse en avant', async () => {
   faites = [{ exercice_id: 'e1', numero: 1, reps: 10, poids: 20, duree_s: null, distance_m: null, note: null }];
   render(ExoEnCours, { exoId: 'e2' });
-  await fireEvent.click(await screen.findByRole('button', { name: 'Valider S1' }));
-  await waitFor(() => expect(location.hash).toBe('#/en-cours/e1'));
+  await waitFor(() => expect(bloc('Triceps poulie')).toHaveAttribute('aria-current', 'step'));
+  await fireEvent.click(within(bloc('Triceps poulie')).getByRole('button', { name: 'Valider S1' }));
+  await waitFor(() => expect(bloc('Curl')).toHaveAttribute('aria-current', 'step'));
   expect(setRest).toHaveBeenCalledWith(expect.any(Number));
+});
+
+it('toucher un champ de l’autre exercice le met en avant', async () => {
+  render(ExoEnCours, { exoId: 'e1' });
+  await screen.findByRole('heading', { name: 'Superset' });
+  await fireEvent.focusIn(within(bloc('Triceps poulie')).getByLabelText('Reps S2'));
+  await waitFor(() => expect(bloc('Triceps poulie')).toHaveAttribute('aria-current', 'step'));
 });

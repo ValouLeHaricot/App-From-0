@@ -8,8 +8,10 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './ui/themes.css';
 import App from './App.svelte';
 import { applyTheme, initialTheme } from './ui/theme';
+import { installerSelectionAuto } from './lib/selectionAuto';
 
 applyTheme(initialTheme());
+installerSelectionAuto();
 
 const app = mount(App, { target: document.getElementById('app')! });
 

@@ -153,3 +153,31 @@ it('terminer : on note si les médias sont partagés, seulement quand il y en a'
   await q.flush();
   expect(net.calls.filter((c) => c.table === 'seances_faites').at(-1)!.payload).toMatchObject({ partagee: true, medias_partages: true });
 });
+
+const exo = (id: string, type: 'reps_poids' | 'duree' = 'reps_poids') => ({ id, nom: id, description: '', type, muscles: [], materiel: null, image_url: null, createur: null });
+
+it('pendant la séance : ajouter un exercice (3 séries vides), pas deux fois le même', async () => {
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  await a.ajouterExo(exo('e2'));
+  const act = await a.ajouterExo(exo('e2'));
+  expect(act.template.exercices.map((e) => e.exercice_id)).toEqual(['e1', 'e2']);
+  expect(act.template.exercices[1]).toMatchObject({ ordre: 1, repos_s: 90, lie: false, series: Array(3).fill({ reps: null, poids: null, duree_s: null, distance_m: null }) });
+});
+
+it('pendant la séance : changer un exercice pas encore commencé garde ses séries prévues (même type)', async () => {
+  const a = await import('../../src/offline/active');
+  await a.startSession({ ...tpl, exercices: [{ ...tpl.exercices[0], exercice: exo('e1') }] });
+  const act = await a.remplacerExo('e1', exo('e9'));
+  expect(act.template.exercices[0]).toMatchObject({ exercice_id: 'e9', repos_s: 90, series: tpl.exercices[0].series });
+  const b = await a.remplacerExo('e9', exo('d1', 'duree'));
+  expect(b.template.exercices[0].series).toHaveLength(2);
+  expect(b.template.exercices[0].series[0]).toEqual({ reps: null, poids: null, duree_s: null, distance_m: null });
+});
+
+it('un exercice déjà commencé ne peut pas être changé', async () => {
+  const a = await import('../../src/offline/active');
+  await a.startSession(tpl);
+  await a.validateSet(s(1, 10));
+  await expect(a.remplacerExo('e1', exo('e9'))).rejects.toThrow(/déjà commencé/);
+});
