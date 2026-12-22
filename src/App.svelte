@@ -45,7 +45,7 @@
   import CoachClients from './screens/CoachClients.svelte';
   import CoachClient from './screens/CoachClient.svelte';
   import CoachAgenda from './screens/CoachAgenda.svelte';
-  import Bientot from './screens/Bientot.svelte';
+  import CoachNutrition from './screens/CoachNutrition.svelte';
   import EspaceSwitch from './components/EspaceSwitch.svelte';
   import { espaceDe, autre, NOM_ESPACE } from './lib/espace';
 
@@ -107,7 +107,7 @@
   {:else if espace === 'coach' && $route.name === 'coach-agenda'}
     <CoachAgenda />
   {:else if espace === 'coach' && $route.name === 'coach-nutrition'}
-    <Bientot titre="Nutrition" />
+    <CoachNutrition />
   {:else if $route.name === 'alimentation'}
     {#key $route.params.jour}<Alimentation jour={$route.params.jour ?? ''} />{/key}
   {:else if $route.name === 'aliments'}

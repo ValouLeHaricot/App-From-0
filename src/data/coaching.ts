@@ -45,3 +45,22 @@ export async function quitterCoach(coach: string): Promise<void> {
 export async function retirerClient(client: string): Promise<void> {
   must(await supabase.from('coachings').delete().eq('coach_id', await myId()).eq('client_id', client));
 }
+
+/** Macros du jour fixées par un coach. */
+export interface ObjectifCoach { kcal: number; proteines: number; glucides: number; lipides: number; coach_id: string; maj_le: string }
+const OBJ = 'kcal, proteines, glucides, lipides, coach_id, maj_le';
+
+/** Les macros fixées par mon coach (ou, pour un coach, celles de son client). null si aucune, ou si la base n'est pas à jour (migration 0030). */
+export async function getObjectifCoach(client?: string): Promise<ObjectifCoach | null> {
+  const r = await supabase.from('objectifs_coach').select(OBJ).eq('client_id', client ?? await myId()).maybeSingle();
+  return r.error ? null : (r.data as ObjectifCoach | null);
+}
+
+export async function setObjectifCoach(client: string, m: { kcal: number; proteines: number; glucides: number; lipides: number }): Promise<void> {
+  must(await supabase.from('objectifs_coach').upsert({ client_id: client, coach_id: await myId(), ...m, maj_le: new Date().toISOString() }));
+}
+
+/** Retire les macros fixées par le coach (le client revient à son propre calcul). */
+export async function retirerObjectifCoach(client?: string): Promise<void> {
+  must(await supabase.from('objectifs_coach').delete().eq('client_id', client ?? await myId()));
+}

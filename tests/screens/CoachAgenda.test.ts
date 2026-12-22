@@ -2,7 +2,7 @@ import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 
 vi.mock('../../src/lib/supabase', () => ({ myId: vi.fn(async () => 'moi'), supabase: {} }));
-vi.mock('../../src/data/coaching', () => ({
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), retirerObjectifCoach: vi.fn(async () => undefined),
   listClients: vi.fn(async () => [
     { membre: { id: 'b', prenom: 'Inès', photo_url: null }, statut: 'accepte', cree_le: '' },
     { membre: { id: 'x', prenom: 'Lucas', photo_url: null }, statut: 'en_attente', cree_le: '' },

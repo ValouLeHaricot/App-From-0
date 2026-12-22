@@ -2,6 +2,7 @@ import { listWeighings } from '../data/body';
 import { loadProgram, loadProgramDates } from '../offline/cache';
 import { MOMENTS, objectifs, profilDepuis, seancesSemaine, type Objectifs, type ProfilNutrition, type Macros, type PlanRepas } from '../domain/nutrition';
 import type { Profile } from './types';
+import { getObjectifCoach } from '../data/coaching';
 
 /** Ajustements (+ ou −) enregistrés dans le profil. */
 export function ajustDe(p: Profile | null): Partial<Macros> {
@@ -23,8 +24,9 @@ export async function chargerSeances(maintenant = new Date()): Promise<number> {
 /** Objectifs du jour : dernière pesée + séances prévues + profil. null tant que l'âge ou la taille manque. */
 export async function chargerObjectifs(p: Profile | null): Promise<{ profil: ProfilNutrition | null; obj: Objectifs | null }> {
   if (!p) return { profil: null, obj: null };
-  const [pesees, seances] = await Promise.all([listWeighings().catch(() => []), chargerSeances()]);
+  const [pesees, seances, coach] = await Promise.all([listWeighings().catch(() => []), chargerSeances(), getObjectifCoach().catch(() => null)]);
   const dernier = [...pesees].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.kg ?? p.poids_depart ?? null;
   const profil = profilDepuis(p, dernier, seances);
+  if (coach) return { profil, obj: { kcal: coach.kcal, proteines: coach.proteines, glucides: coach.glucides, lipides: coach.lipides, auto: false, coach: true } };
   return { profil, obj: profil ? objectifs(profil, ajustDe(p)) : null };
 }
