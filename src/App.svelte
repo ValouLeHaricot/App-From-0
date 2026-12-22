@@ -8,6 +8,7 @@
   import { startAutoFlush } from './offline/queue';
   import { cacheForOffline } from './offline/cache';
   import BottomNav from './components/BottomNav.svelte';
+  import { glisseOnglets, voisins } from './lib/glisseOnglets';
   import Connexion from './screens/Connexion.svelte';
   import Inscription from './screens/Inscription.svelte';
   import ProfilInitial from './screens/ProfilInitial.svelte';
@@ -97,6 +98,7 @@
 {:else}
   {#if glisse}<div class="dessous" aria-hidden="true"><span class="logo">FF0</span><strong>{NOM_ESPACE[autre(espace)]}</strong></div>{/if}
   <div class="feuille" bind:this={feuille}><div class="ecran">
+  <div class="page" {@attach glisseOnglets(() => voisins($route.name))}>
   {#if espace === 'coach' && $route.name === 'coach-accueil'}
     <CoachAccueil />
   {:else if espace === 'coach' && $route.name === 'coach-clients'}
@@ -170,6 +172,7 @@
   {:else}
     <Accueil />
   {/if}
+  </div>
   {#if !SANS_MENU.includes($route.name)}
     <BottomNav current={espace === 'coach' ? $route.name : $route.name.startsWith('coach') ? 'accueil' : $route.name}
       espace={coach ? espace : null} {feuille} ondrag={(v) => (glisse = v)} />
