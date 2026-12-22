@@ -33,8 +33,9 @@ export async function setShared(id: string, partagee: boolean): Promise<void> {
   await flush();
 }
 
-export async function listMySessions(): Promise<DoneSession[]> {
-  const uid = await myId();
+/** Mes séances terminées, ou celles d'un client que je coache. */
+export async function listMySessions(membre?: string): Promise<DoneSession[]> {
+  const uid = membre ?? await myId();
   const rows = must(await supabase.from('seances_faites').select(SEL).eq('user_id', uid).not('fin', 'is', null)
     .order('debut', { ascending: false }).limit(500)) as unknown as Row[];
   return rows.map(fromRow);

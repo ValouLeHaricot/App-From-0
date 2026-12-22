@@ -19,6 +19,7 @@
   import { listRepas } from '../data/nutrition';
   import { totaux } from '../domain/nutrition';
   import { ent } from '../lib/fmt';
+  import { listCoachs } from '../data/coaching';
 
   let kcalObj = $state<number | null>(null);
   let kcalMange = $state(0);
@@ -93,7 +94,8 @@
   function chargerSocial() {
     const id = $me?.id;
     if (id) memberPoints([id]).then((m) => (mesPoints = m.get(id) ?? 0)).catch(() => undefined);
-    listNotifications().then((n) => (notifs = nonLues(n))).catch(() => undefined);
+    Promise.all([listNotifications().then(nonLues).catch(() => 0), listCoachs().then((l) => l.filter((x) => x.statut === 'en_attente').length).catch(() => 0)])
+      .then(([a, b]) => (notifs = a + b));
   }
 
   async function lancer() {
