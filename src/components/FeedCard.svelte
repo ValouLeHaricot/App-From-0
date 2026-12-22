@@ -17,7 +17,12 @@
   }
   // Activité saisie à la main (course, natation, rando…) : une seule série avec distance et/ou durée.
   let sport = $derived(sportDuNom(item.session.nom));
-  let course = $derived(item.session.series.length === 1 && (item.session.series[0].distance_m || (sport && item.session.series[0].duree_s)) ? item.session.series[0] : null);
+  let course = $derived.by(() => {
+    const s = item.session.series;
+    if (s.length !== 1) return null;
+    const x = s[0];
+    return x.distance_m || (x.duree_s && (sport || (!x.reps && !x.poids))) ? x : null;
+  });
   let allure = $derived.by(() => {
     if (!course?.distance_m || !course.duree_s) return null;
     if (sport?.allure === '100m') return formatPace100(course.distance_m, course.duree_s);

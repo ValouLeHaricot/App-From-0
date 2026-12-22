@@ -67,3 +67,19 @@ it('une autre activité en cours : on propose de la reprendre', async () => {
   render(Activite, { cle: 'natation' });
   expect(await screen.findByRole('link', { name: /Reprendre Ski/ })).toHaveAttribute('href', '#/activite/ski');
 });
+
+it('autre activité : on lui donne un nom, distance facultative', async () => {
+  await set('activite-active', { cle: 'autre', debut: '2026-12-21T09:00:00.000Z' });
+  render(Activite, { cle: 'autre' });
+  await fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
+  await fireEvent.input(screen.getByLabelText('Début'), { target: { value: '2026-12-21T09:00' } });
+  await fireEvent.input(screen.getByLabelText('Fin'), { target: { value: '2026-12-21T10:00' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Publier' }));
+  expect(screen.getByText('Indique le nom de l’activité.')).toBeInTheDocument();
+  await fireEvent.input(screen.getByLabelText('Nom de l’activité'), { target: { value: 'Yoga' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Publier' }));
+  await waitFor(() => expect(saveSession).toHaveBeenCalled());
+  const s = vi.mocked(saveSession).mock.calls[0][0];
+  expect(s).toMatchObject({ nom: 'Yoga' });
+  expect(s.series[0]).toMatchObject({ exercice_id: 'ex-fr-autre', duree_s: 3600, distance_m: null });
+});

@@ -55,3 +55,9 @@ it('Hyrox : la durée seule, sans poids soulevé', () => {
   expect(screen.getByText('Durée')).toBeInTheDocument();
   expect(screen.queryByText('Soulevés')).toBeNull();
 });
+
+it('autre activité au nom libre : durée seule, pas de nombre d’exercices', () => {
+  render(FeedCard, { item: act('Yoga', { duree_s: 3600 }), moi: false, suivi: true });
+  expect(screen.getByText('Durée')).toBeInTheDocument();
+  expect(screen.queryByText(/Exercice/)).toBeNull();
+});

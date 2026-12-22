@@ -22,6 +22,7 @@
   let fin = $state('');
   let dist = $state('');
   let deniv = $state('');
+  let nom = $state('');
   let erreur = $state('');
   let envoi = $state(false);
 
@@ -64,6 +65,7 @@
     if (!sport) return;
     if (!(duree > 0)) { erreur = 'La fin doit être après le début.'; return; }
     if (!distance && sport.distance !== 'km-facultatif') { erreur = 'Indique la distance.'; return; }
+    if (sport.libre && !nom.trim()) { erreur = 'Indique le nom de l’activité.'; return; }
     envoi = true;
     try {
       const ex = await getExerciseBySource(sport.source);
@@ -71,7 +73,7 @@
       const d = parseNum(deniv);
       if (sport.denivele && d && d > 0) serie.denivele_m = Math.round(d);
       const id = crypto.randomUUID();
-      await saveSession({ id, user_id: await myId(), template_id: null, nom: sport.nom, debut: new Date(debut).toISOString(),
+      await saveSession({ id, user_id: await myId(), template_id: null, nom: sport.libre ? nom.trim().slice(0, 80) : sport.nom, debut: new Date(debut).toISOString(),
         fin: new Date(fin).toISOString(), partagee, series: [serie] });
       await effacerActivite();
       apresPublication(`#/historique/${id}`);
@@ -101,6 +103,7 @@
       <button class="ghost block" onclick={abandonner}>Abandonner</button></div>
   {:else}
     <div class="card">
+      {#if sport.libre}<div class="field"><label for="ac-nom">Nom de l’activité</label><input id="ac-nom" placeholder="Yoga, vélo, danse…" maxlength="80" bind:value={nom} /></div>{/if}
       <div class="field"><label for="ac-deb">Début</label><input id="ac-deb" type="datetime-local" bind:value={debut} /></div>
       <div class="field"><label for="ac-fin">Fin</label><input id="ac-fin" type="datetime-local" bind:value={fin} /></div>
       <p class="muted small">Durée : <strong>{duree > 0 ? chronoLong(duree) : '—'}</strong></p>
