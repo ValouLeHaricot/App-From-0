@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { age, facteurActivite, besoins, objectifs, pourGrammes, totaux, profilDepuis, parPortion } from '../../src/domain/nutrition';
+import { age, facteurActivite, besoins, objectifs, pourGrammes, totaux, profilDepuis, parPortion, seancesSemaine, cibleRepas, totalPlan, MOMENTS } from '../../src/domain/nutrition';
 
 describe('nutrition', () => {
   it("l'âge en années révolues", () => {
@@ -28,9 +28,23 @@ describe('nutrition', () => {
       .toEqual({ kcal: 2350, proteines: 160, lipides: 80, glucides: 248, auto: true });
   });
 
-  it('les valeurs saisies à la main remplacent le calcul', () => {
-    const o = objectifs({ sexe: 'homme', poids: 80, taille: 180, age: 30, seances: 3, objectif: 'perdre' }, { kcal: 2500, proteines: 180 });
-    expect(o).toEqual({ kcal: 2500, proteines: 180, lipides: 80, glucides: 265, auto: false });
+  it('les ajustements s’ajoutent au calcul (glucides = le reste, puis leur propre ajustement)', () => {
+    const o = objectifs({ sexe: 'homme', poids: 80, taille: 180, age: 30, seances: 3, objectif: 'perdre' }, { kcal: 150, proteines: 20, lipides: -10, glucides: 5 });
+    // kcal 2500 ; P 180 ; L 70 ; G = (2500 - 720 - 630) / 4 = 287,5 → 288, + 5
+    expect(o).toEqual({ kcal: 2500, proteines: 180, lipides: 70, glucides: 293, auto: false });
+  });
+
+  it('séances prévues cette semaine : semaine type + jours modifiés du calendrier', () => {
+    // Mardi 22/12/2026 : semaine du lundi 21 au dimanche 27.
+    const prog = ['a', null, null, 'b', null, null, null];
+    const ex = new Map<string, string | null>([['2026-12-23', 'act:course'], ['2026-12-24', null], ['2026-12-30', 'c']]);
+    expect(seancesSemaine(prog, ex, new Date(2026, 11, 22, 9))).toBe(2);
+  });
+
+  it('cible d’un repas = sa part de l’objectif', () => {
+    expect(cibleRepas({ kcal: 2000, proteines: 150, glucides: 210, lipides: 70 }, 25)).toEqual({ kcal: 500, proteines: 38, glucides: 53, lipides: 18 });
+    expect(totalPlan([{ moment: 'petit_dejeuner', pct: 25 }, { moment: 'dejeuner', pct: 50 }, { moment: 'diner', pct: 25 }])).toBe(100);
+    expect(MOMENTS.map((m) => m.cle)).toEqual(['petit_dejeuner', 'collation_matin', 'dejeuner', 'collation', 'diner']);
   });
 
   it('valeurs pour une quantité en grammes', () => {
@@ -47,15 +61,15 @@ describe('nutrition', () => {
 describe('profil nutrition depuis le profil', () => {
   const base = { sexe: 'homme' as const, date_naissance: '1996-01-01', taille_cm: 180, objectif_nutrition: 'perdre' as const };
   it('compte les séances de la semaine type et prend le poids donné', () => {
-    expect(profilDepuis(base, 80, ['m1', null, 'act:natation', null, 'm2', null, null], new Date('2026-12-21')))
+    expect(profilDepuis(base, 80, 3, new Date('2026-12-21')))
       .toEqual({ sexe: 'homme', poids: 80, taille: 180, age: 30, seances: 3, objectif: 'perdre' });
   });
   it("rend null tant que l'âge ou la taille manque", () => {
-    expect(profilDepuis({ ...base, taille_cm: null }, 80, [], new Date())).toBeNull();
-    expect(profilDepuis({ ...base, date_naissance: null }, 80, [], new Date())).toBeNull();
+    expect(profilDepuis({ ...base, taille_cm: null }, 80, 0, new Date())).toBeNull();
+    expect(profilDepuis({ ...base, date_naissance: null }, 80, 0, new Date())).toBeNull();
   });
   it('sans pesée : 70 kg', () => {
-    expect(profilDepuis(base, null, [], new Date('2026-12-21'))?.poids).toBe(70);
+    expect(profilDepuis(base, null, 0, new Date('2026-12-21'))?.poids).toBe(70);
   });
 });
 

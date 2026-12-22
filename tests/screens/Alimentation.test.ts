@@ -5,7 +5,7 @@ import { writable } from 'svelte/store';
 const profil = vi.hoisted(() => ({ id: 'u1', prenom: 'Léo', sexe: 'homme', date_naissance: '1996-01-01', taille_cm: 180, objectif_nutrition: 'perdre', poids_depart: 80, poids_objectif: null } as Record<string, unknown>));
 vi.mock('../../src/data/profiles', () => ({ me: writable(profil) }));
 vi.mock('../../src/data/body', () => ({ listWeighings: vi.fn(async () => [{ id: 'p', date: '2026-12-20', kg: 80 }]) }));
-vi.mock('../../src/offline/cache', () => ({ loadProgram: vi.fn(async () => ['a', null, 'b', null, 'c', null, null]) }));
+vi.mock('../../src/offline/cache', () => ({ loadProgramDates: vi.fn(async () => new Map()), loadProgram: vi.fn(async () => ['a', null, 'b', null, 'c', null, null]) }));
 vi.mock('../../src/data/nutrition', () => ({
   listRepas: vi.fn(async () => [
     { id: 'r1', jour: '2026-12-21', moment: 'petit_dejeuner', aliment_id: 'a1', nom: "Flocon d'avoine", grammes: 80, kcal: 293.6, proteines: 10.6, glucides: 46.3, lipides: 5.2 },
@@ -64,4 +64,17 @@ it('un switch mène au journal, aux aliments et aux recettes', async () => {
   expect(within(nav).getByRole('link', { name: 'Aliments' })).toHaveAttribute('href', '#/aliments');
   expect(within(nav).getByRole('link', { name: 'Recettes' })).toHaveAttribute('href', '#/recettes');
   expect(screen.queryByRole('link', { name: 'Objectif' })).not.toBeInTheDocument();
+});
+
+it('repas prévus dans l’objectif : chaque repas avec sa jauge, même vide', async () => {
+  profil.repas_plan = [{ moment: 'petit_dejeuner', pct: 25 }, { moment: 'dejeuner', pct: 50 }, { moment: 'diner', pct: 25 }];
+  render(Alimentation);
+  // 2350 kcal : petit-déj 588, déjeuner 1175, dîner 588
+  const dej = await screen.findByRole('progressbar', { name: 'Déjeuner' });
+  expect(dej).toHaveAttribute('aria-valuenow', '300');
+  expect(dej).toHaveAttribute('aria-valuemax', '1175');
+  expect(screen.getByRole('progressbar', { name: 'Dîner' })).toHaveAttribute('aria-valuenow', '0');
+  expect(screen.getByRole('link', { name: 'Ajouter à Dîner' })).toHaveAttribute('href', '#/alimentation/ajout/diner/2026-12-21');
+  expect(screen.queryByRole('link', { name: 'Ajouter un repas' })).toBeNull();
+  profil.repas_plan = [];
 });

@@ -1,4 +1,5 @@
-import type { Sexe } from '../lib/types';
+import type { Sexe, WeekProgram } from '../lib/types';
+import { plannedTemplateId, weekdayIndex } from './week';
 
 export type ObjectifNutrition = 'perdre' | 'maintenir' | 'prendre';
 export interface Macros { kcal: number; proteines: number; glucides: number; lipides: number; }
@@ -7,6 +8,7 @@ export interface Objectifs extends Macros { auto: boolean; }
 
 export const MOMENTS = [
   { cle: 'petit_dejeuner', nom: 'Petit-déjeuner' },
+  { cle: 'collation_matin', nom: 'Collation du matin' },
   { cle: 'dejeuner', nom: 'Déjeuner' },
   { cle: 'collation', nom: 'Collation' },
   { cle: 'diner', nom: 'Dîner' },
@@ -40,14 +42,35 @@ export function besoins(p: ProfilNutrition): number {
   return Math.round((base * facteurActivite(p.seances) * AJUSTEMENT[p.objectif]) / 10) * 10;
 }
 
-/** Objectifs du jour : calcul (protéines 2 g/kg, lipides 1 g/kg, glucides = le reste), remplacé par les valeurs saisies. */
-export function objectifs(p: ProfilNutrition, manuel: Partial<Macros>): Objectifs {
-  const kcal = manuel.kcal ?? besoins(p);
-  const proteines = manuel.proteines ?? Math.round(2 * p.poids);
-  const lipides = manuel.lipides ?? Math.round(p.poids);
-  const glucides = manuel.glucides ?? Math.max(0, Math.round((kcal - proteines * 4 - lipides * 9) / 4));
-  const auto = manuel.kcal == null && manuel.proteines == null && manuel.lipides == null && manuel.glucides == null;
+/** Objectifs du jour : calcul (protéines 2 g/kg, lipides 1 g/kg, glucides = le reste), plus les ajustements choisis (+ ou −). */
+export function objectifs(p: ProfilNutrition, ajust: Partial<Macros> = {}): Objectifs {
+  const kcal = besoins(p) + (ajust.kcal ?? 0);
+  const proteines = Math.max(0, Math.round(2 * p.poids) + (ajust.proteines ?? 0));
+  const lipides = Math.max(0, Math.round(p.poids) + (ajust.lipides ?? 0));
+  const glucides = Math.max(0, Math.round((kcal - proteines * 4 - lipides * 9) / 4) + (ajust.glucides ?? 0));
+  const auto = !ajust.kcal && !ajust.proteines && !ajust.lipides && !ajust.glucides;
   return { kcal, proteines, lipides, glucides, auto };
+}
+
+/** Séances et activités prévues du lundi au dimanche de la semaine en cours (semaine type + jours modifiés). */
+export function seancesSemaine(prog: WeekProgram, ex: Map<string, string | null>, maintenant = new Date()): number {
+  const lundi = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() - weekdayIndex(maintenant), 12);
+  let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + i, 12);
+    if (plannedTemplateId(prog, ex, d) != null) n++;
+  }
+  return n;
+}
+
+/** Repas prévus dans la journée et leur part de l'objectif (en %). */
+export type PlanRepas = { moment: Moment; pct: number }[];
+export const totalPlan = (plan: PlanRepas): number => plan.reduce((s, r) => s + r.pct, 0);
+
+/** Cible d'un repas : sa part de l'objectif du jour, arrondie. */
+export function cibleRepas(o: Macros, pct: number): Macros {
+  const k = (x: number) => Math.round((x * pct) / 100);
+  return { kcal: k(o.kcal), proteines: k(o.proteines), glucides: k(o.glucides), lipides: k(o.lipides) };
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -68,11 +91,11 @@ export interface ChampsNutrition {
 }
 
 /** Profil pour le calcul, ou null tant que la date de naissance ou la taille manque. Sans pesée : 70 kg. */
-export function profilDepuis(p: ChampsNutrition, poids: number | null, semaine: (string | null)[], maintenant = new Date()): ProfilNutrition | null {
+export function profilDepuis(p: ChampsNutrition, poids: number | null, seances: number, maintenant = new Date()): ProfilNutrition | null {
   if (!p.date_naissance || !p.taille_cm) return null;
   return {
     sexe: p.sexe, poids: poids ?? 70, taille: p.taille_cm, age: age(p.date_naissance, maintenant),
-    seances: semaine.filter((v) => v != null).length, objectif: p.objectif_nutrition ?? 'maintenir',
+    seances, objectif: p.objectif_nutrition ?? 'maintenir',
   };
 }
 
