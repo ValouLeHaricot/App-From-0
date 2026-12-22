@@ -11,8 +11,8 @@
 </script>
 
 <article class="card">
-  <span class="row"><Avatar prenom={auteur.prenom} photo={auteur.photo_url} />
-    <span><strong>{moi ? 'Moi' : auteur.prenom}</strong><br /><span class="muted small">Recette · {frDate(recette.cree_le)}</span></span></span>
+  <a class="row profil" href={`#/membre/${auteur.id}`}><Avatar prenom={auteur.prenom} photo={auteur.photo_url} />
+    <span><strong>{moi ? 'Moi' : auteur.prenom}</strong><br /><span class="muted small">Recette · {frDate(recette.cree_le)}</span></span></a>
   <a class="corps" href={`#/recettes/${recette.id}`}>
     {#if recette.photo_url}<img src={recette.photo_url} alt={`Photo de ${recette.nom}`} loading="lazy" />{/if}
     <strong class="titre">🍽️ {recette.nom}</strong>
@@ -25,6 +25,7 @@
 </article>
 
 <style>
+  .profil { color: var(--text); text-decoration: none; }
   .corps { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; color: var(--text); text-decoration: none; }
   img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
   .titre { font-size: 22px; }

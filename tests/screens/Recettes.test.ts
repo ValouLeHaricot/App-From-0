@@ -41,11 +41,12 @@ it('le livre liste mes recettes avec les kcal par portion', async () => {
   expect(screen.getByRole('link', { name: 'Nouvelle recette' })).toHaveAttribute('href', '#/recettes/nouvelle');
 });
 
-it('fiche : valeurs par portion, étapes, et ajout de 2 portions au dîner', async () => {
+it('fiche : valeurs par portion, étapes, et ajout de 2 portions (repas choisi selon l\'heure)', async () => {
+  vi.setSystemTime(new Date(2026, 11, 21, 20));
   render(Recette, { id: 'r1' });
   expect(await screen.findByText('343')).toBeInTheDocument();
   expect(screen.getByText('Griller le poulet')).toBeInTheDocument();
-  await fireEvent.click(screen.getByRole('button', { name: 'Dîner' }));
+  expect(screen.queryByRole('button', { name: 'Dîner' })).toBeNull();
   await fireEvent.click(screen.getByRole('button', { name: 'Une portion de plus' }));
   await fireEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
   expect(addRepas).toHaveBeenCalledWith({ jour: '2026-12-21', moment: 'diner', aliment_id: null, nom: 'Bowl poulet (2 portions)', grammes: 500, kcal: 686, proteines: 56, glucides: 94.8, lipides: 7.6 });

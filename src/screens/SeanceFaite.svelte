@@ -111,11 +111,11 @@
 
 {#if data}
   <section class="card hero">
-    <div class="row">
+    <a class="row profil" href={`#/membre/${data.auteur.id}`}>
       <Avatar prenom={data.auteur.prenom} photo={data.auteur.photo_url} />
       <span class="qui"><span class="row" style="gap:6px"><strong>{mienne ? 'Moi' : data.auteur.prenom}</strong><GradeBadge pts={points} /></span>
         <span class="muted small date">{quand(data.session.debut)}</span></span>
-    </div>
+    </a>
     <h2 class="titre">{data.session.nom}</h2>
     <div class="stats">
       <span><b>{formatDuree(duree(data.session))}</b><i>Durée</i></span>
@@ -176,12 +176,18 @@
     <h2>Messages</h2>
     <section class="card">
       {#each messages as m (m.id)}
-        <div class="message">
-          <Avatar prenom={m.auteur.prenom} photo={m.auteur.photo_url} />
-          <span class="bulle"><span class="row between"><strong>{m.auteur.id === $me?.id ? 'Moi' : m.auteur.prenom}</strong><span class="muted small">{court(m.cree_le)}</span></span>
-            <span>{m.texte}</span></span>
-          {#if mienne || m.auteur.id === $me?.id}<button class="icon x2" onclick={() => effacer(m)} aria-label="Effacer le message">✕</button>{/if}
-        </div>
+        {#if m.auteur.id === $me?.id}
+          <div class="message moi">
+            <button class="icon x2" onclick={() => effacer(m)} aria-label="Effacer le message">✕</button>
+            <span class="bulle"><span>{m.texte}</span><span class="heure">{court(m.cree_le)}</span></span>
+          </div>
+        {:else}
+          <div class="message">
+            <a href={`#/membre/${m.auteur.id}`} aria-label={m.auteur.prenom}><Avatar prenom={m.auteur.prenom} photo={m.auteur.photo_url} /></a>
+            <span class="bulle"><strong>{m.auteur.prenom}</strong><span>{m.texte}</span><span class="heure">{court(m.cree_le)}</span></span>
+            {#if mienne}<button class="icon x2" onclick={() => effacer(m)} aria-label="Effacer le message">✕</button>{/if}
+          </div>
+        {/if}
       {/each}
       <div class="row ecrire">
         <input placeholder="Écrire un message…" aria-label="Écrire un message" maxlength="500" bind:value={nouveau}
@@ -201,6 +207,7 @@
 <style>
   .petit { font-size: 26px; }
   .hero { padding: 18px 16px; background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface) 65%); }
+  .profil { color: var(--text); text-decoration: none; }
   .qui { display: flex; flex-direction: column; gap: 2px; }
   .date::first-letter { text-transform: uppercase; }
   .titre { color: var(--text); font-size: 34px; margin: 14px 0 12px; letter-spacing: .01em; font-style: italic; }
@@ -224,10 +231,15 @@
   .x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 12px; background: rgba(0, 0, 0, .6); color: #fff; }
   .ajout { display: grid; place-items: center; font-size: 28px; color: var(--muted); cursor: pointer; border: 2px dashed var(--border); }
   .ajout input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .message { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
-  .bulle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--surface-2); overflow-wrap: anywhere; }
+  .message { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+  .message a { text-decoration: none; }
+  .message.moi { justify-content: flex-end; }
+  .bulle { max-width: 78%; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 18px 18px 18px 4px;
+    background: var(--surface-2); overflow-wrap: anywhere; }
+  .moi .bulle { border-radius: 18px 18px 4px 18px; background: var(--accent-grad); color: var(--accent-text); }
+  .heure { font-size: 11px; opacity: .7; align-self: flex-end; }
   .bulle strong { font-family: inherit; font-size: 14px !important; }
-  .x2 { padding: 4px 8px; font-size: 12px; }
+  .x2 { padding: 4px 8px; font-size: 12px; align-self: center; background: none; color: var(--muted); }
   .ecrire { margin-top: 4px; }
   .ecrire-plus { margin-top: 14px; }
   .ecrire input { flex: 1; min-width: 0; }

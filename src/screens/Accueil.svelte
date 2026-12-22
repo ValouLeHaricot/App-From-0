@@ -171,15 +171,22 @@
     {#if kcalObj}<strong>{ent(Math.max(0, kcalObj - kcalMange))}</strong><span class="muted small">{ent(kcalMange)} / {ent(kcalObj)}</span>
     {:else}<strong>—</strong><span class="muted small">Régler l'objectif</span>{/if}
   </a>
+  {#if !act && pret && statut === 'Terminée'}
+    <div class="card tile fini">
+      <span class="muted small">Séance du jour</span>
+      <strong>{sportDuJour ? `${sportDuJour.emoji} ${sportDuJour.nom}` : duJour?.nom} · {statut}</strong><span class="muted small">Bravo ✓</span>
+    </div>
+  {:else}
   <button class="card tile" onclick={lancer}>
     <span class="muted small">{act ? 'En cours' : 'Séance du jour'}</span>
     {#if act}<strong>{act.nom}</strong><span class="muted small">Reprendre ▶</span>
     {:else if pret}
-      {#if sportDuJour}<strong>{sportDuJour.emoji} {sportDuJour.nom} · {statut}</strong><span class="muted small">{statut === 'À faire' ? 'Démarrer ▶' : 'Bravo ✓'}</span>
-      {:else if duJour}<strong>{duJour.nom} · {statut}</strong><span class="muted small">{statut === 'À faire' ? 'Démarrer ▶' : 'Bravo ✓'}</span>
+      {#if sportDuJour}<strong>{sportDuJour.emoji} {sportDuJour.nom} · {statut}</strong><span class="muted small">Démarrer ▶</span>
+      {:else if duJour}<strong>{duJour.nom} · {statut}</strong><span class="muted small">Démarrer ▶</span>
       {:else}<strong>Repos</strong><span class="muted small">Aucune séance prévue</span>{/if}
     {/if}
   </button>
+  {/if}
 </div>
 
 {#if refus}
@@ -211,7 +218,8 @@
   .entete { margin-bottom: 22px; align-items: flex-start; }
   .jour .tile { box-shadow: inset 0 0 0 1.5px var(--accent2); border-color: transparent; }
   .jour button.tile { background: var(--accent-grad); color: var(--accent-text); }
-  .jour button.tile .muted { color: inherit; opacity: .8; }
+  .jour button.tile .muted, .jour .fini .muted { color: inherit; opacity: .8; }
+  .jour .fini { background: var(--accent-grad); color: var(--accent-text); opacity: .75; }
   .salut { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .salut h1 { margin-bottom: 0; }
   .icones { display: flex; gap: 8px; align-items: center; }

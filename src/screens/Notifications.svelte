@@ -30,7 +30,7 @@
 
 {#each liste as n (n.id)}
   <div class={{ card: true, notif: true }} data-nouveau={n.date > vues ? '' : undefined}>
-    <Avatar prenom={n.auteur.prenom} photo={n.auteur.photo_url} />
+    <a href={`#/membre/${n.auteur.id}`} aria-label={n.auteur.prenom}><Avatar prenom={n.auteur.prenom} photo={n.auteur.photo_url} /></a>
     {#if n.kind === 'message'}
       <a class="txt" href={`#/historique/${n.seance_id}`}>
         <span><strong>{n.auteur.prenom}</strong> a écrit sur {n.seance_nom}</span>
@@ -38,7 +38,7 @@
         <span class="muted small">{quand(n.date)}</span>
       </a>
     {:else}
-      <span class="txt"><span><strong>{n.auteur.prenom}</strong> te suit maintenant</span><span class="muted small">{quand(n.date)}</span></span>
+      <a class="txt" href={`#/membre/${n.auteur.id}`}><span><strong>{n.auteur.prenom}</strong> te suit maintenant</span><span class="muted small">{quand(n.date)}</span></a>
     {/if}
   </div>
 {:else}

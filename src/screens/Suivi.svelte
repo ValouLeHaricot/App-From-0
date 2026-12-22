@@ -74,7 +74,7 @@
 
 <div class="row between">
   <span class="row"><Avatar prenom={$me?.prenom} photo={$me?.photo_url} big /><h1 style="margin:0">{$me?.prenom}</h1></span>
-  <a class="btn ghost" href="#/reglages" aria-label="Réglages">⚙</a>
+  <a class="btn ghost reglages" href="#/reglages" aria-label="Réglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.6 9.5 L21.2 10.1 L21.2 13.9 L18.6 14.5 L18.4 14.9 L19.8 17.2 L17.2 19.8 L14.9 18.4 L14.5 18.6 L13.9 21.2 L10.1 21.2 L9.5 18.6 L9.1 18.4 L6.8 19.8 L4.2 17.2 L5.6 14.9 L5.4 14.5 L2.8 13.9 L2.8 10.1 L5.4 9.5 L5.6 9.1 L4.2 6.8 L6.8 4.2 L9.1 5.6 L9.5 5.4 L10.1 2.8 L13.9 2.8 L14.5 5.4 L14.9 5.6 L17.2 4.2 L19.8 6.8 L18.4 9.1Z"/><circle cx="12" cy="12" r="3"/></svg></a>
 </div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
@@ -82,16 +82,6 @@
 
 <h2>Muscles de la semaine</h2>
 <div class="card"><Mannequin series={semaine} /></div>
-
-<div class="card">
-  <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
-    <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
-  <MonthCalendar {year} {month0} seances={joursSeance} regles={joursRegles} emojis={emojisJour} selected={jour} onpick={(d) => (jour = jour === d ? null : d)} />
-  <div class="row muted small" style="margin-top:6px"><span>● séance</span>{#if femme}<span class="leg">règles</span>{/if}</div>
-  {#if jour}
-    <p class="small"><strong>{frDate(jour)}</strong> : {duJour.length ? duJour.map((s) => s.nom).join(', ') : 'aucune séance'}{joursRegles.has(jour) ? ' · règles' : ''}</p>
-  {/if}
-</div>
 
 <div class="grid2">
   <a class="card tuile" href="#/poids">
@@ -110,6 +100,16 @@
   <span class="muted small">Objectif</span>
   <strong>{[$me?.poids_objectif ? `${fmtNum($me.poids_objectif)} kg` : null, kcalObj ? `${OBJECTIFS.find((o) => o.cle === ($me?.objectif_nutrition ?? 'maintenir'))?.nom} · ${ent(kcalObj)} kcal` : null].filter(Boolean).join(' · ') || 'À régler'}</strong>
 </a>
+<div class="card">
+  <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
+    <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
+  <MonthCalendar {year} {month0} seances={joursSeance} regles={joursRegles} emojis={emojisJour} selected={jour} onpick={(d) => (jour = jour === d ? null : d)} />
+  <div class="row muted small" style="margin-top:6px"><span>● séance</span>{#if femme}<span class="leg">règles</span>{/if}</div>
+  {#if jour}
+    <p class="small"><strong>{frDate(jour)}</strong> : {duJour.length ? duJour.map((s) => s.nom).join(', ') : 'aucune séance'}{joursRegles.has(jour) ? ' · règles' : ''}</p>
+  {/if}
+</div>
+
 {#if femme}<a class="btn ghost block" href="#/regles">Règles</a>{/if}
 
 <h2>Séances passées</h2>
@@ -121,6 +121,8 @@
 {:else}<p class="muted center">Aucune séance pour l'instant.</p>{/each}
 
 <style>
+  .reglages { color: var(--text); }
+  .ico { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .tuile { display: flex; flex-direction: column; gap: 2px; color: var(--text); text-decoration: none; margin: 0 0 12px; }
   .ligne { display: flex; justify-content: space-between; align-items: center; color: var(--text); text-decoration: none; }
   .leg::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--period); margin-right: 4px; }

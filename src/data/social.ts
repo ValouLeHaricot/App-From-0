@@ -48,10 +48,11 @@ async function messageCounts(seanceIds: string[]): Promise<Map<string, number>> 
 const PAGE = 20;
 
 /** Mes séances partagées et celles des personnes que je suis (la base filtre les autres), 20 par page. */
-export async function feed(before?: string): Promise<FeedItem[]> {
+export async function feed(before?: string, auteur?: string, limite = PAGE): Promise<FeedItem[]> {
   let q = supabase.from('seances_faites').select(SEL).eq('partagee', true).not('fin', 'is', null)
-    .order('debut', { ascending: false }).limit(PAGE);
+    .order('debut', { ascending: false }).limit(limite);
   if (before) q = q.lt('debut', before);
+  if (auteur) q = q.eq('user_id', auteur);
   const rows = must(await q) as unknown as Parameters<typeof fromRow>[0][];
   const ids = [...new Set(rows.map((r) => r.user_id))];
   const sids = rows.map((r) => r.id);
@@ -76,6 +77,18 @@ export async function feed(before?: string): Promise<FeedItem[]> {
       nbMessages: messages.get(s.id) ?? 0,
     };
   });
+}
+
+/** Nombre de séances terminées d'un membre (null si la base n'est pas à jour, migration 0024). */
+export async function nbSeances(id: string): Promise<number | null> {
+  const r = await supabase.rpc('nb_seances_membres', { ids: [id] });
+  if (r.error) return null;
+  return (r.data as { nb: number }[])[0]?.nb ?? 0;
+}
+
+export async function getMembre(id: string): Promise<Author | null> {
+  const r = must(await supabase.from('profils').select('id, prenom, photo_url').eq('id', id).limit(1)) as Author[];
+  return r[0] ?? null;
 }
 
 export async function myFollows(): Promise<Set<string>> {
