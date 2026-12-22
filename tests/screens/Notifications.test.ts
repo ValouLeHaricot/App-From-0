@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 
 vi.mock('../../src/data/social', () => ({
   listNotifications: vi.fn(async () => [
@@ -8,6 +8,12 @@ vi.mock('../../src/data/social', () => ({
   ]),
   notifsVues: vi.fn(() => '2026-12-10T00:00:00Z'),
   marquerNotifsVues: vi.fn(),
+}));
+
+vi.mock('../../src/data/coaching', () => ({
+  listCoachs: vi.fn(async () => []),
+  accepterCoach: vi.fn(async () => undefined),
+  quitterCoach: vi.fn(async () => undefined),
 }));
 
 import Notifications from '../../src/screens/Notifications.svelte';
@@ -21,4 +27,21 @@ it('liste les messages et les nouveaux abonnés, puis les marque comme vus', asy
   expect(msg.closest('[data-nouveau]')).not.toBeNull();
   expect(document.body).toHaveTextContent('Inès te suit maintenant');
   expect(marquerNotifsVues).toHaveBeenCalled();
+});
+
+import { listCoachs, accepterCoach, quitterCoach } from '../../src/data/coaching';
+
+it('demande de coaching : accepter ou refuser', async () => {
+  vi.mocked(listCoachs).mockResolvedValue([
+    { membre: { id: 'c1', prenom: 'Sam', photo_url: null, coach_certifie: true }, statut: 'en_attente', cree_le: '2026-12-22T07:00:00Z' },
+    { membre: { id: 'c2', prenom: 'Max', photo_url: null }, statut: 'en_attente', cree_le: '2026-12-22T06:00:00Z' },
+  ]);
+  render(Notifications);
+  await waitFor(() => expect(document.body).toHaveTextContent('Sam veut devenir ton coach'));
+  await fireEvent.click(screen.getByRole('button', { name: 'Accepter Sam comme coach' }));
+  await waitFor(() => expect(accepterCoach).toHaveBeenCalledWith('c1'));
+  await waitFor(() => expect(document.body).toHaveTextContent('Sam est ton coach'));
+  await fireEvent.click(screen.getByRole('button', { name: 'Refuser la demande de Max' }));
+  await waitFor(() => expect(quitterCoach).toHaveBeenCalledWith('c2'));
+  await waitFor(() => expect(document.body).not.toHaveTextContent('Max veut devenir ton coach'));
 });

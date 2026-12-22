@@ -4,6 +4,7 @@ import { writable } from 'svelte/store';
 
 const ctx = { prog: [] as (string | null)[], done: [] as { template_id: string | null; debut: string }[], ex: new Map<string, string | null>() };
 
+vi.mock('../../src/data/coaching', () => ({ listCoachs: vi.fn(async () => []), quitterCoach: vi.fn() }));
 vi.mock('../../src/data/profiles', () => ({ me: writable({ id: 'u1', prenom: 'Jade', sexe: 'femme' }) }));
 vi.mock('../../src/offline/cache', () => ({
   loadProgram: vi.fn(async () => ctx.prog),

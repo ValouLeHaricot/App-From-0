@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(100);
+select plan(107);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -140,6 +140,23 @@ select is((select points from public.points_membres(array['00000000-0000-0000-00
 select is((select nb from public.nb_seances_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 2, 'A voit le nombre de séances de B');
 select is((select coach_certifie from public.profils where id = '00000000-0000-0000-0000-00000000000b'), false, 'A voit si B est coach certifié');
 select throws_ok($$ update public.profils set coach_certifie = true where id = '00000000-0000-0000-0000-00000000000a' $$, '42501', null, 'A ne peut pas se certifier lui-même');
+
+-- Coaching (0028) : C est coach, il demande à suivre B ; B accepte.
+reset role;
+update public.profils set est_coach = true where id = '00000000-0000-0000-0000-00000000000c';
+set local role authenticated;
+select throws_ok($$ insert into public.coachings (coach_id, client_id) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') $$, '42501', null, 'A, pas coach, ne peut pas envoyer de demande');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok($$ insert into public.coachings (coach_id, client_id) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b') $$, 'le coach C envoie une demande à B');
+select is((select count(*)::int from public.pesees where user_id = '00000000-0000-0000-0000-00000000000b'), 0, 'avant acceptation, C ne voit pas les pesées de B');
+update public.coachings set statut = 'accepte' where client_id = '00000000-0000-0000-0000-00000000000b';
+select is((select statut from public.coachings where client_id = '00000000-0000-0000-0000-00000000000b'), 'en_attente', 'C ne peut pas accepter à la place de B');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select lives_ok($$ update public.coachings set statut = 'accepte', accepte_le = now() where coach_id = '00000000-0000-0000-0000-00000000000c' $$, 'B accepte C comme coach');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select is((select count(*)::int from public.pesees where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'C voit maintenant les pesées de B');
+select ok((select count(*) from public.seances_faites where user_id = '00000000-0000-0000-0000-00000000000b') >= 2, 'C voit toutes les séances de B, même privées');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');
 

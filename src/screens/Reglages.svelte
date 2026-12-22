@@ -6,6 +6,14 @@
   import { applyTheme, THEMES } from '../ui/theme';
   import { frMessage } from '../lib/errors';
   import Avatar from '../components/Avatar.svelte';
+  import { listCoachs, quitterCoach, type Lien } from '../data/coaching';
+
+  let coachs = $state<Lien[]>([]);
+  $effect(() => { listCoachs().then((l) => (coachs = l.filter((x) => x.statut === 'accepte'))).catch(() => undefined); });
+  async function quitter(l: Lien) {
+    if (!confirm(`Arrêter le coaching avec ${l.membre.prenom} ?`)) return;
+    try { await quitterCoach(l.membre.id); coachs = coachs.filter((x) => x.membre.id !== l.membre.id); } catch (e) { erreur = frMessage(e); }
+  }
   import type { Sexe, Theme } from '../lib/types';
 
   let prenom = $state($me?.prenom ?? '');
@@ -61,8 +69,18 @@
     <button class={{ on: !!($me?.est_coach || $me?.coach_demande) }} aria-label="Coach : oui" onclick={() => maj({ coach_demande: true })}>Oui</button>
     <button class={{ on: !($me?.est_coach || $me?.coach_demande) }} aria-label="Coach : non" onclick={() => maj({ coach_demande: false })}>Non</button>
   </div>
-  {#if $me?.coach_demande && !$me?.est_coach}<p class="muted small">Demande enregistrée : l'espace coach arrive à une prochaine étape.</p>{/if}
+  {#if $me?.coach_demande && !$me?.est_coach}<p class="muted small">Demande enregistrée.</p>{/if}
 </div>
+
+{#if coachs.length}
+  <h2>Mon coach</h2>
+  <div class="card">
+    {#each coachs as l (l.membre.id)}
+      <div class="list-item"><a class="row coach" href={`#/membre/${l.membre.id}`}><Avatar prenom={l.membre.prenom} photo={l.membre.photo_url} />{l.membre.prenom}</a>
+        <button class="ghost" onclick={() => quitter(l)}>Arrêter</button></div>
+    {/each}
+  </div>
+{/if}
 
 <h2>Thème</h2>
 <div class="themes">

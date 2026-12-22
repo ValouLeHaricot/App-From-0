@@ -1,8 +1,10 @@
 import { supabase, must, myId } from '../lib/supabase';
 import type { CycleDay, Measurement, Period, Weighing } from '../lib/types';
 
-export async function listWeighings(): Promise<Weighing[]> {
-  const rows = must(await supabase.from('pesees').select('id, date, kg').order('date')) as Weighing[];
+/** Mes pesées, ou celles d'un client que je coache. */
+export async function listWeighings(membre?: string): Promise<Weighing[]> {
+  const uid = membre ?? await myId();
+  const rows = must(await supabase.from('pesees').select('id, date, kg').eq('user_id', uid).order('date')) as Weighing[];
   return rows.map((r) => ({ ...r, kg: Number(r.kg) }));
 }
 export async function addWeighing(w: Omit<Weighing, 'id'>): Promise<void> {
@@ -15,8 +17,9 @@ export async function deleteWeighing(id: string): Promise<void> {
   must(await supabase.from('pesees').delete().eq('id', id));
 }
 
-export async function listMeasurements(): Promise<Measurement[]> {
-  return must(await supabase.from('mensurations').select('id, date, valeurs').order('date')) as Measurement[];
+export async function listMeasurements(membre?: string): Promise<Measurement[]> {
+  const uid = membre ?? await myId();
+  return must(await supabase.from('mensurations').select('id, date, valeurs').eq('user_id', uid).order('date')) as Measurement[];
 }
 export async function addMeasurement(m: Omit<Measurement, 'id'>): Promise<void> {
   must(await supabase.from('mensurations').insert({ ...m, user_id: await myId() }));
