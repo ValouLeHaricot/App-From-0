@@ -83,3 +83,12 @@ it('macros fixées par le coach : affichées en tête, on peut reprendre la main
   await waitFor(() => expect(retirerObjectifCoach).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Fixé par ton coach' })).toBeNull());
 });
+
+it('réglé par le coach (ajustements) : on voit le résultat sur mon profil, pas mon calculateur', async () => {
+  vi.mocked(getObjectifCoach).mockResolvedValueOnce({ kcal: null, proteines: null, glucides: null, lipides: null, coach_id: 'c', maj_le: '',
+    objectif_nutrition: 'maintenir', ajust_kcal: 0, ajust_proteines: 0, ajust_glucides: 0, ajust_lipides: 0, repas_plan: [] });
+  render(ObjectifNutrition);
+  const r = await screen.findByRole('region', { name: 'Fixé par ton coach' });
+  await waitFor(() => expect(within(r).getByTestId('coach-kcal').textContent).toMatch(/\d/));
+  expect(screen.queryByTestId('calc-kcal')).toBeNull();
+});

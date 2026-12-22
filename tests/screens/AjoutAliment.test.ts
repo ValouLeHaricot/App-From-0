@@ -125,8 +125,9 @@ it('coach : proposer une recette à son client, pas dans mon journal', async () 
   await fireEvent.click(screen.getByRole('button', { name: 'Recettes' }));
   await fireEvent.click(await screen.findByRole('button', { name: /Bowl poulet/ }));
   await fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
-  await waitFor(() => expect(proposerPlat).toHaveBeenCalledWith('b', expect.objectContaining({ jour: '2026-12-23', moment: 'diner', nom: 'Bowl poulet', kcal: 390 })));
+  await waitFor(() => expect(proposerPlat).toHaveBeenCalledWith('b', expect.objectContaining({ moment: 'diner', nom: 'Bowl poulet', kcal: 390 })));
+  expect(vi.mocked(proposerPlat).mock.calls[0][1]).not.toHaveProperty('jour');
   expect(addRepas).not.toHaveBeenCalled();
   await fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }));
-  expect(location.hash).toBe('#/coach/client/b/objectifs/2026-12-23');
+  expect(location.hash).toBe('#/coach/client/b/objectifs');
 });

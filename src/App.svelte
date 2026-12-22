@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { route } from './lib/router';
+  import { isoDay } from './domain/week';
   import { supabase, configured, storedUserId } from './lib/supabase';
   import { getMyProfile, me } from './data/profiles';
   import { applyTheme } from './ui/theme';
@@ -100,11 +101,11 @@
   {#if espace === 'coach' && $route.name === 'coach-clients'}
     <CoachClients />
   {:else if espace === 'coach' && $route.name === 'coach-client'}
-    {#key $route.params.id}<CoachClient id={$route.params.id} onglet={$route.params.onglet} jour={$route.params.jour} />{/key}
+    {#key $route.params.id}<CoachClient id={$route.params.id} onglet={$route.params.onglet} />{/key}
   {:else if espace === 'coach' && $route.name === 'coach-seance'}
     {#key $route.params.tid}<EditionSeance id={$route.params.tid} pour={$route.params.id} />{/key}
   {:else if espace === 'coach' && $route.name === 'coach-plat'}
-    <AjoutAliment moment={$route.params.moment} jour={$route.params.jour} pour={$route.params.id} />
+    <AjoutAliment moment={$route.params.moment} jour={isoDay(new Date())} pour={$route.params.id} />
   {:else if espace === 'coach' && $route.name === 'coach-agenda'}
     <CoachAgenda />
   {:else if $route.name === 'alimentation'}

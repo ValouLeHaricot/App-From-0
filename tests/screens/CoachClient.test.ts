@@ -13,10 +13,10 @@ vi.mock('../../src/data/body', () => ({
 vi.mock('../../src/data/sessions', () => ({
   listMySessions: vi.fn(async () => [{ id: 's1', user_id: 'u2', template_id: null, nom: 'Jambes', debut: new Date(Date.now() - 86400000).toISOString(), fin: new Date(Date.now() - 82800000).toISOString(), partagee: false, series: [{ exercice_id: 'e1', numero: 1, reps: 8, poids: 60, duree_s: null, distance_m: null, note: null }] }]),
 }));
-vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), setObjectifCoach: vi.fn(), retirerObjectifCoach: vi.fn(async () => undefined), retirerClient: vi.fn() }));
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), getProfilNutrition: vi.fn(async () => null), setObjectifCoach: vi.fn(), retirerObjectifCoach: vi.fn(async () => undefined), retirerClient: vi.fn() }));
 vi.mock('../../src/data/templates', () => ({ listTemplates: vi.fn(async () => []), listTemplatesPour: vi.fn(async () => []) }));
 vi.mock('../../src/data/program', () => ({
-  getProgram: vi.fn(async () => Array(7).fill(null)), getProgramDetails: vi.fn(async () => new Map()),
+  getProgram: vi.fn(async () => Array(7).fill(null)), getProgramDates: vi.fn(async () => new Map()), getProgramDetails: vi.fn(async () => new Map()),
   poserChezClient: vi.fn(), retirerChezClient: vi.fn(),
 }));
 vi.mock('../../src/data/nutrition', () => ({ bilanRepas: vi.fn(async () => []) }));
