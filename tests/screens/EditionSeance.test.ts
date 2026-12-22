@@ -141,3 +141,12 @@ it('superset : on lie un exercice au suivant', async () => {
   const t = vi.mocked(saveTemplate).mock.calls[0][0];
   expect(t.exercices.map((e) => !!e.lie)).toEqual([true, false]);
 });
+
+it('coach : une séance faite pour un client lui est destinée, puis retour à sa fiche', async () => {
+  render(EditionSeance, { id: 'nouvelle', pour: 'b' });
+  await fireEvent.input(screen.getByLabelText('Nom de la séance'), { target: { value: 'Jambes d’Inès' } });
+  await ajouter('Développé couché');
+  await fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la séance' }));
+  await waitFor(() => expect(saveTemplate).toHaveBeenCalledWith(expect.objectContaining({ nom: 'Jambes d’Inès', pour: 'b' })));
+  await waitFor(() => expect(location.hash).toBe('#/coach/client/b/programme'));
+});

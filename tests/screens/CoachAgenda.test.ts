@@ -10,6 +10,7 @@ vi.mock('../../src/data/coaching', () => ({
 }));
 vi.mock('../../src/data/templates', () => ({
   listTemplates: vi.fn(async () => [{ id: 'tj', nom: 'Jambes', emoji: '🦵', exercices: [] }, { id: 'tc', nom: 'Du coach', emoji: '🔥', exercices: [], coach: true }]),
+  listTemplatesPour: vi.fn(async (c: string) => (c === 'c' ? [{ id: 'tp', nom: 'Spécial Hugo', emoji: '⭐', exercices: [], pour: 'c' }] : [])),
 }));
 vi.mock('../../src/data/rdv', async (orig) => ({
   ...(await orig<typeof import('../../src/data/rdv')>()),
@@ -41,7 +42,7 @@ it('poser une séance à une heure avec un client', async () => {
   const { container } = render(CoachAgenda);
   await screen.findByText('Bilan du mois');
   await fireEvent.click(jour(container, '2026-12-28'));
-  await fireEvent.click(screen.getByRole('button', { name: '＋ Nouveau rendez-vous' }));
+  await fireEvent.click(await screen.findByRole('button', { name: '＋ Nouveau rendez-vous' }));
   const d = screen.getByRole('dialog', { name: 'Nouveau rendez-vous' });
   expect(within(d).queryByRole('button', { name: /Lucas/ })).toBeNull(); // pas encore client
   expect(within(d).queryByRole('button', { name: /Du coach/ })).toBeNull();
@@ -52,6 +53,7 @@ it('poser une séance à une heure avec un client', async () => {
   await fireEvent.click(within(d).getByRole('button', { name: '45 min' }));
   await fireEvent.click(within(d).getByRole('button', { name: 'Enregistrer' }));
   expect(within(d).getByText('Choisis une séance.')).toBeInTheDocument();
+  expect(await within(d).findByRole('button', { name: /Spécial Hugo/ })).toBeInTheDocument(); // ses séances à lui
   await fireEvent.click(within(d).getByRole('button', { name: /Jambes/ }));
   await fireEvent.click(within(d).getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(creerRdv).toHaveBeenCalledWith({ client_id: 'c', debut: new Date(2026, 11, 28, 7, 30).toISOString(), duree_min: 45, genre: 'seance', modele_id: 'tj', note: null }));

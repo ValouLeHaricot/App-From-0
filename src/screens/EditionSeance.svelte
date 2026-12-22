@@ -10,7 +10,9 @@
   import ExoInfo from '../components/ExoInfo.svelte';
   import type { Exercise, SetTarget, TemplateExercise } from '../lib/types';
 
-  let { id }: { id: string } = $props();
+  /** pour : client du coach à qui la séance est destinée (fiche client › Programme). */
+  let { id, pour = null }: { id: string; pour?: string | null } = $props();
+  const apres = () => (location.hash = pour ? `#/coach/client/${pour}/programme` : '#/seances');
   const vide = (): SetTarget => ({ reps: null, poids: null, duree_s: null, distance_m: null });
 
   let nom = $state('');
@@ -67,17 +69,17 @@
     if (!nom.trim()) { erreur = 'Donne un nom à la séance.'; return; }
     envoi = true;
     try {
-      await saveTemplate({ id: tid, nom: nom.trim(), emoji,
+      await saveTemplate({ id: tid, nom: nom.trim(), emoji, pour,
         exercices: exos.map((e, i) => ({ exercice_id: e.exercice_id, ordre: i, repos_s: e.repos_s, lie: i < exos.length - 1 && !!e.lie,
           series: e.series.map(({ reps_max, ...s }) => (reps_max != null && s.reps != null && reps_max > s.reps ? { ...s, reps_max } : s)) })) });
-      location.hash = '#/seances';
+      apres();
     } catch (e) { erreur = frMessage(e); }
     finally { envoi = false; }
   }
 
   async function supprimer() {
     if (!tid || !confirm('Supprimer cette séance ?')) return;
-    try { await deleteTemplate(tid); location.hash = '#/seances'; } catch (e) { erreur = frMessage(e); }
+    try { await deleteTemplate(tid); apres(); } catch (e) { erreur = frMessage(e); }
   }
 </script>
 

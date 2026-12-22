@@ -101,6 +101,8 @@
     <CoachClients />
   {:else if espace === 'coach' && $route.name === 'coach-client'}
     {#key $route.params.id}<CoachClient id={$route.params.id} onglet={$route.params.onglet} />{/key}
+  {:else if espace === 'coach' && $route.name === 'coach-seance'}
+    {#key $route.params.tid}<EditionSeance id={$route.params.tid} pour={$route.params.id} />{/key}
   {:else if espace === 'coach' && $route.name === 'coach-agenda'}
     <CoachAgenda />
   {:else if $route.name === 'alimentation'}

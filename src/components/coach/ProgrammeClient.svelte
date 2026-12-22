@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { listTemplates } from '../../data/templates';
+  import { listTemplates, listTemplatesPour } from '../../data/templates';
   import { getProgram, getProgramDetails, poserChezClient, retirerChezClient, type JourPlan } from '../../data/program';
   import { SPORTS } from '../../domain/sports';
   import { activiteDuPlan, PREFIXE_ACTIVITE } from '../../domain/plan';
@@ -12,6 +12,7 @@
 
   let { client, prenom }: { client: string; prenom: string } = $props();
   let modeles = $state<Template[]>([]);
+  let perso = $state<Template[]>([]);
   let prog = $state<WeekProgram>(Array(7).fill(null));
   let details = $state(new Map<string, JourPlan>());
   let moi = $state('');
@@ -24,8 +25,8 @@
   let choix = $state<string | null>(null);
 
   $effect(() => {
-    Promise.all([listTemplates(), myId()])
-      .then(([t, id]) => { modeles = t.filter((m) => !m.coach); moi = id; })
+    Promise.all([listTemplates(), listTemplatesPour(client), myId()])
+      .then(([t, p, id]) => { perso = p; modeles = [...p, ...t.filter((m) => !m.coach)]; moi = id; })
       .catch((e) => (erreur = frMessage(e)))
       .finally(() => (charge = true));
   });
@@ -90,6 +91,15 @@
     <MonthCalendar {year} {month0} seances={mois$.jours} regles={new Set()} marques={mois$.poses} emojis={mois$.emojis} selected={jourChoisi} onpick={ouvrir} />
     <p class="legende muted small"><span><i class="pastille"></i>Posé par toi</span><span>🚫 Indisponible</span></p>
   </div>
+
+  <h2>Séances de {prenom}</h2>
+  {#each perso as m (m.id)}
+    <a class="card ligne" href={`#/coach/client/${client}/seance/${m.id}`}>
+      <strong>{m.emoji ?? '🏋️'} {m.nom}</strong><span class="muted small">{m.exercices.length} exercice{m.exercices.length > 1 ? 's' : ''}</span></a>
+  {:else}
+    <p class="muted center">Aucune séance personnalisée.</p>
+  {/each}
+  <a class="btn block" href={`#/coach/client/${client}/seance/nouvelle`}>＋ Nouvelle séance pour {prenom}</a>
 {/if}
 
 {#if jourChoisi && etatChoisi}
@@ -103,8 +113,15 @@
     {:else if etatChoisi.genre === 'client'}
       <p class="etat">{emojiDe(etatChoisi.valeur)} {prenom} a déjà prévu : {nomDe(etatChoisi.valeur)}</p>
     {:else}
+      {#if perso.length}<p class="muted small sous-titre">Ses séances</p>{/if}
       <div class="options">
-        {#each modeles as m (m.id)}
+        {#each perso as m (m.id)}
+          <button class={{ opt: true, on: choix === m.id }} aria-pressed={choix === m.id} onclick={() => (choix = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
+        {/each}
+      </div>
+      {#if perso.length}<p class="muted small sous-titre">Mes séances</p>{/if}
+      <div class="options">
+        {#each modeles.filter((m) => !m.pour) as m (m.id)}
           <button class={{ opt: true, on: choix === m.id }} aria-pressed={choix === m.id} onclick={() => (choix = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
         {/each}
       </div>
@@ -122,6 +139,7 @@
 {/if}
 
 <style>
+  .ligne { display: flex; justify-content: space-between; align-items: center; color: var(--text); text-decoration: none; }
   .prog :global(.jour) { background: var(--accent-grad); color: var(--accent-text); font-weight: 700; opacity: .45; }
   .prog :global(.jour[data-seance]) { opacity: 1; }
   .prog :global(.jour.marque) { outline: 2px solid var(--text); outline-offset: -2px; }
