@@ -2,7 +2,7 @@ export type ExerciseType = 'reps_poids' | 'poids_du_corps' | 'duree' | 'distance
 export type Theme = 'volcan' | 'crepuscule' | 'ocean' | 'lilas' | 'neon' | 'foret' | 'peche' | 'bonbon';
 export type Sexe = 'femme' | 'homme' | 'autre';
 export interface Profile {
-  id: string; prenom: string; sexe: Sexe; est_coach: boolean; coach_demande?: boolean; theme: Theme;
+  id: string; prenom: string; sexe: Sexe; est_coach: boolean; coach_demande?: boolean; coach_certifie?: boolean; theme: Theme;
   photo_url: string | null; poids_depart: number | null; poids_objectif: number | null;
   date_naissance?: string | null; taille_cm?: number | null; objectif_nutrition?: 'perdre' | 'maintenir' | 'prendre';
   kcal_obj?: number | null; proteines_obj?: number | null; glucides_obj?: number | null; lipides_obj?: number | null;

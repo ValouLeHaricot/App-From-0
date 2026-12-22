@@ -6,6 +6,7 @@
   import { frMessage } from '../lib/errors';
   import Avatar from '../components/Avatar.svelte';
   import GradeCard from '../components/GradeCard.svelte';
+  import CoachBadge from '../components/CoachBadge.svelte';
   import FeedCard from '../components/FeedCard.svelte';
   import RecetteCard from '../components/RecetteCard.svelte';
   import type { Recette } from '../lib/types';
@@ -48,7 +49,7 @@
 
 {#if membre}
   <div class="row between tete">
-    <span class="row"><Avatar prenom={membre.prenom} photo={membre.photo_url} big /><h1>{membre.prenom}</h1></span>
+    <span class="row"><Avatar prenom={membre.prenom} photo={membre.photo_url} big /><span class="nom"><h1>{membre.prenom}</h1><CoachBadge on={membre.coach_certifie} /></span></span>
     {#if !moi}<button class={suivi ? 'ghost' : ''} onclick={basculer}>{suivi ? 'Suivi' : 'Suivre'}</button>{/if}
   </div>
 
@@ -70,6 +71,7 @@
 <style>
   .tete { margin: 4px 0 14px; }
   .tete h1 { margin: 0; }
+  .nom { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .stat { display: flex; align-items: baseline; gap: 8px; }
   .stat b { font-family: 'Barlow Condensed', sans-serif; font-size: 34px; font-weight: 800; }
 </style>

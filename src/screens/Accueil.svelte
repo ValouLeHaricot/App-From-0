@@ -5,6 +5,7 @@
   import { getActive, startSession, type ActiveSession } from '../offline/active';
   import { feed, myFollows, follow, unfollow, memberPoints, listNotifications, nonLues, type FeedItem } from '../data/social';
   import GradeBadge from '../components/GradeBadge.svelte';
+  import CoachBadge from '../components/CoachBadge.svelte';
   import { rejected, clearRejected } from '../offline/queue';
   import { plannedTemplateId, isoDay } from '../domain/week';
   import { frMessage } from '../lib/errors';
@@ -152,7 +153,7 @@
 {/snippet}
 
 <div class="row between entete">
-  <span class="salut"><h1>Bonjour {$me?.prenom}</h1><GradeBadge pts={mesPoints} /></span>
+  <span class="salut"><h1>Bonjour {$me?.prenom}</h1><span class="badges"><GradeBadge pts={mesPoints} /><CoachBadge on={$me?.coach_certifie} /></span></span>
   {@render boutons(false)}
 </div>
 
@@ -222,6 +223,7 @@
   .jour .fini { background: var(--accent-grad); color: var(--accent-text); opacity: .75; }
   .salut { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .salut h1 { margin-bottom: 0; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
   .icones { display: flex; gap: 8px; align-items: center; }
   .icones a { position: relative; text-decoration: none; color: var(--text); }
   .ico { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }

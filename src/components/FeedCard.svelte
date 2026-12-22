@@ -1,6 +1,7 @@
 <script lang="ts">
   import Avatar from './Avatar.svelte';
   import GradeBadge from './GradeBadge.svelte';
+  import CoachBadge from './CoachBadge.svelte';
   import type { FeedItem } from '../data/social';
   import { formatDuree, formatDistance, formatPace, paceSecPerKm } from '../domain/pace';
   import { formatKg } from '../domain/format';
@@ -30,7 +31,7 @@
 <article class="card">
   <div class="row between">
     <a class="row profil" href={`#/membre/${item.auteur.id}`}><Avatar prenom={item.auteur.prenom} photo={item.auteur.photo_url} />
-      <span><span class="qui"><strong>{moi ? 'Moi' : item.auteur.prenom}</strong> <GradeBadge pts={item.auteur.points} /></span>
+      <span><span class="qui"><strong>{moi ? 'Moi' : item.auteur.prenom}</strong> <GradeBadge pts={item.auteur.points} /><CoachBadge on={item.auteur.coach_certifie} /></span>
         <span class="muted small">{ilYa(item.session.fin ?? item.session.debut)}</span></span></a>
     {#if !moi && ontoggle}<button class={suivi ? 'ghost' : ''} onclick={ontoggle}>{suivi ? 'Suivi' : 'Suivre'}</button>{/if}
   </div>
