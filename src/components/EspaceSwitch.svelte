@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Poignée sous le menu : on la glisse vers le haut, toute la page monte et laisse voir l'autre espace.
+  // Poignée au-dessus du menu : on la glisse vers le haut, toute la page monte et laisse voir l'autre espace.
   import { accueilDe, autre, doitBasculer, NOM_ESPACE, type Espace } from '../lib/espace';
 
   let { espace, feuille = null, ondrag }: { espace: Espace; feuille?: HTMLElement | null; ondrag?: (actif: boolean) => void } = $props();
@@ -61,7 +61,7 @@
 </button>
 
 <style>
-  .poignee { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(8px, calc(env(safe-area-inset-bottom) - 6px)); z-index: 11;
+  .poignee { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(6px, calc(env(safe-area-inset-bottom) - 14px)) + 96px); z-index: 11;
     display: flex; align-items: center; gap: 8px; padding: 9px 22px; border-radius: 99px; color: var(--text); font-weight: 700;
     font-size: 13px; text-transform: uppercase; letter-spacing: .06em; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
   .poignee svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
