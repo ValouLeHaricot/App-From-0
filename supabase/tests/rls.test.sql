@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(124);
+select plan(130);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -191,6 +191,21 @@ select is((select kcal from public.objectifs_coach), 2200, 'B voit les macros fi
 update public.objectifs_coach set kcal = 4000;
 select is((select kcal from public.objectifs_coach), 2200, 'B ne les modifie pas lui-même');
 select lives_ok($$ delete from public.objectifs_coach where client_id = '00000000-0000-0000-0000-00000000000b' $$, 'B reprend la main');
+-- Recettes données par le coach (0031)
+reset role;
+insert into public.recettes (id, user_id, nom, partagee) values ('70000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000c', 'Bowl du coach', false);
+insert into public.recette_ingredients (recette_id, nom, grammes, kcal) values ('70000000-0000-0000-0000-00000000000c', 'Quinoa', 100, 120);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.recettes where id = '70000000-0000-0000-0000-00000000000c'), 0, 'B ne voit pas la recette privée de C');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok($$ insert into public.recettes_donnees (recette_id, client_id, coach_id) values ('70000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c') $$, 'C donne sa recette à B');
+select throws_ok($$ insert into public.recettes_donnees (recette_id, client_id, coach_id) values ('70000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000c') $$, '42501', null, 'C ne donne pas de recette à qui n''est pas son client');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.recettes where id = '70000000-0000-0000-0000-00000000000c'), 1, 'B lit la recette donnée');
+select is((select count(*)::int from public.recette_ingredients where recette_id = '70000000-0000-0000-0000-00000000000c'), 1, 'et ses ingrédients');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.recettes where id = '70000000-0000-0000-0000-00000000000c'), 0, 'A ne la voit toujours pas');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');

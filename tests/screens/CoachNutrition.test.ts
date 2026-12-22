@@ -11,6 +11,13 @@ vi.mock('../../src/data/nutrition', () => ({
   bilanRepas: vi.fn(async () => [{ jour: '2026-12-21', kcal: 2100.4, proteines: 150, glucides: 220, lipides: 70 }, { jour: '2026-12-20', kcal: 1900, proteines: 120, glucides: 200, lipides: 60 }]),
 }));
 
+vi.mock('../../src/data/recettes', () => ({
+  listMesRecettes: vi.fn(async () => [{ id: 'r1', user_id: 'moi', nom: 'Bowl poulet', photo_url: null, portions: 2, temps_min: null, etapes: '', partagee: false, cree_le: '', ingredients: [{ aliment_id: null, nom: 'Riz', grammes: 200, kcal: 800, proteines: 10, glucides: 160, lipides: 4 }] }]),
+  recettesDonneesA: vi.fn(async () => new Set<string>()),
+  donnerRecette: vi.fn(async () => undefined),
+  reprendreRecette: vi.fn(async () => undefined),
+}));
+
 import CoachNutrition from '../../src/screens/CoachNutrition.svelte';
 import { setObjectifCoach, retirerObjectifCoach, getObjectifCoach } from '../../src/data/coaching';
 
@@ -40,4 +47,15 @@ it('retirer les macros déjà fixées', async () => {
   await fireEvent.click(screen.getByRole('button', { name: /Retirer/ }));
   await waitFor(() => expect(retirerObjectifCoach).toHaveBeenCalledWith('b'));
   expect(await screen.findByText('Inès revient à son propre calcul.')).toBeInTheDocument();
+});
+
+import { donnerRecette, reprendreRecette } from '../../src/data/recettes';
+it('donner une de mes recettes au client, puis la reprendre', async () => {
+  render(CoachNutrition);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Donner Bowl poulet à Inès' }));
+  expect(donnerRecette).toHaveBeenCalledWith('r1', 'b');
+  const b = await screen.findByRole('button', { name: 'Reprendre Bowl poulet' });
+  expect(b).toHaveTextContent('Donnée ✓');
+  await fireEvent.click(b);
+  expect(reprendreRecette).toHaveBeenCalledWith('r1', 'b');
 });

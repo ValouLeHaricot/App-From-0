@@ -10,6 +10,7 @@ vi.mock('../../src/data/profiles', () => ({ me: writable({ id: 'u1', prenom: 'L�
 vi.mock('../../src/data/recettes', () => ({
   listMesRecettes: vi.fn(async () => [R.bowl]),
   listLivre: vi.fn(async () => []),
+  listRecettesDuCoach: vi.fn(async () => []),
   getRecette: vi.fn(async (id: string) => ({ recette: id === 'r1' ? R.bowl : { ...R.bowl, id: 'r9', user_id: 'u2', nom: 'Crêpes', partagee: true }, auteur: { id: 'u2', prenom: 'Inès', photo_url: null }, dansLivre: false })),
   saveRecette: vi.fn(async () => 'r2'), deleteRecette: vi.fn(), setRecettePartagee: vi.fn(), ajouterAuLivre: vi.fn(), retirerDuLivre: vi.fn(),
   uploadPhotoRecette: vi.fn(async () => 'https://x/p.jpg'),
@@ -81,4 +82,12 @@ it('créer une recette avec un ingrédient de la bibliothèque', async () => {
     ingredients: [{ aliment_id: 'a3', nom: 'Brocoli, cuit', grammes: 200, kcal: 58, proteines: 5, glucides: 3.8, lipides: 0.8 }],
   })));
   await waitFor(() => expect(location.hash).toBe('#/recettes/r2'));
+});
+
+import { listRecettesDuCoach } from '../../src/data/recettes';
+it('les recettes données par mon coach ont leur onglet Coach', async () => {
+  vi.mocked(listRecettesDuCoach).mockResolvedValueOnce([{ ...R.bowl, id: 'rc', user_id: 'c1', nom: 'Bowl du coach' }]);
+  render(Recettes);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Coach' }));
+  expect(await screen.findByRole('link', { name: /Bowl du coach/ })).toHaveAttribute('href', '#/recettes/rc');
 });
