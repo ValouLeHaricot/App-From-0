@@ -30,7 +30,9 @@ export const glisseOnglets = (params: () => ParamsOnglets) => (node: HTMLElement
 
   function bas(e: TouchEvent) {
     if (e.touches.length !== 1) { g = null; return; }
-    if (!node.contains(e.target as Node)) return; // le menu et les feuilles hors de la page ne sont pas concernés
+    // Sur la page ou dans une zone vide autour d’elle (le fond de l’écran) ; pas sur le menu, qui est à côté.
+    const cible = e.target as Node;
+    if (!node.contains(cible) && !cible.contains(node)) return;
     const t = e.touches[0], w = window.innerWidth;
     if (t.clientX < BORD || t.clientX > w - BORD) return;
     if (defileDeCote(e.target as Element, node)) return;
