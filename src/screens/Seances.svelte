@@ -1,6 +1,6 @@
 <script lang="ts">
   import { listTemplates, duplicateTemplate, deleteTemplate } from '../data/templates';
-  import { getProgram, getProgramDates, setProgramDay, setProgramDate, clearProgramDate, getProgramSeries, setProgramSeries, deleteProgramSeries } from '../data/program';
+  import { getProgram, getProgramDates, getProgramDetails, setIndispo, type JourPlan, setProgramDay, setProgramDate, clearProgramDate, getProgramSeries, setProgramSeries, deleteProgramSeries } from '../data/program';
   import { SPORTS } from '../domain/sports';
   import { activiteDuPlan, datesRecurrence, PREFIXE_ACTIVITE } from '../domain/plan';
   import DateField from '../components/DateField.svelte';
@@ -22,6 +22,9 @@
   let charge = $state(false);
   let aSupprimer = $state<string | null>(null);
   let series = $state(new Map<string, string>());
+  let details = $state(new Map<string, JourPlan>());
+  const INDISPO = 'indispo';
+  let mesModeles = $derived(modeles.filter((m) => !m.coach));
   let repeter = $state(false);
   let du = $state('');
   let au = $state('');
@@ -29,8 +32,8 @@
 
   async function charger() {
     try {
-      [modeles, prog, exceptions, series] = await Promise.all([listTemplates(), getProgram(), getProgramDates().catch(() => new Map<string, string | null>()),
-        getProgramSeries().catch(() => new Map<string, string>())]);
+      [modeles, prog, exceptions, series, details] = await Promise.all([listTemplates(), getProgram(), getProgramDates().catch(() => new Map<string, string | null>()),
+        getProgramSeries().catch(() => new Map<string, string>()), getProgramDetails().catch(() => new Map<string, JourPlan>())]);
     }
     catch (e) { erreur = frMessage(e); }
     finally { charge = true; }
@@ -52,6 +55,7 @@
     const n = new Date(year, month0 + 1, 0).getDate();
     for (let j = 1; j <= n; j++) {
       const d = isoDay(new Date(year, month0, j));
+      if (details.get(d)?.indispo) { emojis.set(d, '🚫'); continue; }
       const id = prevue(d);
       if (!id) continue;
       jours.add(d);
@@ -62,7 +66,7 @@
   });
 
   function mois(k: number) { const t = new Date(year, month0 + k, 1); year = t.getFullYear(); month0 = t.getMonth(); }
-  function ouvrir(d: string) { jourChoisi = d; choix = prevue(d); repeter = false; du = d; au = ''; pas = 'semaine'; }
+  function ouvrir(d: string) { jourChoisi = d; choix = details.get(d)?.indispo ? INDISPO : prevue(d); repeter = false; du = d; au = ''; pas = 'semaine'; }
   const titreJour = (d: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date(d)); return t[0].toUpperCase() + t.slice(1); };
 
   async function toutesLesSemaines() {
@@ -75,18 +79,22 @@
     catch (e) { prog = avant; exceptions = avEx; erreur = frMessage(e); }
   }
 
+  function detail(d: string, j: JourPlan | null) { const m = new Map(details); if (j) m.set(d, j); else m.delete(d); details = m; }
+
   async function ceJourSeulement() {
     if (!jourChoisi) return;
-    const d = jourChoisi, avant = new Map(exceptions);
-    exceptions = new Map(exceptions).set(d, choix);
+    const d = jourChoisi, avant = new Map(exceptions), avD = new Map(details), indispo = choix === INDISPO;
+    exceptions = new Map(exceptions).set(d, indispo ? null : choix);
+    detail(d, { valeur: indispo ? null : choix, indispo, coach_id: null });
     jourChoisi = null;
-    try { await setProgramDate(d, choix); } catch (e) { exceptions = avant; erreur = frMessage(e); }
+    try { if (indispo) await setIndispo(d); else await setProgramDate(d, choix); } catch (e) { exceptions = avant; details = avD; erreur = frMessage(e); }
   }
 
   async function supprimerJour() {
     if (!jourChoisi) return;
     const d = jourChoisi, avant = new Map(exceptions);
     exceptions = new Map(exceptions).set(d, null);
+    detail(d, null);
     jourChoisi = null;
     try { await setProgramDate(d, null); } catch (e) { exceptions = avant; erreur = frMessage(e); }
   }
@@ -108,6 +116,8 @@
     exceptions = ex; series = se; jourChoisi = null;
     try { await deleteProgramSeries(serie); } catch (e) { [exceptions, series] = avant; erreur = frMessage(e); }
   }
+  let parCoach = $derived(jourChoisi ? !!details.get(jourChoisi)?.coach_id : false);
+  let indispoChoisi = $derived(jourChoisi ? !!details.get(jourChoisi)?.indispo : false);
   let serieChoisie = $derived(jourChoisi ? series.get(jourChoisi) ?? null : null);
   const tailleSerie = (serie: string) => [...series.values()].filter((s) => s === serie).length;
 
@@ -115,6 +125,7 @@
     if (!jourChoisi) return;
     const d = jourChoisi, avant = new Map(exceptions);
     const m = new Map(exceptions); m.delete(d); exceptions = m;
+    detail(d, null);
     jourChoisi = null;
     try { await clearProgramDate(d); } catch (e) { exceptions = avant; erreur = frMessage(e); }
   }
@@ -132,7 +143,7 @@
 <div class="row duo"><a class="btn" href="#/seances/nouvelle">＋ Nouvelle séance</a>
   <a class="btn ghost" href="#/exercices">Liste d'exercices</a></div>
 <h2>Séances</h2>
-{#each modeles as m (m.id)}
+{#each mesModeles as m (m.id)}
   <div class="card">
     <div class="row between">
       <a href={`#/seances/${m.id}`} class="titre"><strong>{#if m.emoji}<span class="emoji">{m.emoji}</span>{/if}{m.nom}</strong><br />
@@ -159,11 +170,13 @@
   <div class="feuille" role="dialog" aria-modal="true" aria-label={titreJour(jourChoisi)}>
     <div class="row between"><h2 style="margin:0;color:var(--text)">{titreJour(jourChoisi)}</h2>
       <button class="icon" onclick={() => (jourChoisi = null)} aria-label="Fermer">✕</button></div>
+    {#if parCoach}<p class="muted small coach">Prévu par ton coach</p>{/if}
     <div class="options">
-      {#each modeles as m (m.id)}
+      {#each modeles.filter((m) => !m.coach || m.id === prevue(jourChoisi!)) as m (m.id)}
         <button class={{ opt: true, on: choix === m.id }} aria-pressed={choix === m.id} onclick={() => (choix = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
       {/each}
       <button class={{ opt: true, on: choix === null }} aria-pressed={choix === null} onclick={() => (choix = null)}>😴 Repos</button>
+      <button class={{ opt: true, on: choix === INDISPO }} aria-pressed={choix === INDISPO} onclick={() => (choix = INDISPO)}>🚫 Indisponible</button>
     </div>
     <p class="muted small sous-titre">Autres activités</p>
     <div class="options">
@@ -172,7 +185,9 @@
           onclick={() => (choix = PREFIXE_ACTIVITE + sp.cle)}>{sp.emoji} {sp.nom}</button>
       {/each}
     </div>
-    {#if repeter}
+    {#if choix === INDISPO}
+      <button class="block" onclick={ceJourSeulement}>Ce jour seulement</button>
+    {:else if repeter}
       <div class="row duo">
         <div class="field"><label for="rp-du">Du</label><DateField id="rp-du" label="Du" bind:value={du} /></div>
         <div class="field"><label for="rp-au">Au</label><DateField id="rp-au" label="Au" vide="Choisir" bind:value={au} /></div>
@@ -190,7 +205,7 @@
       </div>
       <button class="ghost block repeter" onclick={() => (repeter = true)}>Répéter sur une période</button>
     {/if}
-    {#if prevue(jourChoisi)}<button class="link block danger" onclick={supprimerJour}>Supprimer ce jour</button>{/if}
+    {#if prevue(jourChoisi) || indispoChoisi}<button class="link block danger" onclick={supprimerJour}>Supprimer ce jour</button>{/if}
     {#if serieChoisie}
       <button class="link block danger" onclick={() => supprimerRecurrence(serieChoisie!)}>Supprimer toute la récurrence ({tailleSerie(serieChoisie)} jours)</button>
     {/if}
@@ -212,6 +227,7 @@
   .titre { color: var(--text); text-decoration: none; flex: 1; }
   .sous-titre { margin: 0 0 -6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   .repeter { margin-top: 8px; }
+  .coach { margin: 8px 0 0; color: var(--accent); font-weight: 600; }
   .danger { color: var(--danger); }
   .duo .field { flex: 1 1 0; min-width: 0; }
   .emoji { margin-right: 6px; }

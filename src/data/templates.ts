@@ -1,22 +1,24 @@
 import { supabase, must, myId } from '../lib/supabase';
 import type { Exercise, SetTarget, Template, TemplateExercise } from '../lib/types';
 
-const SEL = 'id, nom, emoji, modeles_exercices(exercice_id, ordre, repos_s, series, lie, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
+const SEL = 'id, user_id, nom, emoji, modeles_exercices(exercice_id, ordre, repos_s, series, lie, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
 
-interface Row { id: string; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean | null; exercices: Exercise }[] }
+interface Row { id: string; user_id?: string; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean | null; exercices: Exercise }[] }
 
-function fromRow(r: Row): Template {
+function fromRow(r: Row, moi?: string): Template {
   return {
-    id: r.id, nom: r.nom, emoji: r.emoji ?? null,
+    id: r.id, nom: r.nom, emoji: r.emoji ?? null, ...(moi && r.user_id && r.user_id !== moi ? { coach: true } : {}),
     exercices: r.modeles_exercices
       .map((m) => ({ exercice_id: m.exercice_id, ordre: m.ordre, repos_s: m.repos_s, series: m.series, lie: !!m.lie, exercice: m.exercices }))
       .sort((a, b) => a.ordre - b.ordre),
   };
 }
 
+/** Mes séances, puis celles de mon coach (coach: true) que je peux lancer. */
 export async function listTemplates(): Promise<Template[]> {
-  const rows = must(await supabase.from('modeles').select(SEL).order('cree_le')) as unknown as Row[];
-  return rows.map(fromRow);
+  const [rows, moi] = await Promise.all([supabase.from('modeles').select(SEL).order('cree_le').then((r) => must(r) as unknown as Row[]), myId()]);
+  const t = rows.map((r) => fromRow(r, moi));
+  return [...t.filter((x) => !x.coach), ...t.filter((x) => x.coach)];
 }
 
 export async function getTemplate(id: string): Promise<Template> {

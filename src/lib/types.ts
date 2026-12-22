@@ -29,7 +29,7 @@ export interface Exercise {
 export interface SetTarget { reps: number | null; reps_max?: number | null; poids: number | null; duree_s: number | null; distance_m: number | null; }
 /** `lie` : en superset avec l'exercice suivant. */
 export interface TemplateExercise { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean; exercice?: Exercise; }
-export interface Template { id: string; nom: string; emoji?: string | null; exercices: TemplateExercise[]; }
+export interface Template { id: string; nom: string; emoji?: string | null; exercices: TemplateExercise[]; coach?: boolean; }
 /** 7 cases, index 0 = lundi, valeur = id de séance modèle ou null (Repos) */
 export type WeekProgram = (string | null)[];
 export interface DoneSet {

@@ -2,9 +2,9 @@
   import { monthGrid } from '../domain/calendar';
   import { isoDay } from '../domain/week';
 
-  let { year, month0, seances, regles, emojis = new Map(), onpick, selected = null }: {
+  let { year, month0, seances, regles, emojis = new Map(), onpick, selected = null, marques = new Set() }: {
     year: number; month0: number; seances: Set<string>; regles: Set<string>; emojis?: Map<string, string>;
-    onpick?: (day: string) => void; selected?: string | null;
+    onpick?: (day: string) => void; selected?: string | null; marques?: Set<string>;
   } = $props();
 
   const today = isoDay(new Date());
@@ -16,7 +16,7 @@
   {#each grille as semaine}
     {#each semaine as d}
       {#if d}
-        <button class={{ jour: true, regles: regles.has(d), auj: d === today, sel: d === selected }} data-day={d}
+        <button class={{ jour: true, regles: regles.has(d), auj: d === today, sel: d === selected, marque: marques.has(d) }} data-day={d}
           data-regles={regles.has(d) ? '' : undefined} data-seance={seances.has(d) ? '' : undefined} onclick={() => onpick?.(d)}>
           {Number(d.slice(8))}
           {#if emojis.get(d)}<span class="emo">{emojis.get(d)}</span>{:else if seances.has(d)}<span class="dot"></span>{/if}

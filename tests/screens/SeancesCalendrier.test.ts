@@ -2,22 +2,25 @@ import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 
 vi.mock('../../src/data/templates', () => ({
-  listTemplates: vi.fn(async () => [{ id: 't1', nom: 'Pecs', emoji: '💪', exercices: [] }, { id: 't2', nom: 'Jambes', emoji: '🦵', exercices: [] }]),
+  listTemplates: vi.fn(async () => [{ id: 't1', nom: 'Pecs', emoji: '💪', exercices: [] }, { id: 't2', nom: 'Jambes', emoji: '🦵', exercices: [] },
+    { id: 'tc', nom: 'Full body coach', emoji: '🔥', exercices: [], coach: true }]),
   duplicateTemplate: vi.fn(), deleteTemplate: vi.fn(),
 }));
 vi.mock('../../src/data/program', () => ({
   getProgram: vi.fn(async () => ['t1', null, null, null, null, null, null]),
-  getProgramDates: vi.fn(async () => new Map([['2026-12-14', null]])),
+  getProgramDates: vi.fn(async () => new Map<string, string | null>([['2026-12-14', null], ['2026-12-23', 'tc']])),
   setProgramDay: vi.fn(async () => undefined),
   setProgramDate: vi.fn(async () => undefined),
   clearProgramDate: vi.fn(async () => undefined),
   getProgramSeries: vi.fn(async () => new Map()),
   setProgramSeries: vi.fn(async () => undefined),
   deleteProgramSeries: vi.fn(async () => undefined),
+  getProgramDetails: vi.fn(async () => new Map([['2026-12-14', { valeur: null, indispo: true, coach_id: null }], ['2026-12-23', { valeur: 'tc', indispo: false, coach_id: 'c1' }]])),
+  setIndispo: vi.fn(async () => undefined),
 }));
 
 import Seances from '../../src/screens/Seances.svelte';
-import { setProgramDay, setProgramDate, setProgramSeries, deleteProgramSeries, getProgramDates, getProgramSeries } from '../../src/data/program';
+import { setIndispo, setProgramDay, setProgramDate, setProgramSeries, deleteProgramSeries, getProgramDates, getProgramSeries } from '../../src/data/program';
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 21, 9)); vi.clearAllMocks(); });
 afterEach(() => vi.useRealTimers());
@@ -100,4 +103,24 @@ it('supprimer toute une récurrence', async () => {
   await fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Supprimer toute la récurrence (2 jours)' }));
   expect(deleteProgramSeries).toHaveBeenCalledWith('S1');
   await waitFor(() => expect(jour(container, '2026-12-30')).not.toHaveTextContent('🦵'));
+});
+
+it('jour indisponible et séance posée par le coach', async () => {
+  const { container } = render(Seances);
+  await waitFor(() => expect(jour(container, '2026-12-14')).toHaveTextContent('🚫'));
+  expect(jour(container, '2026-12-23')).toHaveTextContent('🔥');
+  expect(screen.queryByRole('link', { name: /Full body coach/ })).toBeNull(); // pas dans ma liste de séances
+  await fireEvent.click(jour(container, '2026-12-23'));
+  let d = await screen.findByRole('dialog');
+  expect(d).toHaveTextContent('Prévu par ton coach');
+  expect(within(d).getByRole('button', { name: /Full body coach/ })).toHaveAttribute('aria-pressed', 'true');
+  await fireEvent.click(within(d).getByRole('button', { name: 'Fermer' }));
+  await fireEvent.click(jour(container, '2026-12-29'));
+  d = await screen.findByRole('dialog');
+  expect(within(d).queryByRole('button', { name: /Full body coach/ })).toBeNull();
+  await fireEvent.click(within(d).getByRole('button', { name: '🚫 Indisponible' }));
+  expect(within(d).queryByRole('button', { name: /Tous les/ })).toBeNull();
+  await fireEvent.click(within(d).getByRole('button', { name: 'Ce jour seulement' }));
+  expect(setIndispo).toHaveBeenCalledWith('2026-12-29');
+  await waitFor(() => expect(jour(container, '2026-12-29')).toHaveTextContent('🚫'));
 });

@@ -11,7 +11,7 @@
   let erreur = $state('');
 
   $effect(() => {
-    Promise.all([listTemplates(), getProgram()]).then(([m, p]) => { modeles = m; prog = p; }).catch((e) => (erreur = frMessage(e)));
+    Promise.all([listTemplates(), getProgram()]).then(([m, p]) => { modeles = m.filter((t) => !t.coach); prog = p; }).catch((e) => (erreur = frMessage(e)));
   });
 
   async function changer(j: number, v: string) {
