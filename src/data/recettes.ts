@@ -94,3 +94,28 @@ export async function feedRecettes(avant?: string, limite = 20): Promise<{ recet
   const parId = new Map(auteurs.map((a) => [a.id, a]));
   return rows.map((recette) => ({ recette, auteur: parId.get(recette.user_id) ?? { id: recette.user_id, prenom: '?', photo_url: null } }));
 }
+
+/** Recettes que mon coach m'a données, de la plus récente à la plus ancienne. */
+export async function listRecettesDuCoach(): Promise<Recette[]> {
+  const r = await supabase.from('recettes_donnees').select('recette_id').eq('client_id', await myId()).order('donne_le', { ascending: false });
+  if (r.error) return [];
+  const ids = (r.data as { recette_id: string }[]).map((x) => x.recette_id);
+  if (!ids.length) return [];
+  const rows = must(await supabase.from('recettes').select(SEL).in('id', ids)) as unknown as Ligne[];
+  const parId = new Map(rows.map((x) => [x.id, depuisLigne(x)]));
+  return ids.map((id) => parId.get(id)).filter((x): x is Recette => !!x);
+}
+
+/** Pour un coach : les recettes déjà données à ce client. */
+export async function recettesDonneesA(client: string): Promise<Set<string>> {
+  const r = await supabase.from('recettes_donnees').select('recette_id').eq('client_id', client).eq('coach_id', await myId());
+  return new Set(r.error ? [] : (r.data as { recette_id: string }[]).map((x) => x.recette_id));
+}
+
+export async function donnerRecette(recette: string, client: string): Promise<void> {
+  must(await supabase.from('recettes_donnees').insert({ recette_id: recette, client_id: client, coach_id: await myId() }));
+}
+
+export async function reprendreRecette(recette: string, client: string): Promise<void> {
+  must(await supabase.from('recettes_donnees').delete().eq('recette_id', recette).eq('client_id', client));
+}

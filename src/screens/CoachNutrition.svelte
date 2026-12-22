@@ -1,6 +1,9 @@
 <script lang="ts">
   import { listClients, getObjectifCoach, setObjectifCoach, retirerObjectifCoach, type Lien } from '../data/coaching';
   import { bilanRepas } from '../data/nutrition';
+  import { listMesRecettes, recettesDonneesA, donnerRecette, reprendreRecette } from '../data/recettes';
+  import { parPortion } from '../domain/nutrition';
+  import type { Recette } from '../lib/types';
   import { isoDay, frDate } from '../domain/week';
   import { parseNum } from '../lib/num';
   import { ent } from '../lib/fmt';
@@ -21,6 +24,17 @@
   let charge = $state(false);
   let erreur = $state('');
   let ok = $state('');
+  let recettes = $state<Recette[]>([]);
+  let donnees = $state(new Set<string>());
+  $effect(() => { listMesRecettes().then((r) => (recettes = r)).catch(() => undefined); });
+  $effect(() => { const c = client; if (c) recettesDonneesA(c).then((d) => { if (client === c) donnees = d; }).catch(() => undefined); });
+  async function basculer(r: Recette) {
+    if (!client) return;
+    const c = client, avait = donnees.has(r.id), avant = new Set(donnees), d = new Set(donnees);
+    if (avait) d.delete(r.id); else d.add(r.id);
+    donnees = d;
+    try { if (avait) await reprendreRecette(r.id, c); else await donnerRecette(r.id, c); } catch (e) { donnees = avant; erreur = frMessage(e); }
+  }
 
   $effect(() => {
     listClients().then((l) => { clients = l.filter((x) => x.statut === 'accepte'); client = clients[0]?.membre.id ?? null; })
@@ -89,6 +103,18 @@
     {#if existe}<button class="link block danger" onclick={retirer}>Retirer (retour à son calcul)</button>{/if}
   </section>
 
+  <h2>Recettes</h2>
+  <section class="card">
+    {#each recettes as r (r.id)}
+      <div class="list-item recette"><span class="txt"><strong>{r.nom}</strong>
+        <span class="muted small">{ent(parPortion(r.ingredients, r.portions).kcal)} kcal / portion</span></span>
+        <button class={{ ghost: !donnees.has(r.id) }} aria-pressed={donnees.has(r.id)} aria-label={donnees.has(r.id) ? `Reprendre ${r.nom}` : `Donner ${r.nom} à ${prenom}`}
+          onclick={() => basculer(r)}>{donnees.has(r.id) ? 'Donnée ✓' : 'Donner'}</button></div>
+    {:else}
+      <p class="muted">Aucune recette.</p>
+    {/each}
+  </section>
+
   <h2>7 derniers jours</h2>
   <section class="card">
     {#if moyenne != null}<p class="moy"><strong>{ent(moyenne)} kcal</strong> <span class="muted small">en moyenne par jour noté</span></p>{/if}
@@ -103,6 +129,9 @@
 {/if}
 
 <style>
+  .recette { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .recette .txt { display: flex; flex-direction: column; min-width: 0; }
+  .recette button { flex: none; padding: 8px 14px; }
   .clients { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 4px; padding-bottom: 4px; }
   .cl { display: flex; align-items: center; gap: 8px; background: var(--surface-2); color: var(--text); padding: 6px 14px 6px 6px; font-weight: 600; white-space: nowrap; }
   .cl :global(.avatar) { width: 30px; height: 30px; font-size: 13px; }
