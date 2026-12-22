@@ -4,7 +4,7 @@ import { plannedTemplateId, weekdayIndex } from './week';
 export type ObjectifNutrition = 'perdre' | 'maintenir' | 'prendre';
 export interface Macros { kcal: number; proteines: number; glucides: number; lipides: number; }
 export interface ProfilNutrition { sexe: Sexe; poids: number; taille: number; age: number; seances: number; objectif: ObjectifNutrition; }
-export interface Objectifs extends Macros { auto: boolean; }
+export interface Objectifs extends Macros { auto: boolean; coach?: boolean; }
 
 export const MOMENTS = [
   { cle: 'petit_dejeuner', nom: 'Petit-déjeuner' },

@@ -8,6 +8,14 @@
   import { ent } from '../lib/fmt';
   import { frMessage } from '../lib/errors';
   import DateField from '../components/DateField.svelte';
+  import { getObjectifCoach, retirerObjectifCoach, type ObjectifCoach } from '../data/coaching';
+
+  let duCoach = $state<ObjectifCoach | null>(null);
+  $effect(() => { getObjectifCoach().then((o) => (duCoach = o)).catch(() => undefined); });
+  async function reprendre() {
+    if (!confirm('Revenir à ton propre calcul ? Ton coach pourra fixer de nouveau tes macros.')) return;
+    try { await retirerObjectifCoach(); duCoach = null; } catch (e) { erreur = frMessage(e); }
+  }
 
   const CHAMPS = [
     { k: 'kcal', nom: 'Kcal', label: 'Ajustement kcal', u: '' }, { k: 'proteines', nom: 'Protéines', label: 'Ajustement protéines (g)', u: ' g' },
@@ -76,6 +84,18 @@
 <div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Objectif</h1></div>
 {#if erreur}<p class="error">{erreur}</p>{/if}
 
+{#if duCoach}
+  <section class="card coach" aria-label="Fixé par ton coach">
+    <strong>Fixé par ton coach</strong>
+    <div class="valeurs">
+      {#each [['kcal', 'kcal', ''], ['proteines', 'Protéines', ' g'], ['glucides', 'Glucides', ' g'], ['lipides', 'Lipides', ' g']] as const as [k, nom, u] (k)}
+        <span><b data-testid={`coach-${k}`}>{ent(duCoach[k])}{u}</b><i>{nom}</i></span>
+      {/each}
+    </div>
+    <button class="ghost block" onclick={reprendre}>Reprendre la main</button>
+  </section>
+{/if}
+
 <section class="card">
   <div class="chips">
     {#each OBJECTIFS as o (o.cle)}
@@ -133,6 +153,9 @@
 {#if ok}<p class="center small">Enregistré ✓</p>{/if}
 
 <style>
+  .coach { border: 1px solid var(--accent); }
+  .coach strong { display: block; color: var(--accent); margin-bottom: 10px; }
+  .coach button { margin-top: 12px; }
   .chips { display: flex; gap: 8px; }
   .chip { flex: 1; }
   .profil { margin-top: 12px; }

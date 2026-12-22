@@ -65,7 +65,20 @@ export async function createAliment(a: Pick<Aliment, 'nom' | 'marque' | 'kcal' |
 }
 
 export async function listRepas(jour: string): Promise<EntreeRepas[]> {
-  return (must(await supabase.from('repas').select(REP).eq('jour', jour).order('cree_le')) as EntreeRepas[]).map(nombres);
+  return (must(await supabase.from('repas').select(REP).eq('user_id', await myId()).eq('jour', jour).order('cree_le')) as EntreeRepas[]).map(nombres);
+}
+
+/** Bilan par jour des repas d'un client (pour son coach), du plus récent au plus ancien. */
+export async function bilanRepas(membre: string, du: string, au: string): Promise<{ jour: string; kcal: number; proteines: number; glucides: number; lipides: number }[]> {
+  const rows = must(await supabase.from('repas').select('jour, kcal, proteines, glucides, lipides').eq('user_id', membre).gte('jour', du).lte('jour', au)) as
+    { jour: string; kcal: number | string; proteines: number | string; glucides: number | string; lipides: number | string }[];
+  const m = new Map<string, { jour: string; kcal: number; proteines: number; glucides: number; lipides: number }>();
+  for (const r of rows) {
+    const t = m.get(r.jour) ?? { jour: r.jour, kcal: 0, proteines: 0, glucides: 0, lipides: 0 };
+    t.kcal += Number(r.kcal); t.proteines += Number(r.proteines); t.glucides += Number(r.glucides); t.lipides += Number(r.lipides);
+    m.set(r.jour, t);
+  }
+  return [...m.values()].sort((a, b) => b.jour.localeCompare(a.jour));
 }
 
 export async function addRepas(e: Omit<EntreeRepas, 'id'>): Promise<EntreeRepas> {

@@ -12,7 +12,7 @@ vi.mock('../../src/data/body', () => ({
 vi.mock('../../src/data/sessions', () => ({
   listMySessions: vi.fn(async () => [{ id: 's1', user_id: 'u2', template_id: null, nom: 'Jambes', debut: '2026-12-21T10:00:00Z', fin: '2026-12-21T11:00:00Z', partagee: false, series: [{ exercice_id: 'e1', numero: 1, reps: 8, poids: 60, duree_s: null, distance_m: null, note: null }] }]),
 }));
-vi.mock('../../src/data/coaching', () => ({ retirerClient: vi.fn() }));
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), retirerObjectifCoach: vi.fn(async () => undefined), retirerClient: vi.fn() }));
 
 import CoachClient from '../../src/screens/CoachClient.svelte';
 import { listWeighings, listMeasurements } from '../../src/data/body';

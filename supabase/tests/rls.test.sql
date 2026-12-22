@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(117);
+select plan(124);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -175,6 +175,22 @@ select is((select count(*)::int from public.programme_dates where user_id = '000
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.programme_dates where user_id = '00000000-0000-0000-0000-00000000000b' and date >= '2027-01-01'), 0, 'A ne voit pas le planning de B');
 select is((select count(*)::int from public.modeles where user_id = '00000000-0000-0000-0000-00000000000c'), 0, 'A ne voit pas les séances de C');
+-- Macros fixées par le coach (0030)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok($$ insert into public.objectifs_coach (client_id, coach_id, kcal, proteines, glucides, lipides) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c', 2200, 160, 230, 70) $$, 'C fixe les macros de B');
+reset role;
+insert into public.repas (user_id, jour, moment, nom, grammes, kcal) values ('00000000-0000-0000-0000-00000000000b', '2026-12-20', 'dejeuner', 'Riz', 200, 260);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select is((select count(*)::int from public.repas where user_id = '00000000-0000-0000-0000-00000000000b'), 1, 'C lit les repas de B');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select throws_ok($$ insert into public.objectifs_coach (client_id, coach_id, kcal, proteines, glucides, lipides) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000c', 2000, 100, 200, 60) $$, '42501', null, 'A ne peut pas s''inventer un coach');
+select is((select count(*)::int from public.objectifs_coach), 0, 'A ne voit pas les macros de B');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select kcal from public.objectifs_coach), 2200, 'B voit les macros fixées par son coach');
+update public.objectifs_coach set kcal = 4000;
+select is((select kcal from public.objectifs_coach), 2200, 'B ne les modifie pas lui-même');
+select lives_ok($$ delete from public.objectifs_coach where client_id = '00000000-0000-0000-0000-00000000000b' $$, 'B reprend la main');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');

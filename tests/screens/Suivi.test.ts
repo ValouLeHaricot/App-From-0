@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/svelte';
 
 const { meStore } = vi.hoisted(() => ({ meStore: { v: null as null | import('svelte/store').Writable<Record<string, unknown> | null> } }));
 
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), retirerObjectifCoach: vi.fn(async () => undefined) }));
 vi.mock('../../src/data/profiles', async () => { const { writable } = await import('svelte/store'); meStore.v = writable(null); return { me: meStore.v }; });
 vi.mock('../../src/data/body', () => ({
   listWeighings: vi.fn(async () => [{ id: 'p1', date: '2026-11-01', kg: 70 }, { id: 'p2', date: '2026-12-10', kg: 66.5 }]),

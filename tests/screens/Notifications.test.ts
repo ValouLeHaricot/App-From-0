@@ -10,7 +10,7 @@ vi.mock('../../src/data/social', () => ({
   marquerNotifsVues: vi.fn(),
 }));
 
-vi.mock('../../src/data/coaching', () => ({
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), retirerObjectifCoach: vi.fn(async () => undefined),
   listCoachs: vi.fn(async () => []),
   accepterCoach: vi.fn(async () => undefined),
   quitterCoach: vi.fn(async () => undefined),

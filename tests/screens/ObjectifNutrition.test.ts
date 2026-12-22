@@ -4,6 +4,7 @@ import { writable } from 'svelte/store';
 
 const profil = vi.hoisted(() => ({ id: 'u1', prenom: 'Léo', sexe: 'homme', date_naissance: '1996-01-01', taille_cm: 180, objectif_nutrition: 'perdre', poids_depart: 80, poids_objectif: null,
   ajust_kcal: 0, ajust_proteines: 0, ajust_glucides: 0, ajust_lipides: 0, repas_plan: [] } as Record<string, unknown>));
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), retirerObjectifCoach: vi.fn(async () => undefined) }));
 vi.mock('../../src/data/profiles', () => ({ me: writable(profil), saveProfile: vi.fn(async () => profil) }));
 vi.mock('../../src/data/body', () => ({ listWeighings: vi.fn(async () => [{ id: 'p', date: '2026-12-20', kg: 80 }]) }));
 // Semaine type : 2 séances ; le calendrier ajoute une activité mercredi.
@@ -68,4 +69,17 @@ it('repas prévus : part de chaque repas, total à 100 %', async () => {
   await waitFor(() => expect(saveProfile).toHaveBeenCalledWith(expect.objectContaining({
     repas_plan: [{ moment: 'petit_dejeuner', pct: 25 }, { moment: 'dejeuner', pct: 50 }, { moment: 'diner', pct: 25 }],
   })));
+});
+
+import { getObjectifCoach, retirerObjectifCoach } from '../../src/data/coaching';
+it('macros fixées par le coach : affichées en tête, on peut reprendre la main', async () => {
+  vi.mocked(getObjectifCoach).mockResolvedValueOnce({ kcal: 1800, proteines: 150, glucides: 180, lipides: 60, coach_id: 'c', maj_le: '' });
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  render(ObjectifNutrition);
+  const r = await screen.findByRole('region', { name: 'Fixé par ton coach' });
+  expect(within(r).getByTestId('coach-kcal')).toHaveTextContent(/^1\s?800$/);
+  expect(within(r).getByTestId('coach-proteines')).toHaveTextContent('150 g');
+  await fireEvent.click(within(r).getByRole('button', { name: 'Reprendre la main' }));
+  await waitFor(() => expect(retirerObjectifCoach).toHaveBeenCalled());
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Fixé par ton coach' })).toBeNull());
 });

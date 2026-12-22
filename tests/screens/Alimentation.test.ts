@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/sve
 import { writable } from 'svelte/store';
 
 const profil = vi.hoisted(() => ({ id: 'u1', prenom: 'Léo', sexe: 'homme', date_naissance: '1996-01-01', taille_cm: 180, objectif_nutrition: 'perdre', poids_depart: 80, poids_objectif: null } as Record<string, unknown>));
+vi.mock('../../src/data/coaching', () => ({ getObjectifCoach: vi.fn(async () => null), retirerObjectifCoach: vi.fn(async () => undefined) }));
 vi.mock('../../src/data/profiles', () => ({ me: writable(profil) }));
 vi.mock('../../src/data/body', () => ({ listWeighings: vi.fn(async () => [{ id: 'p', date: '2026-12-20', kg: 80 }]) }));
 vi.mock('../../src/offline/cache', () => ({ loadProgramDates: vi.fn(async () => new Map()), loadProgram: vi.fn(async () => ['a', null, 'b', null, 'c', null, null]) }));
@@ -77,4 +78,12 @@ it('repas prévus dans l’objectif : chaque repas avec sa jauge, même vide', a
   expect(screen.getByRole('link', { name: 'Ajouter à Dîner' })).toHaveAttribute('href', '#/alimentation/ajout/diner/2026-12-21');
   expect(screen.queryByRole('link', { name: 'Ajouter un repas' })).toBeNull();
   profil.repas_plan = [];
+});
+
+import { getObjectifCoach } from '../../src/data/coaching';
+it('objectif fixé par le coach : il remplace le calcul', async () => {
+  vi.mocked(getObjectifCoach).mockResolvedValueOnce({ kcal: 1800, proteines: 150, glucides: 180, lipides: 60, coach_id: 'c', maj_le: '' });
+  render(Alimentation);
+  await waitFor(() => expect(document.body).toHaveTextContent(/594 \/ 1\s?800 kcal/));
+  expect(document.body).toHaveTextContent('Objectif fixé par ton coach');
 });

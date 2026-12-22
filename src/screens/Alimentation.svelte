@@ -75,6 +75,7 @@
       <strong class="reste">{ent(Math.max(0, obj.kcal - t.kcal))}</strong><span class="muted small">{t.kcal > obj.kcal ? 'kcal en trop' : 'kcal restantes'}</span>
     </Anneau>
     <p class="muted small total">{ent(t.kcal)} / {ent(obj.kcal)} kcal</p>
+    {#if obj.coach}<p class="small par-coach">Objectif fixé par ton coach</p>{/if}
     <div class="macros">
       {#each [{ k: 'proteines', nom: 'Protéines', c: 'var(--accent)' }, { k: 'glucides', nom: 'Glucides', c: 'var(--accent2)' }, { k: 'lipides', nom: 'Lipides', c: 'var(--ok, #4cc38a)' }] as const as m (m.k)}
         <span class="macro" data-testid={`anneau-${m.k}`}>
@@ -118,6 +119,7 @@
 {#if !plan.length}<a class="btn block ajout" href={`#/alimentation/ajout/auto/${jour}`}>Ajouter un repas</a>{/if}
 
 <style>
+  .par-coach { margin: -4px 0 8px; text-align: center; color: var(--accent); font-weight: 600; }
   .ajout { margin-top: 4px; }
   .jauge { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 10px; }
   .jauge span { display: block; height: 100%; border-radius: inherit; background: var(--accent-grad); transition: width .3s; }
