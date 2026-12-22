@@ -33,8 +33,8 @@ import { validateSet, addMedia, removeMedia, setNote } from '../../src/offline/a
 
 it("montre la dernière perf (sans le pavé « Objectif »), valide S1 en une touche et lance le repos", async () => {
   render(ExoEnCours, { exoId: 'e1' });
-  expect(await screen.findByTestId('prec-4')).toHaveTextContent('Préc. 8 × 60 kg');
-  expect(screen.getByTestId('prec-1')).toHaveTextContent('Préc. 10 × 60 kg');
+  expect(await screen.findByTestId('prec-e1-4')).toHaveTextContent('Préc. 8 × 60 kg');
+  expect(screen.getByTestId('prec-e1-1')).toHaveTextContent('Préc. 10 × 60 kg');
   expect(screen.queryByText(/Dernière fois/)).toBeNull();
   expect(screen.queryByText(/Objectif :/)).toBeNull();
   await fireEvent.click(screen.getByRole('button', { name: 'Valider S1' }));

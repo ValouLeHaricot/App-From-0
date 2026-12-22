@@ -1,7 +1,7 @@
 import { get, set, del } from 'idb-keyval';
 import { myId } from '../lib/supabase';
 import { enqueue, flush, dropPending, type Op } from './queue';
-import type { DoneSession, DoneSet, Template } from '../lib/types';
+import type { DoneSession, DoneSet, Exercise, SetTarget, Template } from '../lib/types';
 
 /** Photo ou vidéo prise pendant la séance (le fichier attend dans l'appareil sous `media:<id>` jusqu'à l'envoi). */
 export interface MediaLocal { id: string; exercice_id: string; type: 'image' | 'video'; chemin: string }
@@ -80,6 +80,31 @@ export async function addSet(exId: string): Promise<ActiveSession> {
   const a = await current();
   const e = a.template.exercices.find((x) => x.exercice_id === exId);
   if (e) e.series.push({ ...(e.series.at(-1) ?? { reps: null, poids: null, duree_s: null, distance_m: null }) });
+  return save(a);
+}
+
+const vide = (): SetTarget => ({ reps: null, poids: null, duree_s: null, distance_m: null });
+
+/** Ajoute un exercice à la séance en cours (3 séries à remplir). Rien si l'exercice y est déjà. */
+export async function ajouterExo(e: Exercise): Promise<ActiveSession> {
+  const a = await current();
+  const exos = a.template.exercices;
+  if (exos.some((x) => x.exercice_id === e.id)) return a;
+  // Le dernier exercice ne doit pas rester « lié » au nouveau.
+  exos.push({ exercice_id: e.id, ordre: exos.length, repos_s: exos.at(-1)?.repos_s ?? 90, series: [vide(), vide(), vide()], exercice: e, lie: false });
+  return save(a);
+}
+
+/** Remplace un exercice pas encore commencé par un autre (machine prise, variante…). Les séries prévues restent si le type est le même. */
+export async function remplacerExo(ancien: string, e: Exercise): Promise<ActiveSession> {
+  const a = await current();
+  if (a.series.some((s) => s.exercice_id === ancien)) throw new Error('Cet exercice est déjà commencé.');
+  const i = a.template.exercices.findIndex((x) => x.exercice_id === ancien);
+  if (i < 0 || a.template.exercices.some((x) => x.exercice_id === e.id)) return a;
+  const avant = a.template.exercices[i];
+  const memeType = avant.exercice?.type === e.type;
+  a.template.exercices[i] = { ...avant, exercice_id: e.id, exercice: e, series: memeType ? avant.series : avant.series.map(vide) };
+  if (a.exerciceCourant === ancien) a.exerciceCourant = e.id;
   return save(a);
 }
 
