@@ -46,7 +46,6 @@
   import CoachClient from './screens/CoachClient.svelte';
   import CoachAgenda from './screens/CoachAgenda.svelte';
   import CoachNutrition from './screens/CoachNutrition.svelte';
-  import EspaceSwitch from './components/EspaceSwitch.svelte';
   import { espaceDe, autre, NOM_ESPACE } from './lib/espace';
 
   let etat = $state<'chargement' | 'deconnecte' | 'connecte' | 'erreur'>('chargement');
@@ -172,8 +171,8 @@
     <Accueil />
   {/if}
   {#if !SANS_MENU.includes($route.name)}
-    <BottomNav current={espace === 'coach' ? $route.name : $route.name.startsWith('coach') ? 'accueil' : $route.name} />
-    {#if coach}<EspaceSwitch {espace} {feuille} ondrag={(v) => (glisse = v)} />{/if}
+    <BottomNav current={espace === 'coach' ? $route.name : $route.name.startsWith('coach') ? 'accueil' : $route.name}
+      espace={coach ? espace : null} {feuille} ondrag={(v) => (glisse = v)} />
   {/if}
   </div></div>
 {/if}
@@ -184,7 +183,7 @@
     box-shadow: 0 18px 50px rgba(0, 0, 0, .5); border-radius: 0 0 28px 28px; }
   :global(.feuille.glisse > .ecran) { max-width: 520px; margin-left: auto; margin-right: auto;
     padding: calc(env(safe-area-inset-top) + 26px) 16px 0; }
-  :global(#app:has(.poignee)) { padding-bottom: calc(env(safe-area-inset-bottom) + 150px); }
+  :global(#app:has(nav.poignee)) { padding-bottom: calc(env(safe-area-inset-bottom) + 130px); }
   .dessous { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
     background: var(--fond); }
   .dessous .logo { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 64px;
