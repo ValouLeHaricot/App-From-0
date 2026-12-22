@@ -19,7 +19,7 @@
     seance: 'seances', programme: 'seances', exercice: 'seances', exercices: 'seances',
     'seance-en-cours': 'demarrer', 'exo-en-cours': 'demarrer', 'fin-seance': 'demarrer', course: 'demarrer',
     poids: 'suivi', mensurations: 'suivi', regles: 'suivi', reglages: 'suivi', import: 'suivi', 'seance-faite': 'suivi',
-    membres: 'accueil', notifications: 'accueil',
+    membres: 'accueil', membre: 'accueil', notifications: 'accueil',
     'objectif-nutrition': 'suivi', 'ajout-aliment': 'alimentation',
     aliments: 'alimentation', recettes: 'alimentation', recette: 'alimentation', 'nouvelle-recette': 'alimentation', 'modifier-recette': 'alimentation',
   };

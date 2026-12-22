@@ -25,6 +25,7 @@
   import Activite from './screens/Activite.svelte';
   import Accueil from './screens/Accueil.svelte';
   import Membres from './screens/Membres.svelte';
+  import Membre from './screens/Membre.svelte';
   import Notifications from './screens/Notifications.svelte';
   import SeanceFaite from './screens/SeanceFaite.svelte';
   import Suivi from './screens/Suivi.svelte';
@@ -138,6 +139,8 @@
     <Import />
   {:else if $route.name === 'membres'}
     <Membres />
+  {:else if $route.name === 'membre'}
+    {#key $route.params.id}<Membre id={$route.params.id} />{/key}
   {:else if $route.name === 'notifications'}
     <Notifications />
   {:else if $route.name === 'seance-faite'}

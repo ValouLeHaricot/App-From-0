@@ -76,6 +76,12 @@ export async function uploadPhotoRecette(file: Blob): Promise<string> {
 }
 
 /** Recettes publiées par les personnes que je suis (et moi), les plus récentes d'abord. */
+/** Dernières recettes publiées par un membre. */
+export async function recettesDe(id: string, limite = 10): Promise<Recette[]> {
+  const q = supabase.from('recettes').select(SEL).eq('partagee', true).eq('user_id', id).order('cree_le', { ascending: false }).limit(limite);
+  return (must(await q) as unknown as Ligne[]).map(depuisLigne);
+}
+
 export async function feedRecettes(avant?: string, limite = 20): Promise<{ recette: Recette; auteur: Author }[]> {
   const moi = await myId();
   const suivis = (must(await supabase.from('abonnements').select('suivi').eq('suiveur', moi)) as { suivi: string }[]).map((x) => x.suivi);

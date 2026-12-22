@@ -29,9 +29,9 @@
 
 <article class="card">
   <div class="row between">
-    <span class="row"><Avatar prenom={item.auteur.prenom} photo={item.auteur.photo_url} />
+    <a class="row profil" href={`#/membre/${item.auteur.id}`}><Avatar prenom={item.auteur.prenom} photo={item.auteur.photo_url} />
       <span><span class="qui"><strong>{moi ? 'Moi' : item.auteur.prenom}</strong> <GradeBadge pts={item.auteur.points} /></span>
-        <span class="muted small">{ilYa(item.session.fin ?? item.session.debut)}</span></span></span>
+        <span class="muted small">{ilYa(item.session.fin ?? item.session.debut)}</span></span></a>
     {#if !moi && ontoggle}<button class={suivi ? 'ghost' : ''} onclick={ontoggle}>{suivi ? 'Suivi' : 'Suivre'}</button>{/if}
   </div>
   <a class="corps" href={lien}>
@@ -64,6 +64,7 @@
 </article>
 
 <style>
+  .profil { color: var(--text); text-decoration: none; }
   .qui { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .qui + .muted { display: block; }
   .corps { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; color: var(--text); text-decoration: none; }

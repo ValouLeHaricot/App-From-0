@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(95);
+select plan(96);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -137,6 +137,7 @@ select is((select count(*)::int from public.commentaires), 1, 'B voit le message
 select lives_ok($$ delete from public.commentaires where seance_id = '30000000-0000-0000-0000-0000000000b1' $$, 'B peut effacer un message sur sa séance');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select points from public.points_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 70, 'points de B : 2 séances × 25 + 2 records × 10');
+select is((select nb from public.nb_seances_membres(array['00000000-0000-0000-0000-00000000000b'::uuid])), 2, 'A voit le nombre de séances de B');
 
 -- Programme jour par jour (0010)
 reset role;

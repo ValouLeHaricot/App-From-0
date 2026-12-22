@@ -30,7 +30,11 @@
 {#if erreur}<p class="error">{erreur}</p>{/if}
 <div class="card" style="margin-top:12px">
   {#each membres as m (m.id)}
-    <div class="list-item"><span class="row"><Avatar prenom={m.prenom} photo={m.photo_url} />{m.prenom}</span>
+    <div class="list-item"><a class="row profil" href={`#/membre/${m.id}`}><Avatar prenom={m.prenom} photo={m.photo_url} />{m.prenom}</a>
       <button class={suivis.has(m.id) ? 'ghost' : ''} onclick={() => basculer(m.id)}>{suivis.has(m.id) ? 'Suivi' : 'Suivre'}</button></div>
   {:else}<p class="muted center">Aucun membre trouvé.</p>{/each}
 </div>
+
+<style>
+  .profil { color: var(--text); text-decoration: none; }
+</style>

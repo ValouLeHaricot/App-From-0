@@ -3,7 +3,7 @@
   import { me } from '../data/profiles';
   import { getRecette, deleteRecette, setRecettePartagee, ajouterAuLivre, retirerDuLivre } from '../data/recettes';
   import { addRepas } from '../data/nutrition';
-  import { MOMENTS, parPortion, type Moment } from '../domain/nutrition';
+  import { parPortion, type Moment } from '../domain/nutrition';
   import { isoDay } from '../domain/week';
   import { ent } from '../lib/fmt';
   import { fmtNum } from '../lib/num';
@@ -17,7 +17,7 @@
   let auteur = $state<Author | null>(null);
   let dansLivre = $state(false);
   let erreur = $state('');
-  let moment = $state<Moment>(MOMENTS[1].cle);
+  let moment = $state<Moment>('dejeuner');
   let n = $state(1);
   let ajoute = $state(false);
 
@@ -61,7 +61,7 @@
 {#if r && p}
   <section class="card hero">
     {#if r.photo_url}<img class="photo" src={r.photo_url} alt={`Photo de ${r.nom}`} />{/if}
-    <div class="row auteur">{#if auteur}<Avatar prenom={auteur.prenom} photo={auteur.photo_url} /><strong>{mienne ? 'Moi' : auteur.prenom}</strong>{/if}</div>
+    {#if auteur}<a class="row auteur" href={`#/membre/${auteur.id}`}><Avatar prenom={auteur.prenom} photo={auteur.photo_url} /><strong>{mienne ? 'Moi' : auteur.prenom}</strong></a>{/if}
     <h2 class="titre">{r.nom}</h2>
     <p class="muted small">{r.portions} portion{r.portions > 1 ? 's' : ''}{r.temps_min ? ` · ${r.temps_min} min` : ''} · {ent(p.poids)} g par portion</p>
     <div class="stats">
@@ -73,11 +73,6 @@
   </section>
 
   <section class="card">
-    <div class="chips">
-      {#each MOMENTS as m (m.cle)}
-        <button class={{ chip: true, on: moment === m.cle }} aria-pressed={moment === m.cle} onclick={() => { moment = m.cle; ajoute = false; }}>{m.nom}</button>
-      {/each}
-    </div>
     <div class="row between portions">
       <button class="icon" onclick={() => { n = Math.max(1, n - 1); ajoute = false; }} aria-label="Une portion de moins">−</button>
       <strong>{n} portion{n > 1 ? 's' : ''} · {ent(p.kcal * n)} kcal</strong>
@@ -114,14 +109,13 @@
   .hero { padding: 0 0 16px; overflow: hidden; }
   .hero > :not(.photo) { margin-left: 16px; margin-right: 16px; }
   .photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-  .auteur { margin-top: 14px; gap: 8px; }
+  .auteur { margin-top: 14px; gap: 8px; color: var(--text); text-decoration: none; }
   .titre { color: var(--text); font-size: 32px; margin: 10px 0 4px; font-style: italic; }
   .stats { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
   .stats span { display: flex; flex-direction: column; }
   .stats b { font-size: 19px; }
   .stats i { font-style: normal; font-size: 12px; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .portions { margin: 12px 0; }
+  .portions { margin: 0 0 12px; }
   .ing { padding: 8px 0; border-bottom: 1px solid var(--border); }
   .ing:last-child { border-bottom: 0; }
   .etapes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }

@@ -106,3 +106,16 @@ it('ma séance sans message : juste un bouton + pour écrire', async () => {
   await fireEvent.click(plus);
   expect(screen.getByRole('textbox', { name: 'Écrire un message' })).toBeInTheDocument();
 });
+
+it('messages en discussion : les miens à droite, les autres à gauche avec leur profil', async () => {
+  vi.mocked(listMessages).mockResolvedValueOnce([
+    { id: 'c1', seance_id: 's1', texte: 'Costaud !', cree_le: '2026-12-20T12:00:00Z', auteur: { id: 'u3', prenom: 'Inès', photo_url: null } },
+    { id: 'c2', seance_id: 's1', texte: 'Merci', cree_le: '2026-12-20T12:05:00Z', auteur: { id: 'u2', prenom: 'Moi', photo_url: null } },
+  ]);
+  render(SeanceFaite, { id: 's1' });
+  const mien = (await screen.findByText('Merci')).closest('.message')!;
+  const autre = screen.getByText('Costaud !').closest('.message')!;
+  expect(mien).toHaveClass('moi');
+  expect(autre).not.toHaveClass('moi');
+  expect(screen.getByRole('link', { name: 'Inès' })).toHaveAttribute('href', '#/membre/u3');
+});

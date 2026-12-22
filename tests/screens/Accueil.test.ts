@@ -46,7 +46,8 @@ it('séance du jour à faire', async () => {
 it('séance du jour terminée', async () => {
   ctx.done = [{ template_id: 'pecs', debut: new Date(2026, 11, 20, 8).toISOString() }];
   render(Accueil);
-  expect(await screen.findByText('Pecs · Terminée')).toBeInTheDocument();
+  const t = await screen.findByText('Pecs · Terminée');
+  expect(t.closest('button')).toBeNull();
   vi.useRealTimers();
 });
 
