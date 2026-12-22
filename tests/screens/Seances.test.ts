@@ -8,6 +8,7 @@ vi.mock('../../src/data/templates', () => ({
 }));
 vi.mock('../../src/data/program', () => ({ getProgram: vi.fn(async () => Array(7).fill(null)), getProgramDates: vi.fn(async () => new Map()), getProgramSeries: vi.fn(async () => new Map()), getProgramDetails: vi.fn(async () => new Map()), setIndispo: vi.fn() }));
 
+vi.mock('../../src/data/rdv', async (orig) => ({ ...(await orig<typeof import('../../src/data/rdv')>()), listRdvClient: vi.fn(async () => []) }));
 import Seances from '../../src/screens/Seances.svelte';
 import { deleteTemplate } from '../../src/data/templates';
 

@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(130);
+select plan(136);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -206,6 +206,17 @@ select is((select count(*)::int from public.recettes where id = '70000000-0000-0
 select is((select count(*)::int from public.recette_ingredients where recette_id = '70000000-0000-0000-0000-00000000000c'), 1, 'et ses ingrédients');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.recettes where id = '70000000-0000-0000-0000-00000000000c'), 0, 'A ne la voit toujours pas');
+-- Rendez-vous du coach (0032)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok($$ insert into public.rendez_vous (client_id, debut, duree_min, genre, note) values ('00000000-0000-0000-0000-00000000000b', '2026-12-28 18:00+01', 45, 'accompagnement', 'Bilan du mois') $$, 'C pose un rendez-vous avec B');
+select throws_ok($$ insert into public.rendez_vous (client_id, debut, genre) values ('00000000-0000-0000-0000-00000000000a', '2026-12-28 18:00+01', 'seance') $$, '42501', null, 'C ne pose pas de rendez-vous avec qui n''est pas son client');
+select throws_ok($$ insert into public.rendez_vous (client_id, debut, genre) values ('00000000-0000-0000-0000-00000000000b', '2026-12-28 18:00+01', 'apero') $$, '23514', null, 'seulement séance ou accompagnement');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select note from public.rendez_vous), 'Bilan du mois', 'B voit son rendez-vous');
+update public.rendez_vous set duree_min = 300;
+select is((select duree_min from public.rendez_vous), 45, 'B ne le modifie pas');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.rendez_vous), 0, 'A ne voit pas les rendez-vous des autres');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$ update public.profils set ajust_kcal = -200, repas_plan = '[{"moment":"dejeuner","pct":50}]' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A règle ses ajustements et ses repas');
 select lives_ok($$ insert into public.repas (jour, moment, nom, grammes, kcal) values ('2026-12-22', 'collation_matin', 'Pomme', 150, 78); delete from public.repas where nom = 'Pomme' $$, 'la collation du matin existe');

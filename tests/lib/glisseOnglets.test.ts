@@ -25,7 +25,7 @@ afterEach(() => { fin(); page.remove(); vi.useRealTimers(); });
 it('voisins : onglets du menu dans l’ordre, rien pour une sous-page', () => {
   expect(voisins('accueil')).toEqual({ precedent: null, suivant: '#/seances' });
   expect(voisins('suivi')).toEqual({ precedent: '#/alimentation', suivant: null });
-  expect(voisins('coach-agenda')).toEqual({ precedent: '#/coach/clients', suivant: '#/coach/nutrition' });
+  expect(voisins('coach-agenda')).toEqual({ precedent: null, suivant: '#/coach/clients' });
   expect(voisins('seance')).toEqual({ precedent: null, suivant: null });
 });
 

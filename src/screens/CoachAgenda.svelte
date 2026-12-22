@@ -1,160 +1,178 @@
 <script lang="ts">
   import { listClients, type Lien } from '../data/coaching';
   import { listTemplates } from '../data/templates';
-  import { getProgram, getProgramDetails, poserChezClient, retirerChezClient, type JourPlan } from '../data/program';
-  import { SPORTS } from '../domain/sports';
-  import { activiteDuPlan, PREFIXE_ACTIVITE } from '../domain/plan';
-  import { isoDay, todayTemplateId } from '../domain/week';
+  import { listRdvCoach, creerRdv, supprimerRdv, heureDe, jourDe, type RendezVous, type GenreRdv } from '../data/rdv';
+  import { isoDay } from '../domain/week';
   import { MOIS } from '../domain/calendar';
   import { frMessage } from '../lib/errors';
-  import { myId } from '../lib/supabase';
   import MonthCalendar from '../components/MonthCalendar.svelte';
   import Avatar from '../components/Avatar.svelte';
-  import type { Template, WeekProgram } from '../lib/types';
+  import type { Template } from '../lib/types';
 
+  const DUREES = [30, 45, 60, 90];
   let clients = $state<Lien[]>([]);
-  let client = $state<string | null>(null);
   let modeles = $state<Template[]>([]);
-  let prog = $state<WeekProgram>(Array(7).fill(null));
-  let details = $state(new Map<string, JourPlan>());
-  let moi = $state('');
-  let erreur = $state('');
+  let rdvs = $state<RendezVous[]>([]);
   let charge = $state(false);
+  let erreur = $state('');
   const now = new Date();
   let year = $state(now.getFullYear());
   let month0 = $state(now.getMonth());
-  let jourChoisi = $state<string | null>(null);
-  let choix = $state<string | null>(null);
+  let jour = $state(isoDay(now));
+  // Formulaire du nouveau rendez-vous
+  let ouvert = $state(false);
+  let client = $state<string | null>(null);
+  let heure = $state('18:00');
+  let duree = $state(60);
+  let genre = $state<GenreRdv>('seance');
+  let modele = $state<string | null>(null);
+  let note = $state('');
+  let erreurForm = $state('');
 
   $effect(() => {
-    Promise.all([listClients(), listTemplates(), myId()])
-      .then(([l, t, id]) => { clients = l.filter((x) => x.statut === 'accepte'); modeles = t.filter((m) => !m.coach); moi = id; client = clients[0]?.membre.id ?? null; })
+    Promise.all([listClients(), listTemplates()])
+      .then(([l, t]) => { clients = l.filter((x) => x.statut === 'accepte'); modeles = t.filter((m) => !m.coach); })
       .catch((e) => (erreur = frMessage(e)))
       .finally(() => (charge = true));
   });
   $effect(() => {
-    const c = client;
-    if (!c) return;
-    Promise.all([getProgram(c), getProgramDetails(c)])
-      .then(([p, d]) => { if (client === c) { prog = p; details = d; } })
+    const du = new Date(year, month0, 1), au = new Date(year, month0 + 1, 1), cle = `${year}-${month0}`;
+    listRdvCoach(du.toISOString(), au.toISOString())
+      .then((r) => { if (`${year}-${month0}` === cle) rdvs = r; })
       .catch((e) => (erreur = frMessage(e)));
   });
 
+  let jours = $derived(new Set(rdvs.map((r) => jourDe(r.debut))));
+  let emojis = $derived(new Map([...jours].map((d) => [d, '📅'])));
+  let duJour = $derived(rdvs.filter((r) => jourDe(r.debut) === jour));
+  const membre = (id: string) => clients.find((c) => c.membre.id === id)?.membre;
+  const modeleDe = (id: string | null) => modeles.find((m) => m.id === id);
+  const fin = (r: RendezVous) => heureDe(new Date(new Date(r.debut).getTime() + r.duree_min * 60000).toISOString());
   const date = (d: string) => { const [y, m, j] = d.split('-').map(Number); return new Date(y, m - 1, j); };
-  type Etat = { genre: 'indispo' } | { genre: 'client'; valeur: string } | { genre: 'coach'; valeur: string } | { genre: 'libre' };
-  function etat(d: string): Etat {
-    const j = details.get(d);
-    if (j?.indispo) return { genre: 'indispo' };
-    if (j) {
-      if (j.coach_id === moi && j.valeur) return { genre: 'coach', valeur: j.valeur };
-      return j.valeur ? { genre: 'client', valeur: j.valeur } : { genre: 'libre' };
-    }
-    const v = todayTemplateId(prog, date(d));
-    return v ? { genre: 'client', valeur: v } : { genre: 'libre' };
-  }
-  const emojiDe = (v: string) => activiteDuPlan(v)?.emoji ?? modeles.find((m) => m.id === v)?.emoji ?? '🏋️';
-  const nomDe = (v: string) => activiteDuPlan(v)?.nom ?? modeles.find((m) => m.id === v)?.nom ?? 'Séance';
-
-  let mois$ = $derived.by(() => {
-    const emojis = new Map<string, string>(), jours = new Set<string>(), poses = new Set<string>();
-    const n = new Date(year, month0 + 1, 0).getDate();
-    for (let j = 1; j <= n; j++) {
-      const d = isoDay(new Date(year, month0, j)), e = etat(d);
-      if (e.genre === 'indispo') emojis.set(d, '🚫');
-      else if (e.genre !== 'libre') { jours.add(d); emojis.set(d, emojiDe(e.valeur)); if (e.genre === 'coach') poses.add(d); }
-    }
-    return { emojis, jours, poses };
-  });
+  const titreJour = (d: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date(d)); return t[0].toUpperCase() + t.slice(1); };
 
   function mois(k: number) { const t = new Date(year, month0 + k, 1); year = t.getFullYear(); month0 = t.getMonth(); }
-  function ouvrir(d: string) { jourChoisi = d; const e = etat(d); choix = e.genre === 'coach' ? e.valeur : null; }
-  const titreJour = (d: string) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date(d)); return t[0].toUpperCase() + t.slice(1); };
-  let etatChoisi = $derived(jourChoisi ? etat(jourChoisi) : null);
-  let prenom = $derived(clients.find((c) => c.membre.id === client)?.membre.prenom ?? '');
-
-  async function poser() {
-    if (!jourChoisi || !client || !choix) return;
-    const d = jourChoisi, v = choix, avant = new Map(details);
-    details = new Map(details).set(d, { valeur: v, indispo: false, coach_id: moi });
-    jourChoisi = null;
-    try { await poserChezClient(client, d, v); } catch (e) { details = avant; erreur = frMessage(e); }
+  function nouveau() {
+    client = clients.length === 1 ? clients[0].membre.id : null;
+    heure = '18:00'; duree = 60; genre = 'seance'; modele = null; note = ''; erreurForm = '';
+    ouvert = true;
   }
-  async function retirer() {
-    if (!jourChoisi || !client) return;
-    const d = jourChoisi, avant = new Map(details), m = new Map(details);
-    m.delete(d); details = m; jourChoisi = null;
-    try { await retirerChezClient(client, d); } catch (e) { details = avant; erreur = frMessage(e); }
+  async function enregistrer() {
+    erreurForm = '';
+    if (!client) { erreurForm = 'Choisis un client.'; return; }
+    if (!/^\d{2}:\d{2}$/.test(heure)) { erreurForm = 'Indique une heure.'; return; }
+    if (genre === 'seance' && !modele) { erreurForm = 'Choisis une séance.'; return; }
+    const [h, m] = heure.split(':').map(Number), d = date(jour);
+    d.setHours(h, m, 0, 0);
+    try {
+      const r = await creerRdv({ client_id: client, debut: d.toISOString(), duree_min: duree, genre, modele_id: genre === 'seance' ? modele : null, note: note.trim() || null });
+      rdvs = [...rdvs, r].sort((a, b) => a.debut.localeCompare(b.debut));
+      ouvert = false;
+    } catch (e) { erreurForm = frMessage(e); }
+  }
+  async function supprimer(r: RendezVous) {
+    if (!confirm(`Annuler le rendez-vous de ${heureDe(r.debut)} avec ${membre(r.client_id)?.prenom ?? 'ce client'} ?`)) return;
+    const avant = rdvs;
+    rdvs = rdvs.filter((x) => x.id !== r.id);
+    try { await supprimerRdv(r.id); } catch (e) { rdvs = avant; erreur = frMessage(e); }
   }
 </script>
 
 <h1>Agenda</h1>
 {#if erreur}<p class="error">{erreur}</p>{/if}
+
+<div class="card">
+  <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
+    <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
+  <MonthCalendar {year} {month0} seances={jours} regles={new Set()} {emojis} selected={jour} onpick={(d) => (jour = d)} />
+</div>
+
+<h2>{titreJour(jour)}</h2>
+{#each duJour as r (r.id)}
+  <div class="card rdv">
+    <span class="heure"><strong>{heureDe(r.debut)}</strong><span class="muted small">{fin(r)}</span></span>
+    <span class="txt">
+      <span class="qui"><Avatar prenom={membre(r.client_id)?.prenom} photo={membre(r.client_id)?.photo_url} />{membre(r.client_id)?.prenom ?? 'Client'}</span>
+      <span class="small">{r.genre === 'seance' ? `${modeleDe(r.modele_id)?.emoji ?? '🏋️'} ${modeleDe(r.modele_id)?.nom ?? 'Séance'}` : '🤝 Accompagnement'}</span>
+      {#if r.note}<span class="muted small">{r.note}</span>{/if}
+    </span>
+    <button class="icon" onclick={() => supprimer(r)} aria-label={`Annuler le rendez-vous de ${heureDe(r.debut)}`}>✕</button>
+  </div>
+{:else}
+  <p class="muted center">Aucun rendez-vous ce jour-là.</p>
+{/each}
+
 {#if charge && !clients.length}
-  <p class="muted center">Aucun client pour l'instant.</p>
+  <p class="muted center">Ajoute d'abord un client pour poser un rendez-vous.</p>
   <a class="btn block" href="#/coach/clients">Ajouter un client</a>
-{:else if clients.length}
-  <div class="clients">
-    {#each clients as l (l.membre.id)}
-      <button class={{ cl: true, on: client === l.membre.id }} aria-pressed={client === l.membre.id} onclick={() => (client = l.membre.id)}>
-        <Avatar prenom={l.membre.prenom} photo={l.membre.photo_url} />{l.membre.prenom}</button>
-    {/each}
-  </div>
-  <div class="card prog">
-    <div class="row between"><button class="icon" onclick={() => mois(-1)} aria-label="Mois précédent">‹</button>
-      <strong>{MOIS[month0]} {year}</strong><button class="icon" onclick={() => mois(1)} aria-label="Mois suivant">›</button></div>
-    <MonthCalendar {year} {month0} seances={mois$.jours} regles={new Set()} marques={mois$.poses} emojis={mois$.emojis} selected={jourChoisi} onpick={ouvrir} />
-    <p class="legende muted small"><span><i class="pastille"></i>Posé par toi</span><span>🚫 Indisponible</span></p>
-  </div>
+{:else if charge}
+  <button class="block" onclick={nouveau}>＋ Nouveau rendez-vous</button>
 {/if}
 
-{#if jourChoisi && etatChoisi}
+{#if ouvert}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="voile" onclick={() => (jourChoisi = null)}></div>
-  <div class="feuille" role="dialog" aria-modal="true" aria-label={titreJour(jourChoisi)}>
-    <div class="row between"><h2 style="margin:0;color:var(--text)">{titreJour(jourChoisi)}</h2>
-      <button class="icon" onclick={() => (jourChoisi = null)} aria-label="Fermer">✕</button></div>
-    {#if etatChoisi.genre === 'indispo'}
-      <p class="etat">🚫 {prenom} n'est pas disponible ce jour-là.</p>
-    {:else if etatChoisi.genre === 'client'}
-      <p class="etat">{emojiDe(etatChoisi.valeur)} {prenom} a déjà prévu : {nomDe(etatChoisi.valeur)}</p>
-    {:else}
+  <div class="voile" onclick={() => (ouvert = false)}></div>
+  <div class="feuille" role="dialog" aria-modal="true" aria-label="Nouveau rendez-vous">
+    <div class="row between"><h2 style="margin:0;color:var(--text)">{titreJour(jour)}</h2>
+      <button class="icon" onclick={() => (ouvert = false)} aria-label="Fermer">✕</button></div>
+
+    <p class="muted small sous-titre">Client</p>
+    <div class="options">
+      {#each clients as l (l.membre.id)}
+        <button class={{ cl: true, on: client === l.membre.id }} aria-pressed={client === l.membre.id} onclick={() => (client = l.membre.id)}>
+          <Avatar prenom={l.membre.prenom} photo={l.membre.photo_url} />{l.membre.prenom}</button>
+      {/each}
+    </div>
+
+    <div class="ligne-heure">
+      <label class="champ"><span class="muted small">Heure</span><input type="time" aria-label="Heure" bind:value={heure} /></label>
+      <div class="champ"><span class="muted small">Durée</span>
+        <div class="durees">
+          {#each DUREES as d (d)}
+            <button class={{ opt: true, on: duree === d }} aria-pressed={duree === d} onclick={() => (duree = d)}>{d < 60 ? `${d} min` : d === 60 ? '1 h' : '1 h 30'}</button>
+          {/each}
+        </div>
+      </div>
+    </div>
+
+    <p class="muted small sous-titre">Type</p>
+    <div class="options">
+      <button class={{ opt: true, on: genre === 'seance' }} aria-pressed={genre === 'seance'} onclick={() => (genre = 'seance')}>🏋️ Séance</button>
+      <button class={{ opt: true, on: genre === 'accompagnement' }} aria-pressed={genre === 'accompagnement'} onclick={() => (genre = 'accompagnement')}>🤝 Accompagnement</button>
+    </div>
+    {#if genre === 'seance'}
       <div class="options">
         {#each modeles as m (m.id)}
-          <button class={{ opt: true, on: choix === m.id }} aria-pressed={choix === m.id} onclick={() => (choix = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
-        {/each}
+          <button class={{ opt: true, on: modele === m.id }} aria-pressed={modele === m.id} onclick={() => (modele = m.id)}>{m.emoji ?? '🏋️'} {m.nom}</button>
+        {:else}<p class="muted small">Crée d'abord une séance dans ton espace perso.</p>{/each}
       </div>
-      <p class="muted small sous-titre">Autres activités</p>
-      <div class="options">
-        {#each SPORTS as sp (sp.cle)}
-          <button class={{ opt: true, on: choix === PREFIXE_ACTIVITE + sp.cle }} aria-pressed={choix === PREFIXE_ACTIVITE + sp.cle}
-            onclick={() => (choix = PREFIXE_ACTIVITE + sp.cle)}>{sp.emoji} {sp.nom}</button>
-        {/each}
-      </div>
-      <button class="block" disabled={!choix} onclick={poser}>Placer pour {prenom}</button>
-      {#if etatChoisi.genre === 'coach'}<button class="link block danger" onclick={retirer}>Retirer</button>{/if}
     {/if}
+    <input class="note" placeholder={genre === 'seance' ? 'Note (facultatif)' : 'Bilan, appel, point du mois…'} aria-label="Note" maxlength="300" bind:value={note} />
+    {#if erreurForm}<p class="error">{erreurForm}</p>{/if}
+    <button class="block" onclick={enregistrer}>Enregistrer</button>
   </div>
 {/if}
 
 <style>
-  .clients { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
-  .cl { display: flex; align-items: center; gap: 8px; background: var(--surface-2); color: var(--text); padding: 6px 14px 6px 6px; font-weight: 600; white-space: nowrap; }
-  .cl :global(.avatar) { width: 30px; height: 30px; font-size: 13px; }
-  .cl.on { background: var(--accent-grad); color: var(--accent-text); }
-  .prog :global(.jour) { background: var(--accent-grad); color: var(--accent-text); font-weight: 700; opacity: .45; }
-  .prog :global(.jour[data-seance]) { opacity: 1; }
-  .prog :global(.jour.marque) { outline: 2px solid var(--text); outline-offset: -2px; }
-  .prog :global(.jour.sel) { outline: 2px solid var(--text); }
-  .legende { display: flex; gap: 16px; justify-content: center; margin: 12px 0 0; }
-  .legende span { display: inline-flex; align-items: center; gap: 6px; }
-  .pastille { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--accent-grad); outline: 2px solid var(--text); outline-offset: -2px; }
+  h2 { margin-top: 18px; }
+  .rdv { display: flex; align-items: center; gap: 12px; }
+  .heure { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
+  .heure strong { font-size: 18px; }
+  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .qui { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .qui :global(.avatar), .cl :global(.avatar) { width: 26px; height: 26px; font-size: 12px; }
   .voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; }
-  .feuille { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; z-index: 31; max-height: 80vh; overflow-y: auto;
+  .feuille { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; z-index: 31; max-height: 85vh; overflow-y: auto;
     background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-radius: 24px 24px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); }
-  .options { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-  .opt { background: var(--surface-2); color: var(--text); padding: 10px 14px; font-weight: 600; }
-  .opt.on { background: var(--accent-grad); color: var(--accent-text); }
-  .sous-titre { margin: 0 0 -6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-  .etat { margin: 18px 0 6px; font-weight: 600; }
-  .danger { color: var(--danger); }
+  .sous-titre { margin: 14px 0 -6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .opt, .cl { background: var(--surface-2); color: var(--text); padding: 10px 14px; font-weight: 600; }
+  .cl { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; }
+  .opt.on, .cl.on { background: var(--accent-grad); color: var(--accent-text); }
+  .ligne-heure { display: flex; gap: 12px; margin-top: 14px; align-items: flex-start; }
+  .champ { display: flex; flex-direction: column; gap: 4px; }
+  .champ input { width: 110px; }
+  .durees { display: flex; gap: 6px; flex-wrap: wrap; }
+  .durees .opt { padding: 9px 11px; }
+  .note { width: 100%; margin: 4px 0 12px; }
 </style>

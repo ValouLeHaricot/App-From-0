@@ -19,6 +19,14 @@ vi.mock('../../src/data/program', () => ({
   setIndispo: vi.fn(async () => undefined),
 }));
 
+vi.mock('../../src/data/rdv', async (orig) => ({
+  ...(await orig<typeof import('../../src/data/rdv')>()),
+  listRdvClient: vi.fn(async () => [
+    { id: 'r1', coach_id: 'c1', client_id: 'moi', debut: new Date(2026, 11, 23, 18, 0).toISOString(), duree_min: 60, genre: 'seance', modele_id: 'tc', note: null },
+    { id: 'r2', coach_id: 'c1', client_id: 'moi', debut: new Date(2026, 11, 26, 9, 30).toISOString(), duree_min: 30, genre: 'accompagnement', modele_id: null, note: 'Bilan' },
+  ]),
+}));
+
 import Seances from '../../src/screens/Seances.svelte';
 import { setIndispo, setProgramDay, setProgramDate, setProgramSeries, deleteProgramSeries, getProgramDates, getProgramSeries } from '../../src/data/program';
 
@@ -123,4 +131,18 @@ it('jour indisponible et séance posée par le coach', async () => {
   await fireEvent.click(within(d).getByRole('button', { name: 'Ce jour seulement' }));
   expect(setIndispo).toHaveBeenCalledWith('2026-12-29');
   await waitFor(() => expect(jour(container, '2026-12-29')).toHaveTextContent('🚫'));
+});
+
+it('les rendez-vous posés par mon coach : dans le calendrier et dans le jour, avec l’heure', async () => {
+  const { container } = render(Seances);
+  const j26 = () => container.querySelector('[data-day="2026-12-26"]') as HTMLElement;
+  await waitFor(() => expect(j26()).toHaveTextContent('📅'));
+  await fireEvent.click(j26());
+  const d = await screen.findByRole('dialog');
+  expect(d).toHaveTextContent('09:30 – 10:00');
+  expect(d).toHaveTextContent('🤝 Accompagnement avec ton coach');
+  expect(d).toHaveTextContent('Bilan');
+  await fireEvent.click(within(d).getByRole('button', { name: 'Fermer' }));
+  await fireEvent.click(container.querySelector('[data-day="2026-12-23"]') as HTMLElement);
+  expect(await screen.findByRole('dialog')).toHaveTextContent('18:00 – 19:00🔥 Séance avec ton coach : Full body coach');
 });
