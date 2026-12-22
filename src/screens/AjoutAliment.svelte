@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ajouter un repas : on choisit le moment, puis des aliments ou des recettes.
   import { addRepas } from '../data/nutrition';
+  import { proposerPlat } from '../data/plats';
   import { listMesRecettes, listLivre } from '../data/recettes';
   import { MOMENTS, parPortion, type Moment } from '../domain/nutrition';
   import { ent } from '../lib/fmt';
@@ -9,7 +10,8 @@
   import ChoixAliment from '../components/ChoixAliment.svelte';
   import type { EntreeRepas, Recette } from '../lib/types';
 
-  let { moment: initial, jour }: { moment: string; jour: string } = $props();
+  /** pour : client du coach à qui on propose ces plats (fiche client › Objectifs) ; sinon mon journal. */
+  let { moment: initial, jour, pour = null }: { moment: string; jour: string; pour?: string | null } = $props();
   const parHeure = (): Moment => { const h = new Date().getHours(); return h < 10 ? 'petit_dejeuner' : h < 15 ? 'dejeuner' : h < 18 ? 'collation' : 'diner'; };
   let moment = $state<Moment>(parHeure());
   $effect(() => { if (MOMENTS.some((m) => m.cle === initial)) moment = initial as Moment; });
@@ -24,12 +26,12 @@
 
   $effect(() => {
     if (mode !== 'recettes' || recettes.length) return;
-    Promise.all([listMesRecettes(), listLivre().catch(() => [])])
+    Promise.all([listMesRecettes(), pour ? Promise.resolve([]) : listLivre().catch(() => [])])
       .then(([a, b]) => { recettes = [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))]; })
       .catch((e) => (erreur = frMessage(e)));
   });
 
-  async function noter(e: Omit<EntreeRepas, 'id'>) { await addRepas(e); ajoutes = [...ajoutes, e]; }
+  async function noter(e: Omit<EntreeRepas, 'id'>) { if (pour) await proposerPlat(pour, e); else await addRepas(e); ajoutes = [...ajoutes, e]; }
 
   async function ajouterRecette() {
     if (!recette) return;
@@ -43,7 +45,7 @@
   }
 </script>
 
-<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>Repas</h1></div>
+<div class="topbar"><button class="icon" onclick={retour} aria-label="Retour">←</button><h1>{pour ? 'Proposer un plat' : 'Repas'}</h1></div>
 
 <div class="chips moments">
   {#each MOMENTS as m (m.cle)}
@@ -54,7 +56,7 @@
 {#if ajoutes.length}
   <section class="card ajoutes" data-testid="ajoutes">
     {#each ajoutes as e, i (i)}<div class="row between"><span>{e.nom}</span><span class="muted small">{ent(e.grammes)} g · {ent(e.kcal)} kcal</span></div>{/each}
-    <button class="block terminer" onclick={() => apresPublication(`#/alimentation/${jour}`)}>Terminer</button>
+    <button class="block terminer" onclick={() => (pour ? (location.hash = `#/coach/client/${pour}/objectifs/${jour}`) : apresPublication(`#/alimentation/${jour}`))}>Terminer</button>
   </section>
 {/if}
 

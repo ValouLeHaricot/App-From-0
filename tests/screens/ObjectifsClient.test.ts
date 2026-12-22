@@ -17,6 +17,11 @@ vi.mock('../../src/data/recettes', () => ({
   reprendreRecette: vi.fn(async () => undefined),
 }));
 
+vi.mock('../../src/data/plats', () => ({
+  platsPour: vi.fn(async () => [{ id: 'p1', coach_id: 'moi', client_id: 'b', jour: '2026-12-23', moment: 'dejeuner', aliment_id: null, nom: 'Bowl poulet', grammes: 400, kcal: 520, proteines: 38, glucides: 60, lipides: 12 }]),
+  retirerPlat: vi.fn(async () => undefined),
+}));
+import { platsPour, retirerPlat } from '../../src/data/plats';
 import ObjectifsClient from '../../src/components/coach/ObjectifsClient.svelte';
 import { setObjectifCoach, retirerObjectifCoach, getObjectifCoach } from '../../src/data/coaching';
 
@@ -43,7 +48,7 @@ it('retirer les macros déjà fixées', async () => {
   vi.mocked(getObjectifCoach).mockResolvedValueOnce({ kcal: 2400, proteines: 170, glucides: 260, lipides: 75, coach_id: 'moi', maj_le: '' });
   render(ObjectifsClient, { client: 'b', prenom: 'Inès' });
   await waitFor(() => expect(screen.getByLabelText('Calories (kcal)')).toHaveValue('2400'));
-  await fireEvent.click(screen.getByRole('button', { name: /Retirer/ }));
+  await fireEvent.click(screen.getByRole('button', { name: /Retirer \(retour/ }));
   await waitFor(() => expect(retirerObjectifCoach).toHaveBeenCalledWith('b'));
   expect(await screen.findByText('Inès revient à son propre calcul.')).toBeInTheDocument();
 });
@@ -57,4 +62,17 @@ it('donner une de mes recettes au client, puis la reprendre', async () => {
   expect(b).toHaveTextContent('Donnée ✓');
   await fireEvent.click(b);
   expect(reprendreRecette).toHaveBeenCalledWith('r1', 'b');
+});
+
+it('journée proposée : les plats repas par repas, en ajouter, en retirer', async () => {
+  render(ObjectifsClient, { client: 'b', prenom: 'Inès', jour: '2026-12-23' });
+  await waitFor(() => expect(platsPour).toHaveBeenCalledWith('b', '2026-12-23'));
+  expect(await screen.findByText('Bowl poulet', { selector: '.txt' })).toBeInTheDocument();
+  expect(document.body).toHaveTextContent('Mercredi 23 décembre');
+  expect(screen.getByRole('link', { name: 'Proposer pour Dîner' })).toHaveAttribute('href', '#/coach/client/b/plat/diner/2026-12-23');
+  expect(document.body).toHaveTextContent('Total proposé : 520 kcal');
+  await fireEvent.click(screen.getByRole('button', { name: 'Retirer Bowl poulet' }));
+  expect(retirerPlat).toHaveBeenCalledWith('p1');
+  await fireEvent.click(screen.getByRole('button', { name: 'Jour suivant' }));
+  await waitFor(() => expect(platsPour).toHaveBeenCalledWith('b', '2026-12-24'));
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { me } from '../data/profiles';
-  import { listRepas, deleteRepas, updateRepas } from '../data/nutrition';
+  import { listRepas, deleteRepas, updateRepas, addRepas } from '../data/nutrition';
+  import { platsDuJour, type Plat } from '../data/plats';
   import { chargerObjectifs, planDe } from '../lib/objectifsJour';
   import { MOMENTS, totaux, cibleRepas, type Objectifs } from '../domain/nutrition';
   import { isoDay } from '../domain/week';
@@ -29,15 +30,26 @@
   $effect(() => {
     const j = jour;
     listRepas(j).then((e) => (entrees = e)).catch((e) => (erreur = frMessage(e)));
+    platsDuJour(j).then((p) => { if (jour === j) plats = p; }).catch(() => undefined);
   });
+  // Plats proposés par mon coach, cachés une fois notés dans le journal.
+  let plats = $state<Plat[]>([]);
+  const note = (p: Plat) => entrees.some((e) => e.moment === p.moment && e.nom === p.nom);
+  async function prendre(p: Plat) {
+    try {
+      const e = await addRepas({ jour: p.jour, moment: p.moment, aliment_id: p.aliment_id, nom: p.nom, grammes: p.grammes, kcal: p.kcal, proteines: p.proteines, glucides: p.glucides, lipides: p.lipides });
+      entrees = [...entrees, e];
+    } catch (x) { erreur = frMessage(x); }
+  }
 
   let t = $derived(totaux(entrees));
   let plan = $derived(obj ? planDe($me) : []);
   let parMoment = $derived(MOMENTS.map((m) => {
     const pct = plan.find((r) => r.moment === m.cle)?.pct ?? null;
     const lignes = entrees.filter((e) => e.moment === m.cle);
-    return { ...m, lignes, mange: Math.round(totaux(lignes).kcal), cible: pct != null && obj ? cibleRepas(obj, pct).kcal : null };
-  }).filter((m) => m.lignes.length || m.cible != null));
+    const proposes = plats.filter((p) => p.moment === m.cle && !note(p));
+    return { ...m, lignes, proposes, mange: Math.round(totaux(lignes).kcal), cible: pct != null && obj ? cibleRepas(obj, pct).kcal : null };
+  }).filter((m) => m.lignes.length || m.proposes.length || m.cible != null));
   const aujourdhui = isoDay(new Date());
   const decaler = (n: number) => { const d = new Date(jour + 'T12:00:00'); d.setDate(d.getDate() + n); jour = isoDay(d); ouverte = null; };
   const titreJour = (j: string) => j === aujourdhui ? "Aujourd'hui"
@@ -113,12 +125,22 @@
         </div>
       {/if}
     {/each}
+    {#if m.proposes.length}
+      <p class="small par-coach propose">Proposé par ton coach</p>
+      {#each m.proposes as p (p.id)}
+        <div class="ligne proposee"><span class="nom">{p.nom}</span><span class="muted small">{ent(p.grammes)} g · {ent(p.kcal)} kcal</span>
+          <button class="icon" onclick={() => prendre(p)} aria-label={`Ajouter ${p.nom}`}>＋</button></div>
+      {/each}
+    {/if}
   </section>
 {/each}
 
 {#if !plan.length}<a class="btn block ajout" href={`#/alimentation/ajout/auto/${jour}`}>Ajouter un repas</a>{/if}
 
 <style>
+  .propose { margin: 12px 0 0; text-align: left; }
+  .proposee { background: transparent; border: 1px dashed var(--border); padding: 4px 4px 4px 12px; }
+  .proposee .icon { width: 32px; height: 32px; flex: none; color: var(--accent); }
   .par-coach { margin: -4px 0 8px; text-align: center; color: var(--accent); font-weight: 600; }
   .ajout { margin-top: 4px; }
   .jauge { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 10px; }
