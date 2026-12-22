@@ -30,6 +30,7 @@ export const glisseOnglets = (params: () => ParamsOnglets) => (node: HTMLElement
 
   function bas(e: TouchEvent) {
     if (e.touches.length !== 1) { g = null; return; }
+    if (!node.contains(e.target as Node)) return; // le menu et les feuilles hors de la page ne sont pas concernés
     const t = e.touches[0], w = window.innerWidth;
     if (t.clientX < BORD || t.clientX > w - BORD) return;
     if (defileDeCote(e.target as Element, node)) return;
@@ -74,15 +75,17 @@ export const glisseOnglets = (params: () => ParamsOnglets) => (node: HTMLElement
   }
   function annule() { if (g) { const h = g.horiz; g = null; if (h) poser(0, true); } }
 
-  node.addEventListener('touchstart', bas, { passive: true });
-  node.addEventListener('touchmove', bouge, { passive: false });
-  node.addEventListener('touchend', haut);
-  node.addEventListener('touchcancel', annule);
+  // Écoute sur le document et non sur la page : sur iPhone, Safari ne transmet le toucher qu'aux zones qu'il sait écoutées,
+  // et il ne met pas toujours à jour la zone d'une page qui grandit après son chargement.
+  document.addEventListener('touchstart', bas, { passive: true });
+  document.addEventListener('touchmove', bouge, { passive: false });
+  document.addEventListener('touchend', haut);
+  document.addEventListener('touchcancel', annule);
   return () => {
-    node.removeEventListener('touchstart', bas);
-    node.removeEventListener('touchmove', bouge);
-    node.removeEventListener('touchend', haut);
-    node.removeEventListener('touchcancel', annule);
+    document.removeEventListener('touchstart', bas);
+    document.removeEventListener('touchmove', bouge);
+    document.removeEventListener('touchend', haut);
+    document.removeEventListener('touchcancel', annule);
   };
 };
 
