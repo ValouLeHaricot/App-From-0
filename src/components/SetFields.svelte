@@ -22,9 +22,9 @@
   {#if type === 'reps_poids' || type === 'poids_du_corps'}
     <span class="champ"><input inputmode="numeric" aria-label={`Reps S${n}`} placeholder={unites ? '—' : 'reps'} value={value.reps ?? ''}
       oninput={(e) => setMin(parseNum(e.currentTarget.value))} />{#if unites}<span class="u">reps</span>{/if}</span>
-    {#if fourchette}<span class="a">à</span><input inputmode="numeric" aria-label={`Reps max S${n}`} placeholder="max" value={value.reps_max ?? ''}
+    {#if fourchette}<span class="a">à</span><span class="champ"><input inputmode="numeric" aria-label={`Reps max S${n}`} placeholder="max" value={value.reps_max ?? ''}
       oninput={(e) => set({ reps_max: parseNum(e.currentTarget.value) })}
-      onchange={(e) => { const b = borne(parseNum(e.currentTarget.value)); set({ reps_max: b }); e.currentTarget.value = b == null ? '' : String(b); }} />{/if}
+      onchange={(e) => { const b = borne(parseNum(e.currentTarget.value)); set({ reps_max: b }); e.currentTarget.value = b == null ? '' : String(b); }} /></span>{/if}
     <span class="champ"><input inputmode="decimal" aria-label={`Kg S${n}`} placeholder={unites ? '—' : type === 'poids_du_corps' ? '+kg' : 'kg'} value={fmtNum(value.poids)}
       oninput={(e) => set({ poids: parseNum(e.currentTarget.value) })} />{#if unites}<span class="u">{type === 'poids_du_corps' ? '+kg' : 'kg'}</span>{/if}</span>
   {:else if type === 'duree'}
