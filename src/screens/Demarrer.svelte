@@ -29,9 +29,8 @@
   async function demarrer(t: Template) {
     if (act) {
       if (!confirm(`La séance « ${act.nom} » est en cours. L'abandonner pour démarrer « ${t.nom} » ?`)) return;
-      await discardSession();
     }
-    try { await startSession(t); location.hash = '#/en-cours'; } catch (e) { erreur = frMessage(e); }
+    try { if (act) await discardSession(); await startSession(t); location.hash = '#/en-cours'; } catch (e) { erreur = frMessage(e); }
   }
 </script>
 

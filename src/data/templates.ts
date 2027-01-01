@@ -1,18 +1,19 @@
 import { supabase, must, myId } from '../lib/supabase';
+import { completerExos } from '../domain/exoManquant';
 import type { Exercise, SetTarget, Template, TemplateExercise } from '../lib/types';
 
 const SEL = 'id, user_id, pour_client, nom, emoji, modeles_exercices(exercice_id, ordre, repos_s, series, lie, exercices(id, nom, description, type, muscles, materiel, image_url, createur))';
 
-interface Row { id: string; user_id?: string; pour_client?: string | null; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean | null; exercices: Exercise }[] }
+interface Row { id: string; user_id?: string; pour_client?: string | null; nom: string; emoji: string | null; modeles_exercices: { exercice_id: string; ordre: number; repos_s: number; series: SetTarget[]; lie?: boolean | null; exercices: Exercise | null }[] }
 
 function fromRow(r: Row, moi?: string): Template {
-  return {
+  return completerExos({
     id: r.id, nom: r.nom, emoji: r.emoji ?? null, ...(moi && r.user_id && r.user_id !== moi ? { coach: true } : {}),
     ...(r.pour_client ? { pour: r.pour_client } : {}),
     exercices: r.modeles_exercices
       .map((m) => ({ exercice_id: m.exercice_id, ordre: m.ordre, repos_s: m.repos_s, series: m.series, lie: !!m.lie, exercice: m.exercices }))
       .sort((a, b) => a.ordre - b.ordre),
-  };
+  });
 }
 
 /** Mes séances, puis celles de mon coach (coach: true) que je peux lancer. */

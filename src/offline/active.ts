@@ -1,6 +1,8 @@
 import { get, set, del } from 'idb-keyval';
 import { myId } from '../lib/supabase';
 import { enqueue, flush, dropPending, type Op } from './queue';
+import { fusionnerDoublons } from '../domain/doublons';
+import { completerExos } from '../domain/exoManquant';
 import type { DoneSession, DoneSet, Exercise, SetTarget, Template } from '../lib/types';
 
 /** Photo ou vidéo prise pendant la séance (le fichier attend dans l'appareil sous `media:<id>` jusqu'à l'envoi). */
@@ -36,7 +38,10 @@ function uuid(): string {
 }
 
 export async function getActive(): Promise<ActiveSession | null> {
-  return (await get<ActiveSession>(KEY)) ?? null;
+  const a = await get<ActiveSession>(KEY);
+  if (!a) return null;
+  const template = completerExos(a.template);
+  return { ...a, template: { ...template, exercices: fusionnerDoublons(template.exercices) } };
 }
 
 export async function startSession(t: Template): Promise<ActiveSession> {
