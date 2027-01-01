@@ -1,6 +1,6 @@
 -- Tests des règles d'accès (pgTAP). Lancer : npx supabase test db
 begin;
-select plan(148);
+select plan(150);
 
 -- Données : code d'invitation, trois utilisateurs A, B, C. A suit B.
 insert into public.invitations (code, actif) values ('TEST2027', true), ('VIEUX', false);
@@ -225,6 +225,14 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.modeles where id = '80000000-0000-0000-0000-0000000000b1'), 1, 'B voit la séance faite pour lui');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((select count(*)::int from public.modeles where id = '80000000-0000-0000-0000-0000000000b1'), 0, 'A ne la voit pas');
+-- Exercices du coach dans une séance du client (0036)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+insert into public.exercices (id, nom, type, createur) values ('90000000-0000-0000-0000-0000000000c1', 'Exo de C', 'reps_poids', '00000000-0000-0000-0000-00000000000c'), ('90000000-0000-0000-0000-0000000000c2', 'Exo de C jamais donné', 'reps_poids', '00000000-0000-0000-0000-00000000000c');
+insert into public.modeles_exercices (modele_id, exercice_id, ordre, series) values ('80000000-0000-0000-0000-0000000000b1', '90000000-0000-0000-0000-0000000000c1', 0, '[]');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select string_agg(nom, ',') from public.exercices where createur = '00000000-0000-0000-0000-00000000000c'), 'Exo de C', 'B lit l''exercice de C mis dans sa séance, pas les autres');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.exercices where createur = '00000000-0000-0000-0000-00000000000c'), 0, 'A ne lit pas les exercices de C');
 -- Plats proposés (0034)
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 select lives_ok($$ insert into public.plats_proposes (client_id, jour, moment, nom, grammes, kcal, proteines) values ('00000000-0000-0000-0000-00000000000b', '2026-12-23', 'dejeuner', 'Bowl du coach', 350, 520, 38) $$, 'C propose un plat à B');
